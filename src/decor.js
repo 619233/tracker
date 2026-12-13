@@ -18,14 +18,14 @@ export const DECO = {
     F('🦊', 'Лисичка|Лисичка|Fox', 'p-nod', ['Тссс… 🤫|Тссс… 🤫|Shhh… 🤫', 'Мишкую ❄️|Мышкую ❄️|Hunting mice ❄️', 'Я тут ховаюсь|Я тут прячусь|I’m hiding here'], { k: 'walk', bits: ['flake', 'fluff'], snd: 'yip' }),
     F('🐦', 'Снігурик|Снегирь|Bullfinch', 'p-jump', ['Цвірінь!|Чирик!|Tweet!', 'Зернятко? 🌾|Зёрнышко? 🌾|A seed? 🌾', 'Тьох!|Фьюить!|Chirp!'], { k: 'fly', bits: ['feather', 'flake'], snd: 'chirp' }),
     F('🐇', 'Зайчик|Зайчик|Bunny', 'p-jump', ['Стриб-стриб!|Прыг-скок!|Hop-hop!', 'Сліди на снігу 🐾|Следы на снегу 🐾|Tracks in the snow 🐾'], { k: 'walk', bits: ['snowball', 'fluff'], snd: 'squeak' }),
-    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Тихий ліс 🌲|Тихий лес 🌲|Quiet forest 🌲', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔'], { rt: 1, k: 'walk', bits: ['flake', '🌿'], snd: 'puff' }),
+    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Тихий ліс 🌲|Тихий лес 🌲|Quiet forest 🌲', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔'], { k: 'walk', bits: ['flake', '🌿'], snd: 'puff' }),
     F('🍷', 'Глінтвейн|Глинтвейн|Mulled wine', 'p-sip', ['Ммм, тепло 🍷|Ммм, тепло 🍷|Mmm, warm 🍷', 'З корицею й апельсином 🍊|С корицей и апельсином 🍊|With cinnamon and orange 🍊'], { hot: 1, bits: ['🍊', 'ember', '✨'] })] },
   spring: { fall: 'petal', pile: 'petals', branch: 'sakura', family: 'spring', scene: 'spring', find: '🐞', figs: [
     F('🐝', 'Бджілка|Пчёлка|Bee', 'p-buzz', ['Дзззз 🌸|Жжжж 🌸|Bzzzz 🌸', 'Де тут мед?|Где тут мёд?|Where’s the honey?', 'Працюю!|Работаю!|Busy!'], { k: 'fly', bits: ['🍯', 'petalY', 'petal'], snd: 'buzz' }),
     F('🎐', 'Ліхтарик|Фонарик|Lantern', 'p-glow', ['||'], { bits: ['✨', '✨'] }),
     F('🐦', 'Пташка|Птичка|Bird', 'p-jump', ['Тьох-тьох!|Фьюить!|Tweet-tweet!', 'Весна! 🌱|Весна! 🌱|Spring! 🌱'], { k: 'fly', bits: ['feather', 'petal'], snd: 'chirp' }),
     F('🌷', 'Тюльпан|Тюльпан|Tulip', 'p-swing', ['||'], { bits: ['petalR', 'petalR', '🌱'] }),
-    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Нові роги ростуть 🦌|Новые рога растут 🦌|New antlers growing 🦌', 'Пасуся 🌿|Пасусь 🌿|Grazing 🌿'], { rt: 1, k: 'walk', bits: ['🌿', 'petal'], snd: 'puff' }),
+    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Нові роги ростуть 🦌|Новые рога растут 🦌|New antlers growing 🦌', 'Пасуся 🌿|Пасусь 🌿|Grazing 🌿'], { k: 'walk', bits: ['🌿', 'petal'], snd: 'puff' }),
     F('🐻', 'Ведмедик|Медвежонок|Bear cub', 'p-wiggle', ['Прокинувся! 🥱|Проснулся! 🥱|I’m awake! 🥱', 'Де мед? 🍯|Где мёд? 🍯|Where’s the honey? 🍯'], { k: 'walk', bits: ['🍯', 'fluff'], snd: 'grumble' }),
     F('🍯', 'Барильце меду|Бочонок мёда|Honey pot', 'p-wiggle', ['Солоденько 🍯|Сладенько 🍯|So sweet 🍯', 'Не для ведмедя!|Не для медведя!|Not for bears!'], { goo: '#f0a92b', bits: ['honey', '🐝'], snd: 'pop' }),
     F('🍵', 'Чай|Чай|Tea', 'p-sip', ['Зелений чай 🍵|Зелёный чай 🍵|Green tea 🍵', 'Чай під сакурою 🌸|Чай под сакурой 🌸|Tea under sakura 🌸'], { hot: 1, bits: ['🍃', '✨'], snd: 'sip' })] },
@@ -54,14 +54,14 @@ export const DECO = {
     F('🔔', 'Дзвоник|Колокольчик|Bell', 'p-ring', ['Дзінь-дзінь! 🔔|Дзинь-дзинь! 🔔|Ding-dong! 🔔'], { bits: ['note', '✨'], snd: 'bell' }),
     F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Тепло і тихо 🕯️|Тепло и тихо 🕯️|Warm and quiet 🕯️', 'Свят-вечір|Святой вечер|Holy Eve'], { candle: 1, bits: ['ember', '✨'] }),
     F('🐑', 'Ягнятко|Ягнёнок|Lamb', 'p-jump', ['Бе-е! 🐑|Бе-е! 🐑|Baa! 🐑', 'Бе-е-е…|Бе-е-е…|Baa-a-a…'], { k: 'walk', bits: ['wool', 'wool', 'wool'], snd: 'bleat' }),
-    F('🐐', 'Коза з вертепу|Коза из вертепа|Nativity goat', 'p-jump', ['Де коза ходить, там жито родить 🌾|Где коза ходит, там рожь родит 🌾|Where the goat walks, the rye grows 🌾', 'Ме-е!|Ме-е!|Meh-eh!'], { rt: 1, k: 'walk', bits: ['🌾', 'wool'], snd: 'bleat' }),
+    F('🐐', 'Коза з вертепу|Коза из вертепа|Nativity goat', 'p-jump', ['Де коза ходить, там жито родить 🌾|Где коза ходит, там рожь родит 🌾|Where the goat walks, the rye grows 🌾', 'Ме-е!|Ме-е!|Meh-eh!'], { k: 'walk', bits: ['🌾', 'wool'], snd: 'bleat' }),
     F('🫖', 'Узвар|Узвар|Uzvar', 'p-sip', ['Узвар! 🍐|Узвар! 🍐|Uzvar! 🍐', 'Кутя і узвар 🥣|Кутья и узвар 🥣|Kutia and uzvar 🥣'], { hot: 1, bits: ['🍐', '✨'], snd: 'sip' })] },
   newyear: { ...WIN, garland: 1, scene: 'fir', find: '🎁', figs: [
     F('🎄', 'Ялинка|Ёлочка|Christmas tree', 'p-glow', ['Хо-хо-хо! 🎅|Хо-хо-хо! 🎅|Ho-ho-ho! 🎅', 'З Новим роком! 🎆|С Новым годом! 🎆|Happy New Year! 🎆'], { bits: ['bauble', '⭐', '✨'], snd: 'chime' }),
     F('🎁', 'Подарунок|Подарок|Gift', 'p-jump', ['Сюрприз! 🎉|Сюрприз! 🎉|Surprise! 🎉', 'Що всередині?|Что внутри?|What’s inside?'], { bits: ['confetti', '🎀', '✨'], snd: 'pop' }),
     F('🧸', 'Ведмедик|Мишка|Teddy bear', 'p-wiggle', ['Обійми! 🤗|Обнимашки! 🤗|Hugs! 🤗'], { bits: ['fluff', '💛'] }),
     F('🍾', 'Шампанське|Шампанское|Champagne', 'p-jump', ['Пум! 🥂|Пум! 🥂|Pop! 🥂'], { bits: ['🫧', 'confetti'], snd: 'pop' }),
-    F('🦌', 'Олень|Олень|Reindeer', 'p-nod', ['Везу подарунки 🛷|Везу подарки 🛷|Bringing gifts 🛷'], { rt: 1, k: 'walk', bits: ['flake', '🔔'], snd: 'bell' }),
+    F('🦌', 'Олень|Олень|Reindeer', 'p-nod', ['Везу подарунки 🛷|Везу подарки 🛷|Bringing gifts 🛷'], { k: 'walk', bits: ['flake', '🔔'], snd: 'bell' }),
     F('☕', 'Какао|Какао|Cocoa', 'p-sip', ['Какао з зефірками ☕|Какао с зефирками ☕|Cocoa with marshmallows ☕'], { hot: 1, bits: ['fluff', '✨'], snd: 'sip' })] },
   vodokhreshche: { ...WIN, scene: 'winter', find: '🕊️', figs: [
     F('🕊️', 'Голуб|Голубь|Dove', 'p-nod', ['Мир! 🕊️|Мир! 🕊️|Peace! 🕊️', 'Гуль-гуль|Гуль-гуль|Coo-coo'], { k: 'fly', bits: ['feather', 'feather'], snd: 'coo' }),
@@ -87,7 +87,7 @@ export const DECO = {
     F('🇺🇦', 'Прапор|Флаг|Flag', 'p-wave', ['Слава Україні! 💙💛|Слава Украине! 💙💛|Glory to Ukraine! 💙💛'], { bits: ['ribbonB', 'ribbonY'], snd: 'chime' })] },
   halloween: { fall: 'spooky', pile: 'leaves', branch: 'bare', family: 'halloween', scene: 'halloween', find: '👻', figs: [
     F('🎃', 'Гарбуз|Тыква|Pumpkin', 'p-glow', ['Бу! 👻|Бу! 👻|Boo! 👻', 'Хі-хі-хі|Хи-хи-хи|Hee-hee-hee'], { lit: 1, goo: '#ff8c1a', bits: ['🎃', 'seed', 'ember'], snd: 'boo' }),
-    F('🐈‍⬛', 'Котик|Котик|Cat', 'p-arch', ['Мяу! 🐾|Мяу! 🐾|Meow! 🐾', 'Ш-ш-ш!|Ш-ш-ш!|Hiss!'], { rt: 1, k: 'walk', bits: ['🐾', 'fluff'], snd: 'meow' }),
+    F('🐈‍⬛', 'Котик|Котик|Cat', 'p-arch', ['Мяу! 🐾|Мяу! 🐾|Meow! 🐾', 'Ш-ш-ш!|Ш-ш-ш!|Hiss!'], { k: 'walk', bits: ['🐾', 'fluff'], snd: 'meow' }),
     F('🕷️', 'Павучок|Паучок|Spider', 'p-drop', ['Плету павутину 🕸️|Плету паутину 🕸️|Spinning a web 🕸️'], { k: 'spider', bits: ['🕸️', 'web'], snd: 'creak' }),
     F('🦇', 'Кажан|Летучая мышь|Bat', 'p-nod', ['Ій-ій!|Ий-ий!|Eek-eek!'], { k: 'fly', bf: 1, bits: ['🦇'], snd: 'squeak' }),
     F('👻', 'Привид|Привидение|Ghost', 'p-float', ['Бу! 👻|Бу! 👻|Boo! 👻', 'У-у-у…|У-у-у…|Ooo-ooo…'], { bits: ['mist', 'mist'], snd: 'whoo' }),
@@ -419,9 +419,7 @@ function bubble(b, txt) {
 function anim(b, a) { b.classList.remove(a); void b.offsetWidth; b.classList.add(a); b.addEventListener('animationend', () => b.classList.remove(a), { once: true }); }
 const quiet = f => !f.say.some(x => x[0]);   // квіти, яблуко, ліхтарик… — без реплік
 // куди дивиться фігурка: емодзі зазвичай дивляться вліво, rt — вправо; рух вправо → віддзеркалити, щоб ішла передом
-// rt — емодзі намальоване мордою вправо; так лише на Windows (Segoe), на Android/iOS ці тварини дивляться вліво
-const RT_OK = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
-const faceTo = (f, right) => right !== (!!f.rt && RT_OK) ? '-1 1' : '';
+const faceTo = (f, right) => right !== !!f.rt ? '-1 1' : '';
 function figTap(b) {
   const T = DECO[decoKey()], o = DS.figs?.[+b.dataset.i]; if (!T || !o || b.classList.contains('gone') || b.classList.contains('busy')) return;
   const f = o.f, now = Date.now(); buzz();
