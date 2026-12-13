@@ -458,3 +458,6 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .add.stack input{flex:1 1 100%;padding:12px}
 .add.stack .primary{width:100%;margin:0}
 .ghost{display:block;width:100%;border:0;border-radius:16px;background:var(--soft);color:var(--text);font:inherit;font-size:14px;padding:11px;margin-top:12px}
+/* тихі другорядні дії під полем коду: без фону, відсунуті вниз, щоб не натиснути випадково */
+.quiet{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.quiet button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}

@@ -10,7 +10,7 @@ import { bump } from './fx.js';
 import { sendLink, verifyCode, signOut } from './sync.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
-// Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку.; без налаштованого Supabase картки немає
+// Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
 function Account({ sync }) {
   const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
   const act = async (fn, ok) => {
@@ -25,17 +25,25 @@ function Account({ sync }) {
     <button class="ghost" disabled={wait} onClick={() => act(async () => { if (!(await signOut())) throw new Error(t('acc_unsent')); })}>{t('acc_out')}</button>
     {msg && <p class="note" role="alert">{msg}</p>}
   </>;
+  // після надсилання — лише поле коду; «Надіслати ще раз» і «Інший email» — тихі кнопки нижче, щоб не зачепити випадково
+  if (sent) return <>
+    <p class="note">{t('acc_sent', mail.trim())}</p>
+    <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => verifyCode(mail.trim(), e.currentTarget.code.value.trim())); }}>
+      <input name="code" inputMode="numeric" pattern="[0-9]{6,10}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" />
+      <button class="primary" disabled={wait}>{t('acc_enter')}</button>
+    </form>
+    {msg && <p class="note" role="alert">{msg}</p>}
+    <div class="quiet">
+      <button type="button" disabled={wait} onClick={() => act(() => sendLink(mail.trim()))}>{t('acc_again')}</button>
+      <button type="button" disabled={wait} onClick={() => { setSent(false); setMsg(''); }}>{t('acc_other')}</button>
+    </div>
+  </>;
   return <>
     <p class="note">{t('acc_note')}</p>
     <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => sendLink(mail.trim()), () => setSent(true)); }}>
       <input type="email" required value={mail} placeholder="email@example.com" aria-label="Email" autocomplete="email" onInput={e => setMail(e.currentTarget.value)} />
-      <button class="primary" disabled={wait}>{t(sent ? 'acc_again' : 'acc_send')}</button>
+      <button class="primary" disabled={wait}>{t('acc_send')}</button>
     </form>
-    {sent && <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => verifyCode(mail.trim(), e.currentTarget.code.value.trim())); }}>
-      <input name="code" inputMode="numeric" pattern="[0-9]{6,10}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" />
-      <button class="primary" disabled={wait}>{t('acc_enter')}</button>
-    </form>}
-    {sent && <p class="note">{t('acc_sent')}</p>}
     {msg && <p class="note" role="alert">{msg}</p>}
   </>;
 }
