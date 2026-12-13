@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {

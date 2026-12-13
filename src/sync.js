@@ -1,0 +1,126 @@
+// Синхронізація з Supabase (етап 4). Головне сховище — localStorage (працює без інтернету),
+// хмара — копія для інших пристроїв. Кожна частина стану — окремий рядок:
+//   's' → settings, 'd:2026-12-14' → days, 'w:2026-12-14' → weeks (data = той самий обʼєкт, що й у localStorage).
+// Зміни позначаються «брудними» й відправляються; нове з хмари забираємо раз на 10 с і при поверненні в застосунок.
+// Конфлікт: якщо рядок змінено тут і ще не відправлено — перемагає цей пристрій.
+// Перший вхід на пристрої: що вже є в хмарі — перемагає хмара; чого в хмарі немає — відправляємо.
+import { createClient } from '@supabase/supabase-js';
+import { load, migrate, save } from './store.js';
+
+const URL = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY;   // лише Project URL і publishable/anon key
+export const sb = URL && KEY ? createClient(URL, KEY) : null;
+const MK = 'tracker-sync';   // { uid, since (час сервера останньої отриманої зміни), dirty: {ключ: номер зміни}, n }
+const TABLES = { s: ['settings'], d: ['days', 'day'], w: ['weeks', 'week'] };
+
+// стан → Map(ключ → JSON)
+export function split(s) {
+  const m = new Map([['s', JSON.stringify(s.settings)]]);
+  for (const [d, v] of Object.entries(s.days)) m.set('d:' + d, JSON.stringify(v));
+  for (const [w, v] of Object.entries(s.weeks || {})) m.set('w:' + w, JSON.stringify(v));
+  return m;
+}
+const put = (s, k, data) => { if (k === 's') s.settings = data; else (k[0] === 'd' ? s.days : (s.weeks ??= {}))[k.slice(2)] = data; };
+const get_ = (s, k) => (k === 's' ? s.settings : (k[0] === 'd' ? s.days : s.weeks)?.[k.slice(2)]);
+
+// накласти рядки з хмари [{k, data}] на стан s (мутує s і dirty); повертає, чи щось змінилось
+export function merge(s, rows, dirty, first, nextN) {
+  let ch = false;
+  const remote = new Set();
+  for (const r of rows) {
+    remote.add(r.k);
+    if (dirty[r.k] && !first) continue;   // локальна невідправлена правка — важливіша
+    delete dirty[r.k];
+    if (JSON.stringify(get_(s, r.k)) !== JSON.stringify(r.data)) { put(s, r.k, r.data); ch = true; }
+  }
+  if (first) for (const k of split(s).keys()) if (!remote.has(k)) dirty[k] = nextN();
+  if (ch) migrate(s);
+  return ch;
+}
+
+let meta, snap, getS, setS, inform = () => {}, uid = null, email = '', busy = false, again = false, timer;
+const readMeta = () => { try { return JSON.parse(localStorage.getItem(MK)) || {}; } catch { return {}; } };
+const writeMeta = () => { try { localStorage.setItem(MK, JSON.stringify(meta)); } catch {} };
+const nextN = () => (meta.n = (meta.n || 0) + 1);
+const report = st => inform({ st: navigator.onLine === false && st !== 'out' ? 'offline' : st, email, unsent: Object.keys(meta.dirty).length });
+
+// після кожної правки (App.update): позначити змінені частини й відправити за 1,5 с
+export function track(s) {
+  if (!sb || !snap) return;
+  const now = split(s);
+  for (const [k, v] of now) if (snap.get(k) !== v) meta.dirty[k] = nextN();
+  snap = now; writeMeta();
+  clearTimeout(timer); timer = setTimeout(run, 1500);
+}
+
+async function pull(since) {
+  const out = [];
+  for (const [p, [table, col]] of Object.entries(TABLES)) {
+    let q = sb.from(table).select('*');
+    if (since) q = q.gt('updated_at', new Date(Date.parse(since) - 60000).toISOString());   // запас 1 хв: повільні транзакції
+    const { data, error } = await q;
+    if (error) throw error;
+    for (const r of data) out.push({ k: col ? `${p}:${r[col]}` : 's', data: r.data, at: r.updated_at });
+  }
+  return out;
+}
+
+async function push() {
+  const list = Object.entries(meta.dirty), s = getS(), by = {};
+  for (const [k] of list) {
+    const data = get_(s, k); if (data === undefined) continue;
+    const [table, col] = TABLES[k[0]];
+    (by[table] ??= []).push(col ? { user_id: uid, [col]: k.slice(2), data } : { user_id: uid, data });
+  }
+  for (const [table, rows] of Object.entries(by)) { const { error } = await sb.from(table).upsert(rows); if (error) throw error; }
+  for (const [k, n] of list) if (meta.dirty[k] === n) delete meta.dirty[k];   // те, що змінили під час відправки, лишається
+}
+
+export async function run() {
+  if (!uid) return report('out');
+  if (busy) { again = true; return; }
+  busy = true; report('sync');
+  try {
+    if (meta.uid !== uid) {
+      // інший акаунт на цьому пристрої: дані попереднього тут не лишаємо й у новий акаунт не зливаємо
+      if (meta.uid) { localStorage.removeItem('tracker-v1'); const f = load(); save(f); snap = split(f); setS(f); }
+      meta = { uid, since: null, dirty: meta.uid ? {} : meta.dirty, n: meta.n };
+    }
+    const first = !meta.since, rows = await pull(meta.since), s = structuredClone(getS());
+    if (merge(s, rows, meta.dirty, first, nextN)) { save(s); snap = split(s); setS(s); }
+    for (const r of rows) if (!meta.since || r.at > meta.since) meta.since = r.at;
+    meta.since ??= new Date(0).toISOString();   // перший вхід із порожньою хмарою теж «відбувся»
+    await push();
+    writeMeta(); report('ok');
+  } catch (e) {
+    console.warn('sync', e); writeMeta(); report('err');
+  } finally {
+    busy = false;
+    if (again) { again = false; run(); }
+  }
+}
+
+// getState/setState — з App; onInfo({st:'out'|'sync'|'ok'|'err'|'offline', email, unsent}) — для «Профілю»
+export function startSync(getState, setState, onInfo) {
+  if (!sb) return;
+  getS = getState; setS = setState; inform = onInfo;
+  meta = readMeta(); meta.dirty ??= {}; snap = split(getS());
+  // у колбеку не можна чекати запитів до Supabase — тому setTimeout
+  sb.auth.onAuthStateChange((ev, session) => { uid = session?.user.id || null; email = session?.user.email || ''; setTimeout(run, 0); });
+  setInterval(() => document.visibilityState === 'visible' && run(), 10000);
+  addEventListener('online', run);
+  addEventListener('offline', () => report('offline'));
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run());
+}
+
+// вхід: лист із посиланням (браузер і встановлений застосунок мають спільне сховище, тож вхід видно в обох)
+export const sendLink = mail => sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: location.href.split('#')[0] } });
+
+// вихід: спершу відправити все; дані з пристрою прибираємо (щоб наступний не бачив чужого щоденника)
+export async function signOut() {
+  await run();
+  if (Object.keys(meta.dirty).length) return false;
+  await sb.auth.signOut();
+  localStorage.removeItem('tracker-v1'); localStorage.removeItem(MK);
+  location.reload();
+  return true;
+}

@@ -5,6 +5,7 @@ import { themeVars } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { load, save, newId } from './store.js';
 import { t, setLang } from './i18n.js';
+import { startSync, track } from './sync.js';
 import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
@@ -25,7 +26,11 @@ export function App() {
   const st = useRef(); st.current = { date, tab };
 
   // зміна даних: копія → правка → збереження (одразу, без чекання перемальовування)
-  const update = fn => { const n = structuredClone(cur.current); fn(n); cur.current = n; save(n); setS(n); };
+  const update = fn => { const n = structuredClone(cur.current); fn(n); cur.current = n; save(n); track(n); setS(n); };
+
+  // синхронізація з Supabase: дані з хмари приходять сюди (уже збережені в localStorage)
+  const [sync, setSync] = useState({ st: 'off' });
+  useEffect(() => startSync(() => cur.current, n => { cur.current = n; setS(n); }, setSync), []);
 
   // перехід між днями/вкладками (View Transitions: екран перетікає; у старих браузерах — без анімації)
   const go = (fn, dir) => {
@@ -205,14 +210,14 @@ export function App() {
   return (
     <div id="app" class={`app ${dark ? 'dark' : ''} ${welcomed ? '' : 'welcome-mode'}`} style={themeVars(dark, acc, weekday(date))}>
       <div class="scroll" id="scroll" ref={scroll}>
-        {!welcomed ? <Welcome s={s} update={update} />
+        {!welcomed ? <Welcome s={s} sync={sync} update={update} />
         : tab === 'today' ? (
           <Today s={s} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
             toggleTheme={toggleTheme} onHabit={onHabit} />
         ) : tab === 'week' ? (
           <Week s={s} date={date} today={today} update={update} editDay={editDay} step={step} openDay={openDay} onHabit={onHabit} />
         ) : tab === 'set' ? (
-          <Profile s={s} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind} />
+          <Profile s={s} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind} />
         ) : (
           <div class="placeholder"><EmptyArt title={t('year_soon')} sub={t('year_sub')} /></div>
         )}

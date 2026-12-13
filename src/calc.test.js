@@ -190,3 +190,32 @@ describe('сезони й свята', () => {
       });
   });
 });
+
+// ── Етап 4: злиття з хмарою ──
+import { merge, split } from './sync.js';
+
+describe('етап 4: синхронізація', () => {
+  const base = () => migrate({ settings: { lang: 'uk', habits: [] }, days: { '2026-12-14': { tasks: [{ id: 'a', text: 'ПК', done: false }] } }, weeks: {} });
+  let n = 0; const next = () => ++n;
+  it('звичайна синхронізація: нове з хмари приходить, невідправлена локальна правка не перезаписується', () => {
+    const s = base(), dirty = { 'd:2026-12-14': 5 };
+    const rows = [{ k: 'd:2026-12-14', data: { tasks: [] } }, { k: 'd:2026-12-15', data: { tasks: [{ id: 'b', text: 'тел', done: true }] } }, { k: 'w:2026-12-14', data: { goals: [] } }];
+    expect(merge(s, rows, dirty, false, next)).toBe(true);
+    expect(s.days['2026-12-14'].tasks[0].text).toBe('ПК');
+    expect(s.days['2026-12-15'].tasks[0].text).toBe('тел');
+    expect(s.weeks['2026-12-14']).toEqual({ goals: [] });
+    expect(dirty).toEqual({ 'd:2026-12-14': 5 });
+  });
+  it('перший вхід: хмара перемагає, чого в хмарі немає — до відправки', () => {
+    const s = base(), dirty = { 's': 1 };
+    const cloud = { ...s.settings, acc: 4 };
+    merge(s, [{ k: 's', data: cloud }], dirty, true, next);
+    expect(s.settings.acc).toBe(4);
+    expect(Object.keys(dirty)).toEqual(['d:2026-12-14']);
+  });
+  it('однакові дані нічого не змінюють; ключі стану', () => {
+    const s = base();
+    expect(merge(s, [{ k: 'd:2026-12-14', data: structuredClone(s.days['2026-12-14']) }], {}, false, next)).toBe(false);
+    expect([...split(s).keys()]).toEqual(['s', 'd:2026-12-14']);
+  });
+});

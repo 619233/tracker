@@ -1,12 +1,39 @@
 // Екран «Профіль»: вигляд (тема, акцент, мова), норми, звички, регулярні задачі, нагадування, установка.
 // Також екран вітання при першому запуску.
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { ACCENTS } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { bump } from './fx.js';
+import { sendLink, signOut } from './sync.js';
+
+// акаунт і синхронізація (Supabase): email → лист із посиланням → вхід (без власного SMTP шаблон листа не змінити, тож коду в листі немає); без налаштованого Supabase картки немає
+function Account({ sync }) {
+  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(''), [wait, setWait] = useState(false);
+  const act = async (fn, ok) => {
+    setWait(true); setMsg('');
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(!e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    setWait(false);
+  };
+  if (sync.st === 'off') return null;
+  if (sync.email) return <>
+    <p class="note">{t('acc_in', sync.email)}</p>
+    <p class="note" role="status">{t('sync_' + sync.st)}{sync.unsent ? ` · ${t('sync_unsent', sync.unsent)}` : ''}</p>
+    <button class="ghost" disabled={wait} onClick={() => act(async () => { if (!(await signOut())) throw new Error(t('acc_unsent')); })}>{t('acc_out')}</button>
+    {msg && <p class="note" role="alert">{msg}</p>}
+  </>;
+  return <>
+    <p class="note">{t('acc_note')}</p>
+    <form class="add" onSubmit={e => { e.preventDefault(); act(() => sendLink(mail.trim()), () => setSent(true)); }}>
+      <input type="email" required value={mail} placeholder="email@example.com" aria-label="Email" autocomplete="email" onInput={e => setMail(e.currentTarget.value)} />
+      <button class="primary" disabled={wait}>{t(sent ? 'acc_again' : 'acc_send')}</button>
+    </form>
+    {sent && <p class="note">{t('acc_sent')}</p>}
+    {msg && <p class="note" role="alert">{msg}</p>}
+  </>;
+}
 
 // перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
 const first = v => [...new Intl.Segmenter().segment(v.trim())][0]?.segment || '';
@@ -27,7 +54,7 @@ function Look({ st, update }) {
   </>;
 }
 
-export function Welcome({ s, update }) {
+export function Welcome({ s, sync, update }) {
   const st = s.settings;
   // мова змінює й назви звичок за замовчуванням (лише тут, до першого запуску)
   const upd = fn => update(n => { const l = n.settings.lang; fn(n); if (n.settings.lang !== l) n.settings.habits = defHabits(n.settings.lang); });
@@ -36,6 +63,7 @@ export function Welcome({ s, update }) {
       <EmptyArt title={t('hello')} sub={t('hello_sub')} />
       <Look st={st} update={upd} />
       <button class="primary" onClick={() => update(n => { n.settings.welcomed = true; })}>{t('start')}</button>
+      {sync.st !== 'off' && <><div class="sub-h">{t('acc_have')}</div><Account sync={sync} /></>}
     </section></div>
   );
 }
@@ -72,7 +100,7 @@ function Season({ st, update }) {
   </>;
 }
 
-export function Profile({ s, update, onDeleted, install, notifyPerm, setRemind }) {
+export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRemind }) {
   const st = s.settings, dark = st.dark, SHORT = tl('short');
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
@@ -105,6 +133,7 @@ export function Profile({ s, update, onDeleted, install, notifyPerm, setRemind }
     <div>
       <header class="top"><div class="t"><h1>{t('tab_set')}</h1></div></header>
       <div class="grid"><div class="col">
+        {sync.st !== 'off' && <section class="card"><h2>{t('acc')}</h2><Account sync={sync} /></section>}
         <section class="card"><h2>{t('s_look')}</h2>
           <Look st={st} update={update} />
           <div class="sub-h">{t('s_accent')} · <b>{tl('accents')[st.acc]}</b></div>
