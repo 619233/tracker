@@ -11,10 +11,10 @@ import { sendLink, signOut } from './sync.js';
 
 // акаунт і синхронізація (Supabase): email → лист із посиланням → вхід (без власного SMTP шаблон листа не змінити, тож коду в листі немає); без налаштованого Supabase картки немає
 function Account({ sync }) {
-  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(''), [wait, setWait] = useState(false);
+  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(!e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
   if (sync.st === 'off') return null;
@@ -26,7 +26,7 @@ function Account({ sync }) {
   </>;
   return <>
     <p class="note">{t('acc_note')}</p>
-    <form class="add" onSubmit={e => { e.preventDefault(); act(() => sendLink(mail.trim()), () => setSent(true)); }}>
+    <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => sendLink(mail.trim()), () => setSent(true)); }}>
       <input type="email" required value={mail} placeholder="email@example.com" aria-label="Email" autocomplete="email" onInput={e => setMail(e.currentTarget.value)} />
       <button class="primary" disabled={wait}>{t(sent ? 'acc_again' : 'acc_send')}</button>
     </form>

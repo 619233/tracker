@@ -454,5 +454,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .empty-state .moon,.app.dark .empty-state .sun{opacity:0}
 .app.dark .empty-state .moon{opacity:1}
 /* акаунт (етап 4): кнопка з текстом у рядку з полем; «Вийти» — тиха кнопка без акценту */
-.add .primary{width:auto;margin:0;padding:0 14px;font-size:14px}
+.add.stack{flex-wrap:wrap}
+.add.stack input{flex:1 1 100%;padding:12px}
+.add.stack .primary{width:100%;margin:0}
 .ghost{display:block;width:100%;border:0;border-radius:16px;background:var(--soft);color:var(--text);font:inherit;font-size:14px;padding:11px;margin-top:12px}
