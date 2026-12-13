@@ -1,0 +1,168 @@
+// Екран «Профіль»: вигляд (тема, акцент, мова), норми, звички, регулярні задачі, нагадування, установка.
+// Також екран вітання при першому запуску.
+import { useRef } from 'preact/hooks';
+import { ACCENTS } from './theme.js';
+import { Icon, EmptyArt } from './icons.jsx';
+import { newId, defHabits } from './store.js';
+import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
+import { fmt } from './State.jsx';
+import { bump } from './fx.js';
+
+// перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
+const first = v => [...new Intl.Segmenter().segment(v.trim())][0]?.segment || '';
+
+// вибір одного з кількох варіантів (мова, тема) — той самий вигляд, що й емоції
+const Pick = ({ items, on, set, label }) => (
+  <div class="tags" role="group" aria-label={label}>
+    {items.map((x, i) => <button key={i} class={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => set(i)}>{x}</button>)}
+  </div>
+);
+
+function Look({ st, update }) {
+  return <>
+    <div class="sub-h">{t('s_lang')}</div>
+    <Pick label={t('s_lang')} items={LANG_LB} on={LANGS.indexOf(st.lang)} set={i => update(n => { n.settings.lang = LANGS[i]; })} />
+    <div class="sub-h">{t('s_theme')}</div>
+    <Pick label={t('s_theme')} items={[t('light'), t('dark')]} on={+st.dark} set={i => update(n => { n.settings.dark = !!i; })} />
+  </>;
+}
+
+export function Welcome({ s, update }) {
+  const st = s.settings;
+  // мова змінює й назви звичок за замовчуванням (лише тут, до першого запуску)
+  const upd = fn => update(n => { const l = n.settings.lang; fn(n); if (n.settings.lang !== l) n.settings.habits = defHabits(n.settings.lang); });
+  return (
+    <div class="welcome"><section class="card">
+      <EmptyArt title={t('hello')} sub={t('hello_sub')} />
+      <Look st={st} update={upd} />
+      <button class="primary" onClick={() => update(n => { n.settings.welcomed = true; })}>{t('start')}</button>
+    </section></div>
+  );
+}
+
+function Norm({ k, lb, v, min, max, step, unit, set }) {
+  return (
+    <div class="sl">
+      <div class="h"><span>{lb}</span><b class="val">{fmt(v)}{unit}</b></div>
+      <input type="range" min={min} max={max} step={step} value={v} aria-label={lb}
+        style={{ '--p': ((v - min) / (max - min)) * 100 + '%', '--c': 'var(--acc)' }} onInput={e => set(k, +e.currentTarget.value)} />
+    </div>
+  );
+}
+
+// сезонне оформлення: вкл/вимк, звуки, день народження 'MM-DD' (неповну дату теж зберігаємо — вона просто ні з чим не збігається)
+function Season({ st, update }) {
+  const set = (k, v) => update(n => { n.settings[k] = v; });
+  const [mm = '', dd = ''] = st.birthday.split('-'), pad = i => String(i).padStart(2, '0');
+  const bd = (m, d) => set('birthday', m || d ? `${m}-${d}` : '');
+  return <>
+    <label class="switch"><span>{t('s_season')}</span>
+      <input type="checkbox" role="switch" checked={st.season} onChange={e => set('season', e.currentTarget.checked)} /></label>
+    {st.season && <>
+      <label class="switch"><span>{t('s_sound')}</span>
+        <input type="checkbox" role="switch" checked={st.sound} onChange={e => set('sound', e.currentTarget.checked)} /></label>
+      <div class="switch"><span>{t('s_bday')}</span><span class="bd">
+        <select aria-label={`${t('s_bday')}: ${t('bd_day')}`} value={dd} onChange={e => bd(mm, e.currentTarget.value)}>
+          <option value="">—</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={pad(i + 1)}>{i + 1}</option>)}</select>
+        <select aria-label={`${t('s_bday')}: ${t('bd_month')}`} value={mm} onChange={e => bd(e.currentTarget.value, dd)}>
+          <option value="">—</option>{Array.from({ length: 12 }, (_, i) => <option key={i} value={pad(i + 1)}>{new Date(2000, i, 1).toLocaleDateString(locale(), { month: 'long' })}</option>)}</select>
+      </span></div>
+      <p class="note">{t('season_note')}</p>
+    </>}
+  </>;
+}
+
+export function Profile({ s, update, onDeleted, install, notifyPerm, setRemind }) {
+  const st = s.settings, dark = st.dark, SHORT = tl('short');
+  const hIn = useRef(), rIn = useRef(), rDay = useRef();
+  const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
+  const editHabit = (id, fn) => update(n => fn(n.settings.habits.find(h => h.id === id)));
+
+  const addHabit = e => {
+    e.preventDefault();
+    const n0 = hIn.current.value.trim(); if (!n0) return;
+    const id = newId();
+    update(n => { n.settings.habits.push({ id, e: '✅', n: n0 }); });
+    hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.focus();
+  };
+  // видалення — з «Повернути» 5 с (відмітки звички в днях лишаються, тож повернення нічого не губить)
+  const delHabit = id => {
+    let u; update(n => { const l = n.settings.habits, i = l.findIndex(h => h.id === id); u = [i, l.splice(i, 1)[0]]; });
+    onDeleted(t('deleted_x', u[1].n), () => update(n => { n.settings.habits.splice(u[0], 0, u[1]); }));
+  };
+  const addReg = e => {
+    e.preventDefault();
+    const text = rIn.current.value.trim(); if (!text) return;
+    update(n => { n.settings.regular.push({ id: newId(), wd: +rDay.current.value, text }); });
+    rIn.current.value = ''; rIn.current.focus();
+  };
+  const delReg = id => {
+    let u; update(n => { const l = n.settings.regular, i = l.findIndex(r => r.id === id); u = [i, l.splice(i, 1)[0]]; });
+    onDeleted(t('deleted_x', u[1].text), () => update(n => { n.settings.regular.splice(u[0], 0, u[1]); }));
+  };
+
+  return (
+    <div>
+      <header class="top"><div class="t"><h1>{t('tab_set')}</h1></div></header>
+      <div class="grid"><div class="col">
+        <section class="card"><h2>{t('s_look')}</h2>
+          <Look st={st} update={update} />
+          <div class="sub-h">{t('s_accent')} · <b>{tl('accents')[st.acc]}</b></div>
+          <div class="swatches" role="group" aria-label={t('s_accent')}>
+            {ACCENTS.map((a, i) => <button key={i} class={i === st.acc ? 'on' : ''} title={tl('accents')[i]} aria-label={tl('accents')[i]} aria-pressed={i === st.acc}
+              style={{ background: a[dark ? 2 : 1] }} onClick={() => update(n => { n.settings.acc = i; })} />)}
+          </div>
+          <Season st={st} update={update} />
+        </section>
+
+        <section class="card"><h2>{t('norms')}</h2>
+          <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
+          <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} />
+          <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} />
+        </section>
+
+        <section class="card"><h2>{t('remind')}</h2>
+          <label class="switch"><span>{t('remind_on')}</span>
+            <input type="checkbox" role="switch" checked={st.remind} onChange={e => setRemind(e.currentTarget.checked)} /></label>
+          {st.remind && <label class="switch"><span>{t('remind_at')}</span>
+            <input type="time" value={st.remindAt} onChange={e => { const v = e.currentTarget.value; v && update(n => { n.settings.remindAt = v; }); }} /></label>}
+          <p class="note">{notifyPerm === 'denied' ? t('remind_off') : t('remind_note')}</p>
+        </section>
+      </div><div class="col">
+        <section class="card"><h2>{t('habits_list')} <span class="n">{st.habits.length}</span></h2>
+          {st.habits.length ? st.habits.map(h => (
+            <div key={h.id} class="row" data-id={h.id}>
+              <input class="emo" value={h.e} aria-label={t('habit_emoji')} onChange={e => { const v = first(e.currentTarget.value); if (v) editHabit(h.id, x => { x.e = v; }); else e.currentTarget.value = h.e; }} />
+              <input value={h.n} maxLength={40} aria-label={t('habit_name')} onChange={e => { const v = e.currentTarget.value.trim(); if (v) editHabit(h.id, x => { x.n = v; }); else e.currentTarget.value = h.n; }} />
+              <button class="del" onClick={() => delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
+            </div>
+          )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
+          <form class="add" onSubmit={addHabit}>
+            <input ref={hIn} placeholder={t('new_habit')} maxLength={40} aria-label={t('new_habit')} autocomplete="off" />
+            <button aria-label={t('add_habit')}><Icon n="plus" /></button>
+          </form>
+        </section>
+
+        <section class="card"><h2>{t('s_regular')}</h2>
+          <p class="note">{t('reg_hint')}</p>
+          {st.regular.map(r => (
+            <div key={r.id} class="row"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
+              <button class="del" onClick={() => delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
+          ))}
+          <form class="add" onSubmit={addReg}>
+            <select ref={rDay} aria-label={t('s_reg_day')}>{SHORT.map((d, i) => <option key={i} value={i}>{d}</option>)}</select>
+            <input ref={rIn} placeholder={t('new_reg')} maxLength={120} aria-label={t('new_reg')} autocomplete="off" />
+            <button aria-label={t('add')}><Icon n="plus" /></button>
+          </form>
+        </section>
+
+        <section class="card"><h2>{t('app')}</h2>
+          {install.installed ? <p class="note">{t('installed')}</p>
+            : install.prompt ? <button class="primary" onClick={install.run}>{t('install')}</button>
+            : <p class="note">{t('install_hint')}</p>}
+          <p class="note">{t('offline')}</p>
+        </section>
+      </div></div>
+    </div>
+  );
+}

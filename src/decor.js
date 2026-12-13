@@ -1,0 +1,650 @@
+/* ═══ Сезони і свята (перенесено з макету сьогодні.html) ═══
+   Модуль малює прикраси поверх DOM, який намалював Preact: фон (#decor), фігурки, гілки, кучки, сніг, гірлянди, знахідку.
+   App перед кожним малюванням кличе setDeco(...) (тема, дата, вкладка, звук), а після — placeDeco() і applyDeco().
+   Тема: fall — що падає фоном; figs — набір фігурок (щодня 4 випадкові); pile — кучка; branch — гілка на кутку картки;
+   find — «знахідка дня»; scene — ілюстрація порожніх екранів (лише анімація, без тапів).
+   Фігурка F(емодзі, 'назва УКР|РУС|EN', анімація тапу, ['репліка УКР|РУС|EN', …], {k — як рухається кожен 3-й тап: fly/walk/roll;
+   або особлива поведінка, bits — на що розлітається від 6 швидких тапів (sway — неживе, замість вибуху гойдається), snd — звук (немає — тихо),
+   goo — «стікає» (торт, тістечко, гарбуз, мед), rt — емодзі дивиться вправо, hot — пара, candle, lit}; репліка '||' — «не говорить») */
+import { t, li } from './i18n.js';
+import { buzz, calm } from './fx.js';
+
+const F = (e, n, a, say, o = {}) => ({ e, n: n.split('|'), a, say: say.map(s => s.split('|')), ...o });
+const WIN = { fall: 'snow', caps: 1, pile: 'drift', branch: 'fir', family: 'winter' };
+export const DECO = {
+  winter: { ...WIN, scene: 'winter', find: '🎁', figs: [
+    F('☃️', 'Сніговик|Снеговик|Snowman', 'p-jump', ['Брр! ❄️|Брр! ❄️|Brrr! ❄️', 'Де моя морква? 🥕|Где моя морковка? 🥕|Where’s my carrot? 🥕', 'Холодно, але весело!|Холодно, но весело!|Cold but fun!'], { bits: ['snowball', 'snowball', '🥕', '🎩', 'flake'], snd: 'puff' }),
+    F('🐧', 'Пінгвін|Пингвин|Penguin', 'p-waddle', ['Ковзаю! ⛸️|Скольжу! ⛸️|Sliding! ⛸️', 'Тут як удома 🧊|Тут как дома 🧊|Feels like home 🧊', 'Лап-лап|Шлёп-шлёп|Waddle-waddle'], { k: 'walk', bits: ['flake', '🐟', 'snowball'], snd: 'squeak' }),
+    F('🦊', 'Лисичка|Лисичка|Fox', 'p-nod', ['Тссс… 🤫|Тссс… 🤫|Shhh… 🤫', 'Мишкую ❄️|Мышкую ❄️|Hunting mice ❄️', 'Я тут ховаюсь|Я тут прячусь|I’m hiding here'], { k: 'walk', bits: ['flake', 'fluff'], snd: 'yip' }),
+    F('🐦', 'Снігурик|Снегирь|Bullfinch', 'p-jump', ['Цвірінь!|Чирик!|Tweet!', 'Зернятко? 🌾|Зёрнышко? 🌾|A seed? 🌾', 'Тьох!|Фьюить!|Chirp!'], { k: 'fly', bits: ['feather', 'flake'], snd: 'chirp' }),
+    F('🐇', 'Зайчик|Зайчик|Bunny', 'p-jump', ['Стриб-стриб!|Прыг-скок!|Hop-hop!', 'Сліди на снігу 🐾|Следы на снегу 🐾|Tracks in the snow 🐾'], { k: 'walk', bits: ['snowball', 'fluff'], snd: 'squeak' }),
+    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Тихий ліс 🌲|Тихий лес 🌲|Quiet forest 🌲', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔'], { rt: 1, k: 'walk', bits: ['flake', '🌿'], snd: 'puff' }),
+    F('🍷', 'Глінтвейн|Глинтвейн|Mulled wine', 'p-sip', ['Ммм, тепло 🍷|Ммм, тепло 🍷|Mmm, warm 🍷', 'З корицею й апельсином 🍊|С корицей и апельсином 🍊|With cinnamon and orange 🍊'], { hot: 1, bits: ['🍊', 'ember', '✨'] })] },
+  spring: { fall: 'petal', pile: 'petals', branch: 'sakura', family: 'spring', scene: 'spring', find: '🐞', figs: [
+    F('🐝', 'Бджілка|Пчёлка|Bee', 'p-buzz', ['Дзззз 🌸|Жжжж 🌸|Bzzzz 🌸', 'Де тут мед?|Где тут мёд?|Where’s the honey?', 'Працюю!|Работаю!|Busy!'], { k: 'fly', bits: ['🍯', 'petalY', 'petal'], snd: 'buzz' }),
+    F('🎐', 'Ліхтарик|Фонарик|Lantern', 'p-glow', ['||'], { bits: ['✨', '✨'] }),
+    F('🐦', 'Пташка|Птичка|Bird', 'p-jump', ['Тьох-тьох!|Фьюить!|Tweet-tweet!', 'Весна! 🌱|Весна! 🌱|Spring! 🌱'], { k: 'fly', bits: ['feather', 'petal'], snd: 'chirp' }),
+    F('🌷', 'Тюльпан|Тюльпан|Tulip', 'p-swing', ['||'], { bits: ['petalR', 'petalR', '🌱'] }),
+    F('🦌', 'Олень|Олень|Deer', 'p-nod', ['Нові роги ростуть 🦌|Новые рога растут 🦌|New antlers growing 🦌', 'Пасуся 🌿|Пасусь 🌿|Grazing 🌿'], { rt: 1, k: 'walk', bits: ['🌿', 'petal'], snd: 'puff' }),
+    F('🐻', 'Ведмедик|Медвежонок|Bear cub', 'p-wiggle', ['Прокинувся! 🥱|Проснулся! 🥱|I’m awake! 🥱', 'Де мед? 🍯|Где мёд? 🍯|Where’s the honey? 🍯'], { k: 'walk', bits: ['🍯', 'fluff'], snd: 'grumble' }),
+    F('🍯', 'Барильце меду|Бочонок мёда|Honey pot', 'p-wiggle', ['Солоденько 🍯|Сладенько 🍯|So sweet 🍯', 'Не для ведмедя!|Не для медведя!|Not for bears!'], { goo: '#f0a92b', bits: ['honey', '🐝'], snd: 'pop' }),
+    F('🍵', 'Чай|Чай|Tea', 'p-sip', ['Зелений чай 🍵|Зелёный чай 🍵|Green tea 🍵', 'Чай під сакурою 🌸|Чай под сакурой 🌸|Tea under sakura 🌸'], { hot: 1, bits: ['🍃', '✨'], snd: 'sip' })] },
+  summer: { fall: 'firefly', pile: 'shells', branch: 'palm', family: 'summer', scene: 'summer', find: '🦀', figs: [
+    F('🦋', 'Метелик|Бабочка|Butterfly', 'p-flutter', ['||', 'Лечу! 🌼|Лечу! 🌼|Flying! 🌼'], { k: 'fly', bf: 1, bits: ['✨', 'petalY'], snd: 'flutter' }),
+    F('🫙', 'Баночка світлячків|Баночка светлячков|Firefly jar', 'p-wiggle', ['Летіть! ✨|Летите! ✨|Fly! ✨', 'Світиться!|Светится!|It glows!'], { k: 'jar', bits: ['firefly'] }),
+    F('🐚', 'Мушля|Ракушка|Seashell', 'p-wiggle', ['Шшш… море 🌊|Шшш… море 🌊|Shhh… the sea 🌊', 'Послухай!|Послушай!|Listen!'], { bits: ['🫧', 'sand'], snd: 'wave' }),
+    F('🌻', 'Соняшник|Подсолнух|Sunflower', 'p-swing', ['||'], { bits: ['seed', 'seed', 'seed', 'petalY'], snd: 'pop' }),
+    F('🦀', 'Крабик|Крабик|Crab', 'p-wiggle', ['Клац-клац 🦀|Щёлк-щёлк 🦀|Click-clack 🦀', 'Боком, боком!|Боком, боком!|Sideways, sideways!'], { k: 'walk', bits: ['🫧', 'sand'], snd: 'click' }),
+    F('🍹', 'Лимонад|Лимонад|Lemonade', 'p-sip', ['Лимонад! 🍋|Лимонад! 🍋|Lemonade! 🍋', 'Дзень — лід 🧊|Дзынь — лёд 🧊|Clink — ice 🧊'], { bits: ['🍋', 'shard', '🫧'], snd: 'tinkle' })] },
+  autumn: { fall: 'leaf', pile: 'leaves', branch: 'maple', family: 'autumn', scene: 'autumn', find: '🍄', figs: [
+    F('🦔', 'Їжачок|Ёжик|Hedgehog', 'p-sniff', ['Пф-пф 🍎|Пф-пф 🍎|Sniff-sniff 🍎', 'Шурх-шурх 🍂|Шурх-шурх 🍂|Rustle-rustle 🍂', 'Я колючий!|Я колючий!|I’m prickly!'], { k: 'roll', bits: ['leaf', '🍎', '🍄'], snd: 'sniff' }),
+    F('🦉', 'Сова|Сова|Owl', 'p-nod', ['Угу! 🌙|Угу! 🌙|Hoot! 🌙', 'Угу-угу…|Угу-угу…|Hoo-hoo…', 'Хто тут?|Кто тут?|Who’s there?'], { k: 'fly', bits: ['feather', 'leaf'], snd: 'hoot' }),
+    F('🐿️', 'Білочка|Белочка|Squirrel', 'p-jump', ['Горішок! 🌰|Орешек! 🌰|A nut! 🌰', 'Запаси на зиму!|Запасы на зиму!|Stocking up for winter!', 'Цок-цок|Цок-цок|Chitter-chatter'], { k: 'walk', bits: ['🌰', 'leaf'], snd: 'squeak' }),
+    F('🍄', 'Грибочок|Грибочек|Mushroom', 'p-swing', ['||'], { sway: 1, bits: ['spore', 'spore', 'leaf'], snd: 'pop' }),
+    F('☕', 'Кава|Кофе|Coffee', 'p-sip', ['Тепла кава ☕|Тёплый кофе ☕|Warm coffee ☕', 'Тепло і затишно ☕|Тепло и уютно ☕|Warm and cosy ☕'], { hot: 1, bits: ['✨', 'leaf'] }),
+    F('🍎', 'Яблучко|Яблочко|Apple', 'p-swing', ['||'], { sway: 1, bits: ['seed', '🍏'], snd: 'crunch' })] },
+  mykolai: { ...WIN, scene: 'fir', find: '🍬', figs: [
+    F('🎁', 'Подарунок|Подарок|Gift', 'p-jump', ['Від Миколая! 🎁|От Николая! 🎁|From St Nicholas! 🎁', 'Під подушкою!|Под подушкой!|Under the pillow!'], { bits: ['🍬', '🍭', 'confetti'], snd: 'pop' }),
+    F('🍭', 'Льодяник|Леденец|Lollipop', 'p-twirl', ['Солоденький 🍭|Сладенький 🍭|Sweet 🍭'], { bits: ['🍬', '✨'] }),
+    F('☃️', 'Сніговик|Снеговик|Snowman', 'p-jump', ['Брр! ❄️|Брр! ❄️|Brrr! ❄️', 'Чекаю Миколая|Жду Николая|Waiting for St Nicholas'], { bits: ['snowball', '🥕', 'flake'], snd: 'puff' }),
+    F('🍪', 'Пряник|Пряник|Gingerbread', 'p-wiggle', ['Хрум! 🍪|Хрум! 🍪|Crunch! 🍪'], { bits: ['crumb', 'crumb', '✨'], snd: 'crunch' }),
+    F('🥛', 'Молоко|Молоко|Milk', 'p-sip', ['Для Миколая 🥛|Для Николая 🥛|For St Nicholas 🥛'], { bits: ['drop', '🍪'], snd: 'sip' })] },
+  christmas: { ...WIN, garland: 1, scene: 'fir', find: '🌟', figs: [
+    F('🌟', 'Звізда колядників|Звезда колядников|Carollers’ star', 'p-shine', ['Добрий вечір тобі! 🎶|Добрый вечер тебе! 🎶|Good evening to you! 🎶', 'Нова радість стала ✨|Новая радость настала ✨|A new joy has come ✨', 'Христос народився!|Христос родился!|Christ is born!'], { bits: ['✨', '⭐'], snd: 'chime' }),
+    F('🔔', 'Дзвоник|Колокольчик|Bell', 'p-ring', ['Дзінь-дзінь! 🔔|Дзинь-дзинь! 🔔|Ding-dong! 🔔'], { bits: ['note', '✨'], snd: 'bell' }),
+    F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Тепло і тихо 🕯️|Тепло и тихо 🕯️|Warm and quiet 🕯️', 'Свят-вечір|Святой вечер|Holy Eve'], { candle: 1, bits: ['ember', '✨'] }),
+    F('🐑', 'Ягнятко|Ягнёнок|Lamb', 'p-jump', ['Бе-е! 🐑|Бе-е! 🐑|Baa! 🐑', 'Бе-е-е…|Бе-е-е…|Baa-a-a…'], { k: 'walk', bits: ['wool', 'wool', 'wool'], snd: 'bleat' }),
+    F('🐐', 'Коза з вертепу|Коза из вертепа|Nativity goat', 'p-jump', ['Де коза ходить, там жито родить 🌾|Где коза ходит, там рожь родит 🌾|Where the goat walks, the rye grows 🌾', 'Ме-е!|Ме-е!|Meh-eh!'], { rt: 1, k: 'walk', bits: ['🌾', 'wool'], snd: 'bleat' }),
+    F('🫖', 'Узвар|Узвар|Uzvar', 'p-sip', ['Узвар! 🍐|Узвар! 🍐|Uzvar! 🍐', 'Кутя і узвар 🥣|Кутья и узвар 🥣|Kutia and uzvar 🥣'], { hot: 1, bits: ['🍐', '✨'], snd: 'sip' })] },
+  newyear: { ...WIN, garland: 1, scene: 'fir', find: '🎁', figs: [
+    F('🎄', 'Ялинка|Ёлочка|Christmas tree', 'p-glow', ['Хо-хо-хо! 🎅|Хо-хо-хо! 🎅|Ho-ho-ho! 🎅', 'З Новим роком! 🎆|С Новым годом! 🎆|Happy New Year! 🎆'], { bits: ['bauble', '⭐', '✨'], snd: 'chime' }),
+    F('🎁', 'Подарунок|Подарок|Gift', 'p-jump', ['Сюрприз! 🎉|Сюрприз! 🎉|Surprise! 🎉', 'Що всередині?|Что внутри?|What’s inside?'], { bits: ['confetti', '🎀', '✨'], snd: 'pop' }),
+    F('🧸', 'Ведмедик|Мишка|Teddy bear', 'p-wiggle', ['Обійми! 🤗|Обнимашки! 🤗|Hugs! 🤗'], { bits: ['fluff', '💛'] }),
+    F('🍾', 'Шампанське|Шампанское|Champagne', 'p-jump', ['Пум! 🥂|Пум! 🥂|Pop! 🥂'], { bits: ['🫧', 'confetti'], snd: 'pop' }),
+    F('🦌', 'Олень|Олень|Reindeer', 'p-nod', ['Везу подарунки 🛷|Везу подарки 🛷|Bringing gifts 🛷'], { rt: 1, k: 'walk', bits: ['flake', '🔔'], snd: 'bell' }),
+    F('☕', 'Какао|Какао|Cocoa', 'p-sip', ['Какао з зефірками ☕|Какао с зефирками ☕|Cocoa with marshmallows ☕'], { hot: 1, bits: ['fluff', '✨'], snd: 'sip' })] },
+  vodokhreshche: { ...WIN, scene: 'winter', find: '🕊️', figs: [
+    F('🕊️', 'Голуб|Голубь|Dove', 'p-nod', ['Мир! 🕊️|Мир! 🕊️|Peace! 🕊️', 'Гуль-гуль|Гуль-гуль|Coo-coo'], { k: 'fly', bits: ['feather', 'feather'], snd: 'coo' }),
+    F('🧊', 'Крижинка|Льдинка|Ice cube', 'p-wiggle', ['Холодно! 🥶|Холодно! 🥶|So cold! 🥶', 'Хрусь!|Хрусь!|Crack!'], { bits: ['shard', 'shard', 'drop'] }),
+    F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Світло 🕯️|Свет 🕯️|Light 🕯️'], { candle: 1, bits: ['ember', '✨'] }),
+    F('🫖', 'Чай|Чай|Tea', 'p-sip', ['Зігрітись ☕|Согреться ☕|Warming up ☕'], { hot: 1, bits: ['drop', '✨'], snd: 'sip' })] },
+  valentine: { fall: 'heart', pile: 'petals', family: 'valentine', scene: 'hearts', find: '💌', figs: [
+    F('💝', 'Серце|Сердце|Heart', 'p-squash', ['Тук-тук 💓|Тук-тук 💓|Thump-thump 💓', 'Для тебе!|Для тебя!|For you!'], { bits: ['💗', '💖', '💕'], snd: 'heartbeat' }),
+    F('👼', 'Купідон|Купидон|Cupid', 'p-nod', ['Влучив! 💘|Попал! 💘|Bullseye! 💘', 'Ціль обрано 🎯|Цель выбрана 🎯|Target locked 🎯'], { k: 'cupid', bits: ['💘', '✨'], snd: 'twang' }),
+    F('🧸', 'Ведмедик|Мишка|Teddy bear', 'p-wiggle', ['Обійми! 🤗|Обнимашки! 🤗|Hugs! 🤗'], { bits: ['fluff', '💗'] }),
+    F('🌹', 'Троянда|Роза|Rose', 'p-swing', ['Обережно, колюча 🌹|Осторожно, колючая 🌹|Careful, thorns 🌹'], { bits: ['petalR', 'petalR', '🌿'] }),
+    F('🍫', 'Шоколад|Шоколад|Chocolate', 'p-squash', ['Солодко 🍫|Сладко 🍫|Sweet 🍫'], { bits: ['crumbC', 'crumbC', '💗'], snd: 'crunch' })] },
+  easter: { fall: 'petal', pile: 'petals', branch: 'willow', family: 'spring', scene: 'easter', find: '🥚', figs: [
+    F('🥚', 'Писанка|Писанка|Easter egg', 'p-wiggle', ['||'], { k: 'hatch', bits: ['shell', 'shell', '🐣'], snd: 'crack' }),
+    F('🐰', 'Кролик|Кролик|Bunny', 'p-jump', ['Стриб! 🥕|Прыг! 🥕|Hop! 🥕', 'Де ж яйця?|Где же яйца?|Where are the eggs?'], { k: 'walk', bits: ['fluff', '🥕'], snd: 'squeak' }),
+    F('🐥', 'Курчатко|Цыплёнок|Chick', 'p-jump', ['Пі-пі!|Пи-пи!|Cheep-cheep!', 'Пі!|Пи!|Cheep!'], { bits: ['feather', 'petalY'], snd: 'chirp' }),
+    F('🧺', 'Кошик|Корзинка|Basket', 'p-wiggle', ['Паска і писанки 🧺|Пасха и писанки 🧺|Paska and painted eggs 🧺'], { k: 'basket', sway: 1, bits: ['🥚', '🌷', 'crumb'], snd: 'pop' }),
+    F('🌷', 'Тюльпан|Тюльпан|Tulip', 'p-swing', ['||'], { bits: ['petalR', '🌱'] })] },
+  independence: { fall: 'ribbon', family: 'independence', scene: 'field', find: '🌻', figs: [
+    F('🌻', 'Соняшник|Подсолнух|Sunflower', 'p-swing', ['||'], { bits: ['seed', 'seed', 'petalY'], snd: 'pop' }),
+    F('🕊️', 'Голуб|Голубь|Dove', 'p-nod', ['Мир! 🕊️|Мир! 🕊️|Peace! 🕊️'], { k: 'fly', bits: ['feather'], snd: 'coo' }),
+    F('🌾', 'Колосок|Колосок|Wheat ear', 'p-swing', ['Хліб — усьому голова 🍞|Хлеб — всему голова 🍞|Bread is the head of all 🍞'], { bits: ['grain', 'grain', 'grain'], snd: 'crunch' }),
+    F('🇺🇦', 'Прапор|Флаг|Flag', 'p-wave', ['Слава Україні! 💙💛|Слава Украине! 💙💛|Glory to Ukraine! 💙💛'], { bits: ['ribbonB', 'ribbonY'], snd: 'chime' })] },
+  halloween: { fall: 'spooky', pile: 'leaves', branch: 'bare', family: 'halloween', scene: 'halloween', find: '👻', figs: [
+    F('🎃', 'Гарбуз|Тыква|Pumpkin', 'p-glow', ['Бу! 👻|Бу! 👻|Boo! 👻', 'Хі-хі-хі|Хи-хи-хи|Hee-hee-hee'], { lit: 1, goo: '#ff8c1a', bits: ['🎃', 'seed', 'ember'], snd: 'boo' }),
+    F('🐈‍⬛', 'Котик|Котик|Cat', 'p-arch', ['Мяу! 🐾|Мяу! 🐾|Meow! 🐾', 'Ш-ш-ш!|Ш-ш-ш!|Hiss!'], { rt: 1, k: 'walk', bits: ['🐾', 'fluff'], snd: 'meow' }),
+    F('🕷️', 'Павучок|Паучок|Spider', 'p-drop', ['Плету павутину 🕸️|Плету паутину 🕸️|Spinning a web 🕸️'], { k: 'spider', bits: ['🕸️', 'web'], snd: 'creak' }),
+    F('🦇', 'Кажан|Летучая мышь|Bat', 'p-nod', ['Ій-ій!|Ий-ий!|Eek-eek!'], { k: 'fly', bf: 1, bits: ['🦇'], snd: 'squeak' }),
+    F('👻', 'Привид|Привидение|Ghost', 'p-float', ['Бу! 👻|Бу! 👻|Boo! 👻', 'У-у-у…|У-у-у…|Ooo-ooo…'], { bits: ['mist', 'mist'], snd: 'whoo' }),
+    F('🪦', 'Надгробок|Надгробие|Tombstone', 'p-wiggle', ['Тут спочиває вчорашня лінь 💤|Здесь покоится вчерашняя лень 💤|Here lies yesterday’s laziness 💤'], { k: 'grave', bits: ['🦴', '🌫️'], snd: 'creak' })] },
+  birthday: { fall: 'balloon', family: 'birthday', scene: 'cake', find: '🎁', figs: [
+    F('🎂', 'Торт|Торт|Cake', 'p-dance', ['З днем народження! 🎉|С днём рождения! 🎉|Happy birthday! 🎉', 'Загадай бажання 🕯️|Загадай желание 🕯️|Make a wish 🕯️'], { goo: '#fde7ef', bits: ['🍰', '🍓', '🍒', '🕯️'], snd: 'party' }),
+    F('🥳', 'Святкуємо|Празднуем|Party', 'p-dance', ['Ура! 🥳|Ура! 🥳|Hooray! 🥳'], { bits: ['confetti', '🎉'], snd: 'party' }),
+    F('🎁', 'Подарунок|Подарок|Gift', 'p-jump', ['Сюрприз! 🎁|Сюрприз! 🎁|Surprise! 🎁'], { bits: ['confetti', '🎀'], snd: 'pop' }),
+    F('🧁', 'Капкейк|Капкейк|Cupcake', 'p-squash', ['||'], { goo: '#f7d6e0', bits: ['crumb', '🍒'], snd: 'pop' })] },
+};
+
+// стан від App: тема (null — оформлення вимкнено), дата, вкладка, звук, знахідки й що робити при новій знахідці
+let cfg = { key: null, date: '', tab: 'today', sound: true, finds: {}, foundDay: '', onFind: () => {} };
+export const setDeco = c => { cfg = c; };
+const decoKey = () => cfg.key;
+const $ = id => document.getElementById(id);
+
+// детермінований «рандом» за рядком: однаковий протягом дня, інший завтра і для іншої теми
+function rng(seed) {
+  let a = 7; for (const c of seed) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0;
+  return () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const pick = (R, a) => a[Math.floor(R() * a.length)];
+const NS = 'http://www.w3.org/2000/svg';
+const mkEl = (tag, cls, css) => { const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; return e; };
+const say = s => s[li()];   // репліка поточною мовою
+
+/* ── звуки: тихий синтез без файлів (вимикається в «Профілі») ── */
+let AC; const ac = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
+function tone(f0, f1, dur, type = 'sine', vol = .04, delay = 0, lp) {
+  const c = ac(), t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  let n = o; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; }
+  n.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05); return o;
+}
+function noise(dur, freq, vol = .04, delay = 0, q = 1) {
+  const c = ac(), t = c.currentTime + delay, b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f).connect(g).connect(c.destination); s.start(t);
+}
+function bleat() {   // «бе-е»: пилка з вібрато через фільтр
+  const c = ac(); [[0, 440, .28], [.3, 400, .6]].forEach(([d, f0, len]) => {
+    const t = c.currentTime + d, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), fl = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f0; l.frequency.value = 9; lg.gain.value = 30; l.connect(lg).connect(o.frequency); fl.type = 'lowpass'; fl.frequency.value = 1300;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(fl).connect(g).connect(c.destination); o.start(t); l.start(t); o.stop(t + len + .05); l.stop(t + len + .05);
+  });
+}
+const SND = {
+  bell: () => { [[880, 1.6, .035], [2430, .9, .012], [4750, .5, .006]].forEach(([f, d, v]) => { tone(f, 0, d, 'sine', v); tone(f, 0, d, 'sine', v * .7, .38); }); },
+  chime: () => [0, 1, 2, 3].forEach(i => tone(pick(Math.random, [1047, 1175, 1319, 1568, 1760]), 0, 1.2, 'sine', .02, i * .13)),
+  bleat, chirp: () => [0, .13].forEach(d => tone(2300, 3500, .08, 'sine', .03, d)),
+  squeak: () => tone(900, 1400, .12, 'triangle', .03), yip: () => tone(700, 1050, .09, 'triangle', .03),
+  pop: () => tone(520, 120, .13, 'sine', .05), puff: () => noise(.28, 700, .035, 0, .8),
+  crack: () => { noise(.05, 3200, .06, 0, 2); noise(.05, 2200, .045, .08, 2); },
+  boom: () => { noise(.5, 180, .07, 0, .6); tone(110, 38, .45, 'sine', .05); },
+  sip: () => { noise(.2, 1100, .025, 0, 3); tone(280, 520, .14, 'sine', .015, .2); },
+  buzz: () => tone(205, 225, .5, 'sawtooth', .012, 0, 900),
+  hoot: () => { tone(420, 380, .25, 'sine', .04); tone(400, 350, .4, 'sine', .04, .38); },
+  coo: () => { tone(320, 270, .25, 'sine', .035); tone(330, 260, .32, 'sine', .035, .3); },
+  meow: () => { tone(520, 820, .18, 'sawtooth', .016, 0, 1600); tone(820, 460, .32, 'sawtooth', .016, .18, 1600); },
+  tinkle: () => [0, .07, .15].forEach(d => tone(2600 + Math.random() * 900, 0, .3, 'sine', .015, d)),
+  heartbeat: () => { tone(75, 50, .12, 'sine', .09); tone(75, 50, .12, 'sine', .07, .2); },
+  twang: () => { tone(330, 310, .45, 'triangle', .035); noise(.2, 3000, .02, .05, 1); },
+  whoo: () => tone(300, 520, .9, 'sine', .025), boo: () => { tone(180, 120, .4, 'sawtooth', .015, 0, 700); tone(600, 900, .3, 'sine', .015, .25); },
+  creak: () => tone(120, 190, .5, 'sawtooth', .012, 0, 800), wave: () => noise(1, 450, .03, 0, .5),
+  party: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, .25, 'triangle', .025, i * .09)),
+  crunch: () => { for (let i = 0; i < 4; i++) noise(.05, 2500, .03, i * .05, 2); }, flutter: () => { for (let i = 0; i < 5; i++) noise(.035, 1800, .018, i * .06, 4); },
+  click: () => [0, .11].forEach(d => noise(.03, 4200, .045, d, 5)), grumble: () => tone(110, 85, .5, 'sawtooth', .015, 0, 600),
+  sniff: () => [0, .12, .24].forEach(d => noise(.07, 2000, .022, d, 2)), frost: () => [0, .05, .1].forEach(d => tone(3000 + d * 4000, 0, .2, 'sine', .008, d)),
+};
+const play = k => { if (!cfg.sound || !SND[k]) return; try { SND[k](); } catch {} };
+
+/* ── «матеріали»: з чого розлітаються вибухи й кучки (схожі на справжні частинки, а не лише емодзі) ── */
+const FLAKE = [0, 1, 2].map(v => {   // три види сніжинок
+  let s = ''; for (let i = 0; i < 6; i++) s += `<g transform="rotate(${i * 60})"><path d="M0 0V-9"/>${v > 0 ? '<path d="M0-5l-2.6-2.4M0-5l2.6-2.4"/>' : ''}${v === 2 ? '<path d="M0-8l-1.5-1.3M0-8l1.5-1.3"/>' : ''}</g>`;
+  return `<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${s}${v === 2 ? '<circle r="2.2"/>' : ''}</svg>`;
+});
+const LEAF = ['M10 1l2 4 4-1-2 4 4 2-4 1 1 4-4-2-1 4-1-4-4 2 1-4-4-1 4-2-2-4 4 1z', 'M10 1C4 6 4 14 10 19 16 14 16 6 10 1z',
+  'M10 2c3 1 2 3 4 4s2 3 1 4 1 3-1 4-1 3-4 4c-3-1-2-3-4-4s-2-3-1-4-1-3 1-4 2-3 4-4z', 'M10 3c6 2 7 10 0 15-7-5-6-13 0-15z'];
+const LEAFC = ['#e07a2c', '#c8452c', '#e9b53a', '#9b5a2a', '#d65f3a', '#b8862f', '#8f9a3a'];
+const leafSvg = (R, c) => `<svg viewBox="0 0 20 20" width="100%" height="100%"><path d="${pick(R, LEAF)}" fill="${c || pick(R, LEAFC)}"/><path d="M10 4v14" stroke="#0003" stroke-width=".8"/></svg>`;
+const PETALC = ['#f8c8d6', '#f3a5bd', '#fbe0e8', '#f7b4c8', '#fff4f7', '#eea0b9'];
+const dot = (d, bg, extra = '') => mkEl('i', '', `width:${d}px;height:${d}px;border-radius:50%;background:${bg};${extra}`);
+const R0 = Math.random;
+const MAT = {
+  flake: () => { const e = mkEl('i', '', `width:${9 + R0() * 6}px;height:${9 + R0() * 6}px;color:var(--snow)`); e.innerHTML = pick(R0, FLAKE); return e; },
+  snowball: () => dot(6 + R0() * 6, '#fff', 'box-shadow:inset -2px -2px 0 #dbe6f2,0 0 0 1px var(--snowEdge)'),
+  petal: () => mkEl('i', '', `width:9px;height:6px;border-radius:80% 0 80% 0;background:${pick(R0, PETALC)}`),
+  petalY: () => mkEl('i', '', 'width:8px;height:5px;border-radius:80% 0 80% 0;background:#f4c542'),
+  petalR: () => mkEl('i', '', 'width:9px;height:6px;border-radius:80% 0 80% 0;background:#d6334f'),
+  leaf: () => { const e = mkEl('i', '', `width:${12 + R0() * 6}px;height:${12 + R0() * 6}px`); e.innerHTML = leafSvg(R0); return e; },
+  seed: () => mkEl('i', '', 'width:4px;height:7px;border-radius:50%;background:linear-gradient(90deg,#2b2018 40%,#d8cfc0 45% 55%,#2b2018 60%)'),
+  ember: () => dot(4, '#ffb347', 'box-shadow:0 0 6px 2px #ff9a1a88'),
+  firefly: () => dot(5, '#ffd86b', 'box-shadow:0 0 8px 3px #ffd86b88'),
+  shard: () => mkEl('i', '', `width:${7 + R0() * 6}px;height:${8 + R0() * 7}px;background:linear-gradient(135deg,#f4fbff,#a9d8f5);clip-path:polygon(50% 0,100% 40%,70% 100%,0 70%);opacity:.9`),
+  shell: () => mkEl('i', '', 'width:9px;height:7px;background:#fdf6e8;clip-path:polygon(0 30%,30% 0,60% 25%,100% 10%,80% 60%,100% 100%,40% 80%,0 100%);box-shadow:inset 0 0 0 1px #d9c9a8'),
+  drop: () => mkEl('i', '', 'width:6px;height:8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#7cc4e8'),
+  honey: () => mkEl('i', '', 'width:7px;height:9px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#f0a92b'),
+  wool: () => dot(9 + R0() * 6, '#fff', 'box-shadow:0 0 0 1px #0000001a;filter:blur(.3px)'),
+  fluff: () => dot(5 + R0() * 4, '#f4efe8', 'box-shadow:0 0 0 1px #0000001a'),
+  feather: () => { const e = mkEl('span', '', 'font-size:12px'); e.textContent = '🪶'; return e; },
+  note: () => { const e = mkEl('span', '', 'font-size:14px;color:var(--acc);font-weight:700'); e.textContent = pick(R0, ['♪', '♫', '♬']); return e; },
+  confetti: () => mkEl('i', '', `width:5px;height:9px;border-radius:1px;background:${pick(R0, ['#e5737f', '#7cc4e8', '#f4c542', '#9ad18b', '#c79be8'])}`),
+  crumb: () => dot(3 + R0() * 3, '#c58a4a'), crumbC: () => dot(3 + R0() * 3, '#6b3a1e'), sand: () => dot(3, '#e2c084'),
+  spore: () => dot(3, '#fff', 'opacity:.8;box-shadow:0 0 3px #fff'), mist: () => dot(16, '#fff8', 'filter:blur(3px)'),
+  grain: () => mkEl('i', '', 'width:4px;height:7px;border-radius:50%;background:#e1b84a'),
+  bauble: () => dot(9, pick(R0, ['#e5737f', '#f4c542', '#7cc4e8', '#c79be8']), 'box-shadow:inset 2px 2px 0 #fff8'),
+  ribbonB: () => mkEl('i', '', 'width:5px;height:12px;border-radius:2px;background:#0057b7'), ribbonY: () => mkEl('i', '', 'width:5px;height:12px;border-radius:2px;background:#ffd500'),
+  web: () => { const e = mkEl('span', '', 'font-size:16px;opacity:.7'); e.textContent = '🕸️'; return e; },
+};
+const bitOf = it => { if (MAT[it]) return MAT[it](); const e = mkEl('span', '', `font-size:${12 + R0() * 7}px`); e.textContent = it; return e; };
+
+/* ── частинки фону ── */
+function spawn(t, R = Math.random, first) {   // одна частинка; first — розкидати по висоті одразу, щоб фон не починався порожнім
+  const p = document.createElement('i'), s = .6 + R() * .7, delay = first ? `;animation-delay:-${R() * 16}s` : '';
+  let css = `left:${R() * 96}%;--s:${s};--sw:${(R() - .5) * 80}px;--z:${(.03 + R() * .15).toFixed(2)};--rot:${(R() < .5 ? -1 : 1) * (300 + R() * 400)}deg`;
+  if (t === 'flake') { p.className = 'p-flake'; p.innerHTML = FLAKE[Math.floor(R() * 3)]; css += `;--d:${9 + R() * 8}s`; }
+  else if (t === 'dot') { p.className = 'p-dot'; css += `;--d:${7 + R() * 7}s`; }
+  else if (t === 'petal') { p.className = 'p-petal'; css += `;--pc:${pick(R, PETALC)};--d:${9 + R() * 8}s;border-radius:${R() < .5 ? '80% 0 80% 0' : '60% 10% 60% 50%'}`; }
+  else if (t === 'leaf') { p.className = 'p-leaf tap'; p.dataset.act = 'ptap'; p.innerHTML = leafSvg(R); css += `;--d:${9 + R() * 8}s`; }
+  else if (t === 'firefly') { p.className = 'p-firefly'; css += `;top:${20 + R() * 70}%;--d:${3 + R() * 4}s`; }
+  else if (t === 'balloon') { p.className = 'p-rise p-balloon tap'; p.dataset.act = 'ptap'; css += `;--pc:${pick(R, ['#e5737f', '#7cc4e8', '#f4c542', '#9ad18b', '#c79be8', '#f39bc2'])};--d:${14 + R() * 8}s`; }
+  else if (t === 'heart') { p.className = 'p-rise tap'; p.dataset.act = 'ptap'; p.textContent = pick(R, ['💗', '💕', '❤️', '💖']); css += `;--d:${13 + R() * 8}s`; }
+  else if (t === 'ribbon') { p.className = 'p-ribbon'; css += `;--pc:${R() < .5 ? '#0057b7' : '#ffd500'};--d:${9 + R() * 7}s`; }
+  else if (t === 'bat') { p.className = 'p-bat tap'; p.dataset.act = 'ptap'; p.textContent = '🦇'; css += `;top:${10 + R() * 50}%;--d:${12 + R() * 6}s`; }
+  p.style.cssText = css + delay; p.dataset.t = t; return p;
+}
+const FALL = { snow: [['flake', 20], ['dot', 26]], petal: [['petal', 22]], leaf: [['leaf', 22]], firefly: [['firefly', 16]], heart: [['heart', 8], ['petal', 8]],
+  balloon: [['balloon', 7]], ribbon: [['ribbon', 18]], spooky: [['leaf', 12], ['bat', 3]] };
+let decoNow;
+export function applyDeco() {   // фонові частинки створюємо лише при зміні теми, а не при кожному перемальовуванні
+  const k = decoKey(), L = $('decor'); if (!L || k === decoNow) return; decoNow = k;
+  L.innerHTML = '';
+  if (!k || calm()) return;
+  for (const [t, n] of FALL[DECO[k].fall]) for (let i = 0; i < n; i++) L.append(spawn(t, Math.random, true));
+}
+// тап по листочку / кульці / сердечку / кажану: частинка реагує і на її місце прилітає нова
+function ptap(p) {
+  const t = p.dataset.t, m = getComputedStyle(p).transform; p.style.animation = 'none'; p.style.transform = m; p.classList.remove('tap');
+  const pop = t === 'balloon' || t === 'heart'; play(pop ? 'pop' : t === 'bat' ? 'flutter' : 'crunch');
+  if (pop) splash(p, t === 'balloon' ? ['confetti', 'confetti', '💥'] : ['💕', '💗'], 6, 30);
+  const fx = pop ? [{ transform: m }, { transform: m + ' scale(1.5)', opacity: 0 }]
+    : t === 'bat' ? [{ transform: m }, { transform: m + ' translate(40px,-40px)', offset: .3 }, { transform: m + ' translate(140px,-170px) scale(.6)', opacity: 0 }]
+    : [{ transform: m }, { transform: m + ` translate(${(R0() - .5) * 120}px,-50px) rotate(900deg)`, opacity: 0 }];   // листочок закручується і відлітає
+  p.animate(fx, { duration: pop ? 180 : t === 'bat' ? 1400 : 900, easing: 'ease-out' }).onfinish = () => { p.remove(); $('decor')?.append(spawn(t)); };
+}
+
+/* ── прикраси на картках ── */
+let DS = {}, tapLog = {};
+function boxIn(el) { const a = $('app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2 }; }
+// розлітання дрібничок з точки
+function splash(el, items, n = 9, dist = 50, up = true) {
+  const { x, y } = typeof el.x === 'number' ? el : boxIn(el);
+  for (let i = 0; i < n; i++) {
+    const p = bitOf(items[i % items.length]); p.classList.add('bit'); p.style.left = x - 5 + 'px'; p.style.top = y - 5 + 'px'; $('app').append(p);
+    const a = up ? Math.PI * (1.05 + i / (n - 1 || 1) * .9) : R0() * Math.PI * 2, d = dist * (.6 + R0() * .6);
+    p.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1)`, opacity: 1, offset: .55 },
+      { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 30}px) rotate(${(R0() - .5) * 200}deg)`, opacity: 0 }],
+    { duration: 1000 + R0() * 300, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
+  }
+}
+// осипання зверху вниз (з гілки, дерева): частинки падають від точки, як справжні
+function shed(x, y, t, n) {
+  for (let i = 0; i < n; i++) {
+    const p = t === 'snow' ? MAT.flake() : t === 'leaf' ? MAT.leaf() : t === 'leafG' ? (() => { const e = mkEl('i', '', 'width:14px;height:14px'); e.innerHTML = leafSvg(R0, '#5aa86a'); return e; })() : MAT.petal();
+    p.classList.add('bit'); p.style.left = x + (R0() - .5) * 70 + 'px'; p.style.top = y + (R0() - .5) * 16 + 'px'; $('app').append(p);
+    const fall = 180 + R0() * 260, sw = (R0() - .5) * 90;
+    p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 0 }, { opacity: 1, offset: .08 }, { transform: `translate(${sw * .5}px,${fall * .5}px) rotate(${R0() * 360}deg)`, offset: .5 },
+      { transform: `translate(${sw}px,${fall}px) rotate(${R0() * 720}deg)`, opacity: 0 }], { duration: 2200 + R0() * 1600, delay: R0() * 500, easing: 'ease-in' }).onfinish = () => p.remove();
+  }
+}
+// сніг, що лежить: контур верху елемента (заокруглені кути чи коло) + шар снігу, тонший до країв, з напливами донизу
+function snowCap(el, R, thick) {
+  const w = el.offsetWidth, h = el.offsetHeight, r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+  if (!w) return;
+  const a0 = 200 * Math.PI / 180, a1 = 1.5 * Math.PI, arcL = r * (a1 - a0), lineL = Math.max(0, w - 2 * r), total = 2 * arcL + lineL, N = Math.max(20, Math.round(total / 5));
+  const ph = [R() * 6, R() * 6, R() * 6], f = [2 + R() * 2, 5 + R() * 3, 11 + R() * 4].map(v => v * 2 * Math.PI / total);
+  const drips = [...Array(1 + Math.floor(R() * 3))].map(() => [arcL + R() * lineL, 2.5 + R() * 3.5, 4 + R() * 6]);
+  const top = [], bot = [];
+  for (let j = 0; j <= N; j++) {
+    const s = j / N * total; let x, y, nx, ny;
+    if (s < arcL) { const a = a0 + s / (r || 1); x = r + r * Math.cos(a); y = r + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
+    else if (s <= arcL + lineL) { x = r + s - arcL; y = 0; nx = 0; ny = -1; }
+    else { const a = a1 + (s - arcL - lineL) / (r || 1); x = w - r + r * Math.cos(a); y = r + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
+    const taper = Math.sin(Math.PI * s / total) ** .55;
+    const t = thick * taper * (.72 + .2 * Math.sin(f[0] * s + ph[0]) + .1 * Math.sin(f[1] * s + ph[1]) + .06 * Math.sin(f[2] * s + ph[2]));
+    const dr = drips.reduce((m, [c, dp, wd]) => m + dp * Math.exp(-(((s - c) / wd) ** 2)), 0) * taper + 1;
+    top.push([x + nx * t, y + ny * t]); bot.push([x - nx * dr, y - ny * dr]);
+  }
+  const P = a => a.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1));
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.dataset.act = 'cap'; svg.dataset.k = thick; svg.setAttribute('aria-hidden', 'true');
+  const pad = thick + 4; svg.setAttribute('viewBox', `0 ${-pad} ${w} ${pad + r + 8}`); svg.style.cssText = `top:${-pad}px;width:${w}px;height:${pad + r + 8}px`;
+  let sp = ''; for (let i = 0; i < 3 + R() * 3; i++) { const [x, y] = top[Math.floor(R() * N)]; sp += `<path class="sp" style="animation-delay:-${(R() * 3).toFixed(1)}s" d="M${x} ${y + 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`; }
+  svg.innerHTML = `<path d="M${P(top).join('L')}L${P(bot.reverse()).join('L')}Z" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/>${sp}`;
+  el.append(svg); return svg;
+}
+function garland(card, R) {
+  const w = card.offsetWidth - 36, n = Math.round(w / 70), g = document.createElement('div'); g.className = 'garland dz'; g.dataset.act = 'garland';
+  let d = 'M0 0', L = '';
+  for (let i = 0; i < n; i++) { const x0 = w * i / n, x1 = w * (i + 1) / n; d += ` Q${(x0 + x1) / 2} 14 ${x1} 0`; }
+  const cols = ['#f4c542', '#e5737f', '#7cc4e8', '#9ad18b', '#c79be8'], m = Math.round(w / 20);
+  for (let i = 1; i < m; i++) {
+    const x = w * i / m, u = (x % (w / n)) / (w / n), y = 28 * u * (1 - u) + 2;
+    const c = cols[i % 5]; L += `<i style="left:${x}px;top:${y}px;background:${c};color:${c};animation-delay:-${(R() * 1.8).toFixed(2)}s"></i>`;
+  }
+  g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}`;
+  card.append(g);
+}
+/* гілки на кутку картки: лежать на краю, тап — трясуться й осипаються (чим частіше тиснеш, тим більше) */
+function blossom(x, y, r, c) {
+  let s = ''; for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180, px = (x + Math.cos(a) * r * .55).toFixed(1), py = (y + Math.sin(a) * r * .55).toFixed(1); s += `<ellipse cx="${px}" cy="${py}" rx="${r * .5}" ry="${r * .38}" transform="rotate(${i * 72 + 90} ${px} ${py})" fill="${c}"/>`; }
+  return s + `<circle cx="${x}" cy="${y}" r="${r * .22}" fill="#d65f7a"/>`;
+}
+function branchSvg(type, R) {
+  const tw = 'M0 8C20 4 40-2 62-6S100-14 124-12';                 // основна гілка вздовж краю
+  const sub = ['M30 2C36-6 44-12 52-14', 'M70-7C78-16 86-20 96-22', 'M98-12c6 4 12 6 18 6'], col = type === 'bare' ? '#4a3a30' : '#6b4a33';
+  let s = `<path d="${tw}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round"/>` + sub.map(d => `<path d="${d}" stroke="${col}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`).join('');
+  const pts = [[18, 4], [30, 0], [44, -6], [52, -14], [62, -6], [78, -12], [96, -22], [88, -16], [108, -12], [116, -6], [122, -12]];
+  if (type === 'sakura') pts.forEach(([x, y]) => { s += R() < .25 ? `<ellipse cx="${x}" cy="${y - 2}" rx="2" ry="3" fill="#f3a5bd"/>` : blossom(x + (R() - .5) * 4, y + (R() - .5) * 4, 4 + R() * 2.5, pick(R, ['#f8c8d6', '#f7b4c8', '#fbe0e8', '#f3a5bd'])); });
+  if (type === 'fir') {
+    let n = ''; for (let x = 4; x < 122; x += 4) { const y = 8 - x * .16 + (x > 62 ? -(x - 62) * .04 : 0); n += `<path d="M${x} ${y}l-5 -6M${x} ${y}l-5 6" stroke="${x % 8 ? '#2f6b4a' : '#3d8a5c'}" stroke-width="1.6"/>`; }
+    s = n + s + [[20, 1], [56, -6], [96, -14]].map(([x, y]) => `<path d="M${x - 10} ${y - 3}q10-6 20 0q-10 3-20 0z" fill="#fff" stroke="var(--snowEdge)" stroke-width=".5"/>`).join('');
+  }
+  if (type === 'maple') pts.forEach(([x, y], i) => { if (i % 2) return; s += `<g transform="translate(${x - 7} ${y - 9}) rotate(${(R() - .5) * 60} 7 7) scale(.7)">${leafSvg(R).replace(/<\/?svg[^>]*>/g, '')}</g>`; });
+  if (type === 'palm') { let f = ''; for (let x = 8; x < 124; x += 7) { const y = 8 - x * .15; f += `<path d="M${x} ${y}q-2 ${-9 - R() * 3} -8 ${-13}M${x} ${y}q4 9 2 13" stroke="#4f9a5c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`; } s = f + `<path d="${tw}" stroke="#6aa85c" stroke-width="2.4" fill="none"/>`; }
+  if (type === 'willow') pts.forEach(([x, y]) => { s += `<ellipse cx="${x}" cy="${y - 3}" rx="2.6" ry="3.8" fill="#f4f1ea" stroke="#cfc6b6" stroke-width=".6"/>`; });   // вербові котики
+  if (type === 'bare') s += `<path d="M96-22v10" stroke="var(--sub)" stroke-width=".6"/><text x="90" y="-2" font-size="10">🕷️</text>`;
+  return `<svg viewBox="-4 -30 132 44">${s}</svg>`;
+}
+const SHED = { sakura: 'petal', fir: 'snow', maple: 'leaf', palm: 'leafG', willow: 'petal', bare: 'leaf' };
+function branch(card, R, side, type) {
+  const b = mkEl('button', 'branch dz ' + side); b.dataset.act = 'branch'; b.dataset.t = type; b.setAttribute('aria-label', t('d_branch'));
+  b.innerHTML = branchSvg(type, R); card.append(b);
+}
+let brLog = [];
+function branchTap(b) {
+  const now = Date.now(); brLog = brLog.filter(x => now - x < 1500); brLog.push(now);
+  b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); play(b.dataset.t === 'fir' ? 'puff' : 'flutter'); buzz();
+  const { x, y } = boxIn(b); shed(x, y, SHED[b.dataset.t], Math.min(40, 4 + brLog.length * 5));
+}
+// куди сісти: спершу картки, які зараз видно на екрані (або задана), потім будь-які; не ближче 24% до сусідів
+function seat(R, cards, avoid = [], only) {   // only — сісти саме на цю картку
+  const sc = $('scroll').getBoundingClientRect(), all = cards.map((c, i) => [c, i]), vis = all.filter(([c]) => { const r = c.getBoundingClientRect(); return r.top > sc.top + 20 && r.top < sc.bottom - 60; });
+  let ci, x; for (let k = 0; k < 24; k++) { ci = only ?? pick(R, k < 12 && vis.length ? vis : all)[1]; x = 12 + R() * 76; if (!avoid.some(a => a.card === ci && Math.abs(a.x - x) < 24)) break; }
+  return { card: ci, x };
+}
+const JAR = `<svg viewBox="0 0 24 30" width="26" height="30"><rect x="6" y="1" width="12" height="4" rx="1.5" fill="#b08a5a"/><path d="M5 6h14q2 0 2 3v16q0 4-4 4H7q-4 0-4-4V9q0-3 2-3z" fill="#ffffff2e" stroke="var(--sub)" stroke-width="1"/>
+  <g class="jf"><circle cx="9" cy="14" r="1.6"/><circle cx="15" cy="20" r="1.6"/><circle cx="12" cy="24" r="1.4"/><circle cx="16" cy="12" r="1.3"/></g></svg>`;
+function figHTML(o) { const f = o.f; return f.k === 'jar' ? JAR : `<span class="fe">${f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e}</span>`; }
+const cardsNow = () => cfg.tab === 'today' ? [...$('scroll').querySelectorAll('.card:not(.wrap)')] : [];
+export function placeDeco() {
+  document.querySelectorAll('.dz').forEach(e => e.remove());
+  const k = decoKey(); if (!k || !$('scroll')) return;
+  const T = DECO[k], id = k + cfg.date, R = rng(id);
+  if (DS.id !== id) DS = { id, figs: null, piles: null, gone: {}, hatch: 0 };
+  const mic = document.querySelector('.tabs .mic');
+  const cards = cardsNow();
+  if (T.caps) {   // сніг: мікрофон, частина карток і кілька випадкових кнопок
+    if (mic) snowCap(mic, R, 9);
+    cards.forEach((c, i) => { if (i === 0 || R() < .5) snowCap(c, R, 9 + R() * 5); });
+    [...$('scroll').querySelectorAll('.add button,header .icon-btn')].filter(() => R() < .6).forEach(b => snowCap(b, R, 5));
+  }
+  if (T.garland) cards.forEach((c, i) => { if (i === 0 || R() < .35) garland(c, R); });
+  if (!cards.length) return;
+  if (!DS.figs) {   // які фігурки сьогодні, де гілки, кучки й знахідка
+    const reserved = [];
+    DS.branches = [];
+    if (T.branch) for (let j = 0; j < 2; j++) {
+      const ci = Math.floor(R() * cards.length), side = R() < .5 ? 'l' : 'r';
+      if (DS.branches.some(b => b.card === ci)) continue; DS.branches.push({ card: ci, side }); reserved.push({ card: ci, x: side === 'l' ? 12 : 88 }, { card: ci, x: side === 'l' ? 30 : 70 });
+    }
+    const pool = [...T.figs].sort(() => R() - .5), order = cards.map((_, i) => i).sort(() => R() - .5); DS.figs = [];
+    // фігурки розкладаємо по різних картках, щоб були по всій сторінці, а не лише вгорі
+    pool.slice(0, Math.min(4, pool.length)).forEach((f, i) => DS.figs.push({ f, i, taps: 0, ...seat(R, cards, [...reserved, ...DS.figs], order[i % order.length]) }));
+    // кучки: різні за розміром і формою; розкидаються з випадкового 1–5-го тапу
+    DS.piles = []; if (T.pile) for (const i of [0, 1]) DS.piles.push({ i, w: .7 + R() * .6, h: .7 + R() * .5, hits: 0, need: 1 + Math.floor(R() * 5), ...seat(R, cards, [...reserved, ...DS.figs, ...DS.piles]) });
+    DS.find = { card: Math.floor(R() * cards.length), side: R() < .5 ? 'l' : 'r', y: 25 + R() * 45 };
+  }
+  DS.branches.forEach(o => { const c = cards[o.card]; if (c) branch(c, rng(id + 'b' + o.card), o.side, T.branch); });
+  const now = Date.now();
+  DS.figs.forEach(o => {
+    const c = cards[o.card]; if (!c) return; const f = o.f;
+    const b = mkEl('button', 'fig dz' + (DS.gone['f' + o.i] > now ? ' gone' : '') + (f.hot ? ' hot' : '') + (f.candle ? ' candle' : '') + (f.lit ? ' lit' : '') + (f.k === 'jar' ? ' jar' : ''));
+    b.dataset.act = 'fig'; b.dataset.i = o.i; b.style.left = o.x + '%'; if (o.face) b.style.scale = o.face; b.setAttribute('aria-label', t('d_fig', say(f.n)));
+    b.innerHTML = figHTML(o); b.style.animationDelay = -(o.i * 1.3) + 's'; c.append(b);
+    if (o.web) c.append(mkEl('span', 'web dz', `left:${o.web}%`));
+  });
+  DS.piles.forEach(o => {
+    const c = cards[o.card]; if (!c || DS.gone['p' + o.i] > now) return;
+    const b = mkEl('button', 'pile dz' + (DS.gone['p' + o.i] ? ' grow' : '')); delete DS.gone['p' + o.i];
+    b.dataset.act = 'pile'; b.dataset.i = o.i; b.style.left = o.x + '%'; b.setAttribute('aria-label', t('d_pile'));
+    b.innerHTML = pileSvg(T.pile, rng(id + 'p' + o.i)); b.style.width = 64 * o.w + 'px'; b.style.height = 24 * o.h + 'px';
+    b.firstChild.setAttribute('preserveAspectRatio', 'none'); c.append(b);
+  });
+  if (cfg.foundDay !== id && DS.found !== id) {
+    const c = cards[DS.find.card];
+    if (c) { const b = mkEl('button', 'find dz ' + DS.find.side); b.dataset.act = 'find'; b.style.top = DS.find.y + '%'; b.textContent = T.find; b.setAttribute('aria-label', t('d_find')); c.append(b); }
+  }
+}
+// кучка: горбик із тінню, а на ньому — справжні листочки / пелюстки / сніг з блиском
+function pileSvg(type, R) {
+  const mound = 'M0 24C4 14 12 9 20 10 26 3 38 2 45 9 52 8 60 14 64 24Z';
+  if (type === 'drift') return `<svg viewBox="0 0 64 24"><path d="${mound}" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7"/>
+    <path d="M14 24C18 17 26 15 32 17 38 13 48 15 52 24Z" fill="#dfe9f4" opacity=".7"/>${[18, 36, 48].map((x, i) => `<path class="sp" style="animation-delay:-${i}s" d="M${x} ${8 + i * 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`).join('')}</svg>`;
+  const top = x => 24 - 14 * Math.sin(Math.PI * x / 64) ** .8;   // висота горбика в точці x
+  if (type === 'leaves') {
+    let s = `<path d="${mound}" fill="#a8582a"/>`; for (let j = 0; j < 16; j++) { const x = 4 + R() * 56, y = top(x) + R() * (24 - top(x)) * .7; s += `<g transform="translate(${x - 6} ${y - 6}) rotate(${R() * 360} 6 6) scale(.6)">${leafSvg(R).replace(/<\/?svg[^>]*>/g, '')}</g>`; }
+    return `<svg viewBox="0 0 64 24">${s}</svg>`;
+  }
+  if (type === 'petals') {
+    let s = `<path d="${mound}" fill="#f6d3de"/>`; for (let j = 0; j < 22; j++) { const x = 4 + R() * 56, y = top(x) + R() * (24 - top(x)) * .75; s += `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2" transform="rotate(${R() * 180} ${x} ${y})" fill="${pick(R, PETALC)}" stroke="#e7a6bb" stroke-width=".3"/>`; }
+    return `<svg viewBox="0 0 64 24">${s}</svg>`;
+  }
+  return `<svg viewBox="0 0 64 24"><path d="${mound}" fill="#e9cf98"/><path d="M8 24C14 18 24 16 32 18 40 15 52 17 58 24Z" fill="#dcbd80"/>
+    <text x="10" y="20" font-size="10">🐚</text><text x="30" y="16" font-size="9">⭐</text><text x="44" y="22" font-size="9">🐚</text></svg>`;
+}
+function bubble(b, txt) {
+  if (!txt || !b.parentNode) return; b.parentNode.querySelectorAll('.bubble').forEach(e => e.remove());
+  const s = mkEl('span', 'bubble dz'); s.textContent = txt; s.style.left = b.style.left;
+  if (b.classList.contains('find')) s.style.cssText = `left:50%;bottom:auto;top:${b.style.top}`;
+  b.parentNode.append(s); setTimeout(() => s.remove(), 1700);
+  // довга репліка біля краю — зсуваємо всередину екрана
+  const A = $('app').getBoundingClientRect(), r = s.getBoundingClientRect(), dx = Math.max(0, A.left + 6 - r.left) - Math.max(0, r.right - A.right + 6);
+  if (dx) s.style.marginLeft = dx + 'px';
+}
+function anim(b, a) { b.classList.remove(a); void b.offsetWidth; b.classList.add(a); b.addEventListener('animationend', () => b.classList.remove(a), { once: true }); }
+const quiet = f => !f.say.some(x => x[0]);   // квіти, яблуко, ліхтарик… — без реплік
+// куди дивиться фігурка: емодзі зазвичай дивляться вліво, rt — вправо; рух вправо → віддзеркалити, щоб ішла передом
+const faceTo = (f, right) => right !== !!f.rt ? '-1 1' : '';
+function figTap(b) {
+  const T = DECO[decoKey()], o = DS.figs?.[+b.dataset.i]; if (!T || !o || b.classList.contains('gone') || b.classList.contains('busy')) return;
+  const f = o.f, now = Date.now(); buzz();
+  const log = (tapLog[o.i] = (tapLog[o.i] || []).filter(x => now - x < 2500)); log.push(now);
+  if (log.length >= 6) { tapLog[o.i] = []; return f.sway ? anim(b, 'p-swing') : explode(b, o); }   // часті тапи — вибух (неживе гойдається)
+  o.taps++; play(f.snd);
+  if (!quiet(f)) {
+    if (log.length === 4) bubble(b, t('d_ouch'));
+    else { let s; do s = pick(R0, f.say); while (f.say.length > 1 && s === o.last); o.last = s; bubble(b, say(s)); }
+  }
+  const mv = o.taps % 3 === 0;                                          // переходить чи перелітає лише кожен 3-й тап
+  if (f.k === 'fly' && mv) return fly(b, o);
+  if (f.k === 'walk' && mv) return walk(b, o);
+  if (f.k === 'roll' && mv) return roll(b, o);
+  if (f.k === 'spider' && mv) { o.web = o.x; return walk(b, o); }       // павучок лишає павутинку і переповзає
+  if (f.k === 'hatch') { DS.hatch++; setTimeout(() => { const e = b.querySelector('.fe'); if (e) e.textContent = ['🥚', '🐣', '🐥'][DS.hatch % 3]; }, 300); }
+  if (f.k === 'jar') splash(b, ['firefly', 'firefly'], 5, 60);
+  if (f.k === 'basket') splash(b, ['🥚', '🥚', '🌷'], 5, 40);
+  if (f.k === 'grave') splash(b, ['👻'], 1, 40);
+  if (f.k === 'cupid') arrow(b);
+  if (f.hot) splash(b, ['mist'], 2, 20);
+  anim(b, f.a);
+}
+// політ: махає крильцями, летить хвилею, повертається обличчям у бік польоту
+function fly(b, o) {
+  const cards = cardsNow(), from = b.getBoundingClientRect();
+  Object.assign(o, seat(Math.random, cards, DS.figs.filter(x => x !== o)));
+  b.style.left = o.x + '%'; cards[o.card].append(b);
+  const to = b.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top, dur = Math.min(3600, 1800 + Math.hypot(dx, dy) * 2.5);
+  o.face = faceTo(o.f, dx < 0); b.style.scale = o.face; b.classList.add('flying', 'busy'); if (o.f.bf) b.classList.add('bf');
+  const sx = o.face ? -1 : 1;   // scale:-1 віддзеркалює й transform — зсув по X рахуємо з тим самим знаком
+  const k = [0, .25, .5, .75, 1].map(x => ({ transform: `translate(${sx * dx * (1 - x)}px,${dy * (1 - x) - Math.sin(Math.PI * x) * 60 + Math.sin(x * Math.PI * 4) * 8}px)`, offset: x }));
+  b.animate(k, { duration: dur, easing: 'ease-in-out' }).onfinish = () => b.classList.remove('flying', 'busy', 'bf');
+}
+// хода: по тому ж краю картки, з кроками-підстрибами
+function walk(b, o) {
+  const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card);
+  // нове місце: не ближче 20% до сусідів і без проходу крізь них; не знайшли — лишається на місці
+  let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
+  if (nx === null) return anim(b, o.f.a);
+  const dx = (nx - o.x) / 100 * w, steps = Math.max(3, Math.round(Math.abs(dx) / 18)), dur = Math.min(3000, 500 + Math.abs(dx) * 14);
+  o.face = faceTo(o.f, dx > 0); b.style.scale = o.face; b.classList.add('busy');
+  const sx = o.face ? -1 : 1;   // scale:-1 віддзеркалює й transform
+  const k = []; for (let i = 0; i <= steps; i++) k.push({ transform: `translate(${sx * (dx * i / steps - dx)}px,${i % 2 ? -4 : 0}px)` });
+  if (o.web) placeDeco();
+  const nb = document.querySelector(`.fig[data-i="${o.i}"]`) || b; o.x = nx; nb.style.left = nx + '%'; nb.style.scale = o.face; nb.classList.add('busy');
+  nb.animate(k, { duration: dur, easing: 'linear' }).onfinish = () => nb.classList.remove('busy');
+}
+// їжачок скручується, котиться по прямій і лишається там
+function roll(b, o) {
+  const w = b.parentNode.offsetWidth, nx = o.x > 50 ? o.x - (22 + R0() * 25) : o.x + (22 + R0() * 25), dx = (nx - o.x) / 100 * w;
+  b.style.transformOrigin = '50% 55%'; b.classList.add('busy');
+  b.animate([{ transform: 'none' }, { transform: 'scale(.78,.7)', offset: .15 }, { transform: `translateX(${dx}px) rotate(${dx > 0 ? 720 : -720}deg) scale(.78,.7)`, offset: .85 },
+    { transform: `translateX(${dx}px)` }], { duration: 1500, easing: 'ease-in-out' }).onfinish = () => { o.x = nx; b.style.left = nx + '%'; b.style.transformOrigin = ''; b.classList.remove('busy'); };
+}
+// купідон стріляє: стріла летить до випадкової точки, там спалахують сердечка
+function arrow(b) {
+  const A = $('app').getBoundingClientRect(), { x, y } = boxIn(b), tx = A.width * (.15 + R0() * .7), ty = A.height * (.2 + R0() * .5);
+  const a = mkEl('span', 'bit', 'font-size:18px'); a.textContent = '💘'; a.style.left = x - 9 + 'px'; a.style.top = y - 9 + 'px'; $('app').append(a);
+  const ang = Math.atan2(ty - y, tx - x) * 180 / Math.PI + 45;
+  a.animate([{ transform: `translate(0,0) rotate(${ang}deg)` }, { transform: `translate(${tx - x}px,${ty - y}px) rotate(${ang}deg)` }], { duration: 700, easing: 'cubic-bezier(.3,.6,.4,1)' }).onfinish = () => {
+    a.remove(); splash({ x: tx, y: ty }, ['💗', '💕', '💖'], 8, 40, false); play('heartbeat');
+  };
+}
+// вибух: шматочки розлітаються; торт, тістечко, гарбуз і мед «прилипають» і стікають, решта лежить і тане
+function explode(b, o) {
+  const app = $('app'), A = app.getBoundingClientRect(), { x, y } = boxIn(b), f = o.f, bits = f.bits || ['✨'];
+  b.classList.add('gone'); DS.gone['f' + o.i] = Date.now() + 5000; buzz();   // тихо, без трусіння екрана
+  if (f.k === 'jar') jarRelease(x, y);
+  const n = f.goo ? 14 : 16;
+  for (let i = 0; i < n; i++) {
+    const s = bitOf(bits[i % bits.length]); s.classList.add('bit'); s.style.left = x - 8 + 'px'; s.style.top = y - 8 + 'px'; app.append(s);
+    if (!f.goo) {   // розлітаються дугою по всьому екрану і тануть
+      const a = R0() * Math.PI * 2, d = 80 + R0() * Math.min(A.width, A.height) * .45, ex = Math.cos(a) * d, ey = Math.sin(a) * d;
+      s.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 1 }, { transform: `translate(${ex}px,${ey}px) rotate(${(R0() - .5) * 400}deg) scale(1.2)`, opacity: 1, offset: .2 },
+        { transform: `translate(${ex}px,${ey + 6}px) rotate(${(R0() - .5) * 420}deg) scale(1)`, opacity: 1, offset: .7 },   // шматочки лежать — видно, на що розлетілось
+        { transform: `translate(${ex}px,${ey + 10}px) rotate(${(R0() - .5) * 500}deg) scale(.2)`, opacity: 0 }], { duration: 3200 + R0() * 800, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => s.remove();
+      continue;
+    }
+    const tx = A.width * (.08 + R0() * .84), ty = A.height * (.1 + R0() * .7), goo = mkEl('span', 'bit'), gs = 10 + R0() * 10;
+    goo.style.cssText = `left:${tx - gs / 2}px;top:${ty - gs / 2 + 4}px;width:${gs}px;height:${gs}px;border-radius:50%;background:${f.goo};opacity:0;transform-origin:50% 0;box-shadow:0 0 0 1px #0000000f`;
+    app.append(goo);
+    const dx = tx - x, dy = ty - y, rot = (R0() - .5) * 360, fl = 500 + R0() * 250, stick = 900 + R0() * 900, drip = 30 + R0() * 50;
+    s.animate([{ transform: 'translate(0,0) scale(.3)' }, { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(1.25)`, offset: .28 },
+      { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(1)`, offset: .34 }, { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(1)`, offset: .62 },
+      { transform: `translate(${dx}px,${dy + drip}px) rotate(${rot}deg) scale(.8)`, opacity: 0 }], { duration: fl + stick + 1400, easing: 'ease-in-out' }).onfinish = () => s.remove();
+    goo.animate([{ opacity: 0 }, { opacity: 0, offset: .28 }, { opacity: .85, transform: 'scale(1.3,.8)', offset: .34 }, { opacity: .85, transform: 'scale(1)', offset: .62 },
+      { opacity: 0, transform: `scale(.6,${2 + drip / 12})` }], { duration: fl + stick + 1400, easing: 'ease-in' }).onfinish = () => goo.remove();
+  }
+  setTimeout(() => {
+    delete DS.gone['f' + o.i]; const nb = document.querySelector(`.fig[data-i="${o.i}"]`);
+    if (nb) { nb.classList.remove('gone'); nb.classList.add('back'); if (!quiet(o.f)) bubble(nb, t('d_back')); }
+  }, 5000);
+}
+// розбита баночка: світлячки вилітають і ~12 с їх на екрані більше
+function jarRelease(x, y) {
+  const L = $('decor');
+  for (let i = 0; i < 18; i++) {
+    const p = spawn('firefly'); p.classList.add('extra'); p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.transition = 'left 1.6s ease-out,top 1.6s ease-out'; L.append(p);
+    requestAnimationFrame(() => requestAnimationFrame(() => { p.style.left = R0() * 96 + '%'; p.style.top = 10 + R0() * 80 + '%'; }));
+    setTimeout(() => { p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500 }).onfinish = () => p.remove(); }, 11000 + R0() * 3000);
+  }
+}
+// кучку розкидати тим самим, з чого вона складається (не з першого тапу); за 15 с виростає знову
+function scatter(b) {
+  const T = DECO[decoKey()], i = +b.dataset.i, o = DS.piles.find(p => p.i === i); buzz();
+  if (++o.hits < o.need) return b.animate([{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: 'none' }], { duration: 260 });   // ще тримається
+  o.hits = 0; o.need = 1 + Math.floor(R0() * 5);   // без звуку
+  const mat = { drift: ['flake', 'snowball', 'flake'], leaves: ['leaf'], petals: ['petal'], shells: ['sand', 'sand', '🐚'] }[T.pile];
+  splash(b, mat, 16, 60); DS.gone['p' + i] = Date.now() + 15000;
+  b.animate([{ transform: 'none' }, { transform: 'scale(1.2,.2)', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => b.remove();
+  const id = DS.id; setTimeout(() => { if (DS.id === id && cfg.tab === 'today') placeDeco(); }, 15100);
+}
+// знахідки: лічильник за сезон (зберігає App у settings.finds), на 3 / 7 / 15 — ачівка
+function findTap(b) {
+  if (DS.found === DS.id) return;
+  const fam = DECO[decoKey()].family, n = (cfg.finds[fam] || 0) + 1, id = DS.id; buzz(); play('chime');
+  DS.found = id; b.style.animation = 'none';
+  b.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.6)', offset: .4 }, { transform: 'translateY(-20px) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => b.remove();
+  splash(b, ['✨', '⭐', '✨'], 8, 45, false); bubble(b, t('d_found', n));
+  if ([3, 7, 15].includes(n)) setTimeout(() => achieve(t('d_ach', t('ach_' + fam), n)), 900);
+  setTimeout(() => cfg.onFind(fam, id), 1700);   // зберігаємо після підказки: перемальовування прибрало б її раніше
+}
+function achieve(txt) {
+  const a = mkEl('div', 'ach'); a.textContent = txt; $('app').append(a); play('party'); setTimeout(() => a.remove(), 3200);
+  splash({ x: $('app').offsetWidth / 2, y: 70 }, ['confetti', 'confetti', '⭐'], 14, 90, false);
+}
+// тап по снігу: осипається такими ж сніжинками, як ті, що падають, і за кілька секунд наростає знову — іншої форми
+function capTap(e, svg) {
+  const a = $('app').getBoundingClientRect(), el = svg.parentNode, k = +svg.dataset.k; play('puff'); buzz(); shed(e.clientX - a.left, e.clientY - a.top, 'snow', 10);
+  svg.dataset.act = ''; svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).onfinish = () => {
+    svg.remove();
+    setTimeout(() => { if (!el.isConnected || !decoKey()) return; const n = snowCap(el, R0, k); if (!n) return; n.style.transformOrigin = '50% 100%';
+      n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 8000, easing: 'ease-out' }); }, 2000);
+  };
+}
+function garTap(g) {
+  [...g.querySelectorAll('i')].forEach((l, i) => l.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.8)', filter: 'brightness(1.6)' }, { transform: 'none' }], { duration: 400, delay: i * 45 }));
+  play('tinkle'); buzz();
+}
+// порожні екрани: ілюстрація під сезон чи свято (без теми — звичайна, див. EmptyArt)
+// сонце, що в темній темі плавно стає місяцем (серпик того ж розміру; CSS .sun / .moon)
+export const sunMoon = (cx, cy, r, sun) => `<g class="sun">${sun}</g><path class="moon" d="M${cx + r / 2} ${(cy - r * .87).toFixed(1)}A${r} ${r} 0 1 0 ${cx + r / 2} ${(cy + r * .87).toFixed(1)}A${r} ${r} 0 0 1 ${cx + r / 2} ${(cy - r * .87).toFixed(1)}Z" fill="color-mix(in srgb,var(--sun) 35%,transparent)" stroke="var(--sun)" stroke-width="2"/>`;
+const FIR = `<path d="M60 8 46 28h7L41 44h9L38 60h44L70 44h9L67 28h7Z" fill="color-mix(in srgb,var(--acc) 28%,transparent)" stroke="var(--acc)" stroke-width="2"/><path d="M56 60h8v7h-8z" fill="#9b6a3c"/>`;
+// сакура для порожніх екранів: стовбур, гілки, крона з дрібних квіточок (один раз, однаково щоразу)
+const SAKURA = (() => {
+  const R = rng('sakura'); let s = `<path d="M56 70c2-8 1-14-3-20-3-5-8-8-14-10M55 56c4-7 10-11 18-13 5-1 9-4 12-8M54 48c-1-8 1-14 6-19M60 33c4-3 9-4 14-3M48 42c-6-2-12 0-16 4"
+  stroke="#6b4a33" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M53 70c3-9 3-14 0-20" stroke="#6b4a33" stroke-width="5" stroke-linecap="round"/>`;
+  const C = [[38, 38, 10], [30, 46, 7], [64, 24, 11], [78, 30, 10], [88, 36, 8], [52, 28, 9], [70, 42, 7]];   // центри «хмаринок» цвіту
+  s += C.map(([cx, cy, r]) => `<ellipse cx="${cx}" cy="${cy}" rx="${r * 1.15}" ry="${r * .85}" fill="#f7c3d3" opacity=".55"/>`).join('');   /* мʼякий обʼєм крони */
+  C.forEach(([cx, cy, r]) => {
+    for (let i = 0; i < 24; i++) {
+      const a = R() * Math.PI * 2, d = Math.sqrt(R()) * r, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .8;
+      s += R() < .2 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.4" fill="#fff"/>` : blossom(+x.toFixed(1), +y.toFixed(1), 3.2 + R() * 2, pick(R, ['#f8c8d6', '#f7b4c8', '#fbe0e8', '#f3a5bd', '#eea0b9']));
+    }
+  });
+  return s + `<g class="ea-fall">${[[96, 50], [20, 58], [104, 30], [84, 60]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.3" ry="1.4" fill="#f3a5bd"/>`).join('')}</g><path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`;
+})();
+const SCENE = {
+  winter: `${FIR}<path d="M45 28c3-2 6-1 8 0M40 44c4-2 7-1 10 0M70 44c3-2 7-2 10 0M67 28c3-2 5-2 7 0" stroke="#fff" stroke-width="3"/>
+    ${sunMoon(98, 16, 8, '<circle cx="98" cy="16" r="8" fill="color-mix(in srgb,var(--sun) 35%,transparent)" stroke="var(--sun)" stroke-width="2"/>')}
+    <path d="M0 66c16-8 30-8 46-2 20 7 44 6 74-4v12H0Z" fill="#fff" stroke="var(--snowEdge)"/>
+    <g class="ea-fall" fill="var(--snow)"><circle cx="20" cy="10" r="1.8"/><circle cx="30" cy="30" r="1.4"/><circle cx="88" cy="36" r="1.6"/><circle cx="104" cy="44" r="1.3"/><circle cx="14" cy="40" r="1.5"/></g>`,
+  fir: `${FIR}<path class="ea-tw" d="m60 1 2 4.5 5 .5-4 3 1.3 5L60 11.5 55.7 14 57 9l-4-3 5-.5Z" fill="#f4c542"/>
+    <g class="ea-tw2"><circle cx="54" cy="36" r="2.4" fill="#e5737f"/><circle cx="66" cy="40" r="2.4" fill="#7cc4e8"/><circle cx="50" cy="52" r="2.4" fill="#f4c542"/><circle cx="70" cy="54" r="2.4" fill="#9ad18b"/><circle cx="60" cy="24" r="2" fill="#c79be8"/></g>
+    <rect x="82" y="52" width="14" height="12" rx="2" fill="#e5737f"/><path d="M89 52v12M82 57h14M86 52c-3-4 3-4 3 0 0-4 6-4 3 0" stroke="#fff" stroke-width="1.5"/>
+    <rect x="22" y="56" width="12" height="9" rx="2" fill="#7cc4e8"/><path d="M28 56v9M22 60h12" stroke="#fff" stroke-width="1.5"/>
+    <path d="M0 66c20-5 40-5 60-2s40 3 60-2v10H0Z" fill="#fff" stroke="var(--snowEdge)"/>`,
+  spring: SAKURA,
+  summer: `${sunMoon(94, 18, 10, '<circle cx="94" cy="18" r="10" fill="color-mix(in srgb,var(--sun) 40%,transparent)" stroke="var(--sun)" stroke-width="2"/>')}
+    <path d="M40 66c2-14 0-28-6-40" stroke="#9b6a3c" stroke-width="3"/>
+    <path d="M34 26c-8-6-18-4-22 2M34 26c-2-8-10-14-18-12M34 26c6-7 16-8 22-3M34 26c8-2 16 2 18 9M34 26c-6 2-12 8-12 15" stroke="#5aa86a" stroke-width="3"/>
+    <path class="ea-wave" d="M50 60c8-4 14-4 22 0s14 4 22 0 14-4 22 0" stroke="#7cc4e8" stroke-width="2.5"/>
+    <path d="M0 68h120" stroke="#e9c98a" stroke-width="4"/><path d="M78 30l3 2 3-2M90 36l2 1.5 2-1.5" stroke="var(--sub)" stroke-width="1.5"/>`,
+  autumn: `<path d="M44 70c2-12 0-22-4-30M42 50c8-6 16-8 26-8" stroke="#8a5a3c" stroke-width="3"/>
+    <g stroke-width="1.5"><circle cx="36" cy="28" r="13" fill="#e9b53a" stroke="#c8862a"/><circle cx="52" cy="20" r="11" fill="#e07a2c" stroke="#b85a1c"/><circle cx="26" cy="40" r="8" fill="#c8452c" stroke="#9a3420"/></g>
+    <g class="ea-swing"><path d="M68 42v8" stroke="var(--sub)"/><circle cx="68" cy="55" r="5" stroke="var(--acc)" stroke-width="1.5"/><path d="M64 53l8 4M64 57l8-4M68 50v10" stroke="var(--acc)" stroke-width=".8"/>
+      <path d="M64 60l-1 7M68 60v8M72 60l1 7" stroke="var(--sub)" stroke-width="1.2"/><path d="M62 67l1 3 1-3M67 68l1 3 1-3M72 67l1 3 1-3" fill="#e07a2c" stroke="none"/></g>
+    <g class="ea-fall"><path d="M88 30c4 2 4 6 0 8-4-2-4-6 0-8Z" fill="#e07a2c"/><path d="M102 46c4 2 4 6 0 8-4-2-4-6 0-8Z" fill="#c8452c"/><path d="M14 54c3 2 3 5 0 7-3-2-3-5 0-7Z" fill="#e9b53a"/></g>
+    <path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`,
+  easter: `<path d="M4 66c10-6 14 0 22-4s14 2 22-2 16 2 24-2 18 2 26-2 12 2 18 0v12H4Z" fill="#9ad18b" stroke="#6aa85c"/>
+    <ellipse cx="34" cy="56" rx="8" ry="11" fill="#f4c542"/><path d="M26 54l4-3 4 3 4-3 4 3" stroke="#e5737f" stroke-width="2"/>
+    <ellipse cx="52" cy="58" rx="7" ry="9.5" fill="#7cc4e8"/><path d="M46 60h12M47 55h10" stroke="#fff" stroke-width="2"/>
+    <g class="ea-hop"><ellipse cx="88" cy="56" rx="13" ry="10" fill="#fff" stroke="var(--sub)" stroke-width="1.5"/><circle cx="101" cy="62" r="3.5" fill="#fff" stroke="var(--sub)"/>
+    <circle cx="76" cy="44" r="8" fill="#fff" stroke="var(--sub)" stroke-width="1.5"/>
+    <g class="ea-ear"><path d="M73 37c-3-10-1-18 2-18s4 8 2 18M80 37c1-10 5-17 8-16s1 9-4 17" fill="#fff" stroke="var(--sub)" stroke-width="1.5"/><path d="M75 34c-1-6 0-10 1-11M82 33c1-5 3-8 5-9" stroke="#f3a5bd" stroke-width="1.5"/></g>
+    <circle cx="73.5" cy="43" r="1.2" fill="var(--text)"/><path d="M69 46.5l1.6-.8 1.2 1" stroke="#e5737f" stroke-width="1.4"/><path d="M80 63h8" stroke="var(--sub)" stroke-width="1.5"/></g>`,
+  cake: `<path d="M30 46h60v18H30z" fill="#fde7ef" stroke="#e5737f" stroke-width="2"/><path d="M38 32h44v14H38z" fill="#fff4f7" stroke="#e5737f" stroke-width="2"/>
+    <path d="M30 52c5 4 10 4 15 0s10 4 15 0 10 4 15 0 10 4 15 0" stroke="#e5737f" stroke-width="2"/>
+    <path d="M48 32v-8M60 32v-8M72 32v-8" stroke="#7cc4e8" stroke-width="2.5"/>
+    <g class="ea-tw"><path d="M48 23c-2-2 0-5 0-6 0 1 2 4 0 6Z M60 23c-2-2 0-5 0-6 0 1 2 4 0 6Z M72 23c-2-2 0-5 0-6 0 1 2 4 0 6Z" fill="#f4c542" stroke="#e9a83a"/></g>
+    <g class="ea-swing"><ellipse cx="102" cy="16" rx="7" ry="9" fill="#c79be8"/><path d="M102 25c-2 8 2 14 0 22" stroke="var(--sub)"/></g>
+    <g class="ea-swing"><ellipse cx="16" cy="22" rx="7" ry="9" fill="#9ad18b"/><path d="M16 31c2 8-2 14 0 22" stroke="var(--sub)"/></g>`,
+  halloween: `<circle cx="94" cy="18" r="10" fill="color-mix(in srgb,#f4c542 40%,transparent)" stroke="#e9b53a" stroke-width="2"/>
+    <path d="M10 70V56a7 7 0 0 1 14 0v14" fill="color-mix(in srgb,var(--sub) 25%,transparent)" stroke="var(--sub)" stroke-width="1.5"/><path d="M17 58v6M14 61h6" stroke="var(--sub)" stroke-width="1.5"/>
+    <path d="M100 70V52M94 57h12" stroke="var(--sub)" stroke-width="2.5"/>
+    <path d="M44 34c-14 0-18 26 0 28 4 1 8-2 16-2s12 3 16 2c18-2 14-28 0-28-4 0-8 2-16 2s-12-2-16-2Z" fill="#ff8c1a" stroke="#c8641a" stroke-width="2"/>
+    <path d="M60 36v-8c2-3 5-3 6-2" stroke="#5aa86a" stroke-width="2.5"/>
+    <g class="ea-glow"><path d="M48 44l4 4h-6ZM72 44l-4 4h6ZM50 54c4 3 16 3 20 0l-3 2-3-2-4 3-4-3-3 2Z" fill="#ffd23f"/></g>
+    <path class="ea-fly" d="M20 20c3-4 6-4 8 0 2-3 4-3 5 0 1-3 3-3 5 0 2-4 5-4 8 0-4-1-6 2-8 3-2-2-6-2-8 0-2-1-4-4-10-3Z" fill="var(--text)"/>
+    <path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`,
+  hearts: `<g class="ea-tw"><path d="M60 62C34 46 32 28 46 24c7-2 12 3 14 8 2-5 7-10 14-8 14 4 12 22-14 38Z" fill="#f49ab0" stroke="#e5737f" stroke-width="2"/></g>
+    <g class="ea-fall"><path d="M22 22c-8-5-8-11-4-12 2-1 4 1 4 3 0-2 2-4 4-3 4 1 4 7-4 12Z" fill="#f3a5bd"/><path d="M98 34c-8-5-8-11-4-12 2-1 4 1 4 3 0-2 2-4 4-3 4 1 4 7-4 12Z" fill="#e5737f"/></g>`,
+  field: `<circle cx="94" cy="18" r="10" fill="color-mix(in srgb,#ffd500 45%,transparent)" stroke="#e9b500" stroke-width="2"/>
+    <path d="M0 50h120v22H0Z" fill="color-mix(in srgb,#ffd500 30%,transparent)"/><path d="M0 50h120" stroke="#0057b7" stroke-width="2.5"/>
+    <g class="ea-swing" stroke="#c8a03a" stroke-width="2"><path d="M30 70V40M30 44l-4-4M30 48l-4-4M30 52l-4-4M30 44l4-4M30 48l4-4M30 52l4-4"/>
+    <path d="M44 70V36M44 40l-4-4M44 44l-4-4M44 48l-4-4M44 40l4-4M44 44l4-4M44 48l4-4"/><path d="M58 70V42M58 46l-4-4M58 50l-4-4M58 46l4-4M58 50l4-4"/></g>
+    <path d="M82 30l3 2 3-2M70 24l2 1.5 2-1.5" stroke="var(--sub)" stroke-width="1.5"/>`,
+};
+// SVG-вміст ілюстрації порожнього екрана для поточної теми (null — звичайна)
+export const sceneOf = () => { const k = decoKey(); return k ? SCENE[DECO[k].scene] : null; };
+// один раз: градієнт снігу, обробники тапів, паралакс при прокрутці, перерахунок при зміні розміру; повертає «прибрати»
+const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap };
+export function initDecor() {
+  const app = $('app'), sc = $('scroll');
+  document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
+  const click = e => {
+    const b = e.target.closest?.('[data-act]');
+    if (b && b.dataset.act === 'cap') return capTap(e, b);
+    if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](b);   // тап по порожньому місцю нічого не робить
+  };
+  let stirT; const onScroll = () => {   // прокрутка: легкий паралакс фону, світлячки «збурюються»
+    const L = $('decor'); if (!L) return; L.style.setProperty('--scr', sc.scrollTop); L.classList.add('stir'); clearTimeout(stirT); stirT = setTimeout(() => L.classList.remove('stir'), 350);
+  };
+  let rzT; const onResize = () => { clearTimeout(rzT); rzT = setTimeout(placeDeco, 200); };
+  app.addEventListener('click', click); sc.addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onResize);
+  return () => { app.removeEventListener('click', click); sc.removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); $('snowDefs')?.remove(); };
+}

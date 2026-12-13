@@ -1,0 +1,128 @@
+// Розрахунки трекера — чисті функції без DOM, щоб їх легко тестувати й перенести на сервер.
+
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// Відсоток дня 0..1: виконані пункти / усі пункти (задачі + звички, звички — з етапу 2)
+export function dayPct(day) {
+  const tasks = day?.tasks || [], habits = day?.habits || [];
+  const all = tasks.length + habits.length;
+  if (!all) return 0;
+  return (tasks.filter(t => t.done).length + habits.filter(Boolean).length) / all;
+}
+
+// Колір рівня відносно норми.
+// shortcut: пороги 95% / 75% приблизні — звірити з правилами «Налаштування»!B17 на етапі 2
+export const level = p => (p >= 0.95 ? 'var(--high)' : p >= 0.75 ? 'var(--mid)' : 'var(--low)');
+
+// ── Дати: ключ дня — 'YYYY-MM-DD' за місцевим часом (саме так ляже в Supabase як date) ──
+const pad = n => String(n).padStart(2, '0');
+export const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parseIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const addDays = (s, n) => { const d = parseIso(s); d.setDate(d.getDate() + n); return isoDate(d); };
+// понеділок тижня, у якому лежить дата
+export const mondayOf = s => addDays(s, -((parseIso(s).getDay() + 6) % 7));
+export const weekDates = s => { const m = mondayOf(s); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)); };
+// індекс дня тижня: 0 — понеділок … 6 — неділя
+export const weekday = s => (parseIso(s).getDay() + 6) % 7;
+
+// переставити елемент масиву (для перетягування задач); повертає новий масив
+export function move(list, from, to) {
+  if (to < 0 || to >= list.length || from === to) return list;
+  const a = [...list];
+  a.splice(to, 0, a.splice(from, 1)[0]);
+  return a;
+}
+
+// ── Етап 2: звички, стан, тиждень ──
+
+// Норми за замовчуванням (змінюються в «Профілі»): сон, год; вода, л; поріг стресу
+export const NORM = { sleep: 8, water: 2, stress: 5 };
+// межа пересипу: норма + 1,5 год (як у правилах «Налаштування» таблиці: вище N+1,5 — жовтий)
+export const sleepMax = n => n.sleep + 1.5;
+
+// День з усіма полями для розрахунків: habits — масив true/false у порядку списку звичок H ([{id,e,n}]).
+// У сховищі day.habits = {id: true}; звички, яких уже немає в списку, не враховуються.
+export const fullDay = (day, H) => ({ tasks: [], ...day, habits: H.map(h => !!day?.habits?.[h.id]) });
+
+// день «не заповнено» — нічого не відмічено й стан не вказано (для вечірнього нагадування)
+export const dayEmpty = day => !day || (!(day.tasks || []).some(t => t.done) && !Object.values(day.habits || {}).some(Boolean)
+  && ['sleep', 'water', 'stress', 'energy', 'mood', 'well'].every(k => day[k] == null));
+
+// Тиждень як у таблиці (лист calc): усього виконано / усього заплановано, а не середнє днів
+export function weekPct(days) {
+  let all = 0, done = 0;
+  days.forEach(d => { all += (d?.tasks?.length || 0) + (d?.habits?.length || 0); done += (d?.tasks || []).filter(t => t.done).length + (d?.habits || []).filter(Boolean).length; });
+  return all ? done / all : 0;
+}
+
+// середнє лише по заповнених днях (як AVERAGE у таблиці ігнорує порожні клітинки); null — даних немає
+export function avg(list) {
+  const v = list.filter(x => typeof x === 'number');
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+// частка норми, не більше 100% (MIN(середнє / норма; 1) у таблиці)
+export const normPct = (v, norm) => (v == null ? null : Math.min(v / norm, 1));
+
+// кольори стану: сон — і мало, і пересип погано; стрес — чим менше, тим краще
+export const sleepLevel = (v, n = NORM) => (v > sleepMax(n) + 1 ? 'var(--low)' : v > sleepMax(n) ? 'var(--mid)' : level(v / n.sleep));
+export const stressLevel = (v, n = NORM) => (v <= n.stress ? 'var(--high)' : v <= n.stress + 2 ? 'var(--mid)' : 'var(--low)');
+
+// емоції, що суперечать одна одній: обрати можна лише одну з пари; нова витісняє протилежні
+const EMO_CLASH = [['спокій', 'тривога'], ['спокій', 'стрес'], ['спокій', 'злість'], ['радість', 'сум'], ['радість', 'злість'], ['натхнення', 'втома'], ['вдячність', 'злість']];
+export const clash = (a, b) => EMO_CLASH.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+export const addEmo = (list, w) => [...list.filter(x => !clash(x, w)), w];
+
+// Підсумок тижня показуємо з неділі 18:00 до кінця понеділка; повертає понеділок тижня-підсумку або null
+export function wrapMonday(now) {
+  const d = isoDate(now), wd = weekday(d);
+  if (wd === 6 && now.getHours() >= 18) return mondayOf(d);
+  if (wd === 0) return addDays(d, -7);
+  return null;
+}
+
+// Дані для «Підсумку тижня»: days — 7 повних днів (fullDay)
+export function weekSummary(days) {
+  const P = days.map(dayPct), best = P.indexOf(Math.max(...P));
+  const n = days[0]?.habits.length || 0;
+  const cnt = Array.from({ length: n }, (_, i) => days.filter(d => d.habits[i]).length);
+  const top = n && Math.max(...cnt) > 0 ? cnt.indexOf(Math.max(...cnt)) : -1;   // -1 — жодної звички за тиждень
+  const tasks = days.flatMap(d => d.tasks);
+  return {
+    pct: weekPct(days), P, best, top, topCnt: cnt[top] ?? 0,
+    sleep: avg(days.map(d => d.sleep)), water: avg(days.map(d => d.water)),
+    tDone: tasks.filter(t => t.done).length, tAll: tasks.length,
+    empty: !tasks.length && !cnt.some(Boolean),   // порожній тиждень — підсумок не показуємо
+  };
+}
+
+// Регулярні задачі (з «Профілю»): у день потрапляють ті, що для його дня тижня й ще не додавались.
+// day.reg — id уже доданих регулярних, тож видалена вручну задача не повертається. Повертає true, якщо день змінено.
+export function addRegular(day, regular, wd, mkId) {
+  const add = regular.filter(r => r.wd === wd && !(day.reg || []).includes(r.id));
+  if (!add.length) return false;
+  day.tasks ??= [];
+  add.forEach(r => day.tasks.push({ id: mkId(), text: r.text, done: false }));
+  day.reg = [...(day.reg || []), ...add.map(r => r.id)];
+  return true;
+}
+
+// ── Сезони й свята ──
+// православний Великдень (юліанська пасхалія) → дата за новим стилем (+13 днів, вірно для 1900–2099)
+export function easterDate(y) {
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7, m = Math.floor((d + e + 114) / 31), day = (d + e + 114) % 31 + 1;
+  return new Date(y, m - 1, day + 13);
+}
+// тема оформлення за датою 'YYYY-MM-DD'; birthday — 'MM-DD' з «Профілю» (має перевагу над усім)
+export function seasonKey(iso, birthday) {
+  if (birthday && iso.slice(5) === birthday) return 'birthday';
+  const d = parseIso(iso), m = d.getMonth(), md = m * 100 + d.getDate(), de = Math.round((d - easterDate(d.getFullYear())) / 864e5);
+  if (de >= -6 && de <= 1) return 'easter';   // Великодній тиждень
+  if (md >= 1105 && md <= 1106) return 'mykolai';
+  if (md >= 1123 && md <= 1126) return 'christmas';
+  if (md >= 1127 || md <= 5) return 'newyear';
+  if (md === 6) return 'vodokhreshche';
+  if (md >= 113 && md <= 114) return 'valentine';
+  if (md >= 723 && md <= 724) return 'independence';
+  if (md >= 929 && md <= 1001) return 'halloween';
+  return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+}

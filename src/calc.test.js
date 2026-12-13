@@ -1,0 +1,192 @@
+import { describe, it, expect } from 'vitest';
+import { dayPct, level, isoDate, addDays, mondayOf, weekDates, weekday, move } from './calc.js';
+
+describe('dayPct', () => {
+  it('половина задач', () => expect(dayPct({ tasks: [{ done: true }, { done: false }] })).toBe(0.5));
+  it('задачі + звички', () => expect(dayPct({ tasks: [{ done: true }, { done: false }], habits: [true, false] })).toBe(0.5));
+  it('порожній або відсутній день — 0', () => {
+    expect(dayPct({ tasks: [] })).toBe(0);
+    expect(dayPct(undefined)).toBe(0);
+  });
+  it('усе виконано — 1', () => expect(dayPct({ tasks: [{ done: true }] })).toBe(1));
+});
+
+describe('level', () => {
+  it('пороги', () => {
+    expect(level(1)).toBe('var(--high)');
+    expect(level(0.8)).toBe('var(--mid)');
+    expect(level(0.5)).toBe('var(--low)');
+  });
+});
+
+describe('дати', () => {
+  it('isoDate за місцевим часом', () => expect(isoDate(new Date(2026, 11, 3))).toBe('2026-12-03'));
+  it('addDays через межу місяця і року', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+  it('понеділок тижня', () => {
+    expect(mondayOf('2026-12-13')).toBe('2026-12-07'); // неділя → попередній понеділок
+    expect(mondayOf('2026-12-14')).toBe('2026-12-14');
+  });
+  it('7 дат тижня й день тижня', () => {
+    const w = weekDates('2026-12-16');
+    expect(w[0]).toBe('2026-12-14');
+    expect(w[6]).toBe('2026-12-20');
+    expect(weekday('2026-12-20')).toBe(6);
+  });
+  it('перехід на літній час не ламає дати', () => expect(addDays('2027-03-27', 2)).toBe('2027-03-29'));
+});
+
+describe('move', () => {
+  it('переставляє', () => expect(move(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']));
+  it('за межами — без змін', () => expect(move(['a', 'b'], 0, 5)).toEqual(['a', 'b']));
+});
+
+// ── Етап 2: дані тижня 14.12 з Google Таблиці (лист calc і «Налаштування»: норма сну 6 год, вода 2 л) ──
+import { weekPct, avg, normPct, sleepLevel, stressLevel, addEmo, fullDay, wrapMonday, weekSummary } from './calc.js';
+
+const plan = [9, 8, 4, 3, 4, 3, 6], done = [7, 6, 3, 1, 3, 2, 5];
+const sheetWeek = plan.map((p, i) => ({ tasks: Array.from({ length: p }, (_, k) => ({ done: k < done[i] })) }));
+const H2 = [{ id: 'a' }, { id: 'b' }], H3 = [...H2, { id: 'c' }];
+const sleep = [8, 7.5, 8, 7, 8, 8, 8], water = [2, 1.5, 2, 1.5, 2, 1.5, 1.5];   // середні як у таблиці: 7,79 год і 1,71 л
+
+describe('тиждень як у таблиці', () => {
+  it('тиждень 14.12 → 73% (27 з 37)', () => expect(Math.round(weekPct(sheetWeek) * 100)).toBe(73));
+  it('сон 7,8 год при нормі 6 → 100%', () => {
+    expect(avg(sleep).toFixed(1)).toBe('7.8');
+    expect(normPct(avg(sleep), 6)).toBe(1);
+  });
+  it('вода 1,7 л при цілі 2 л → 86%', () => {
+    expect(avg(water).toFixed(1)).toBe('1.7');
+    expect(Math.round(normPct(avg(water), 2) * 100)).toBe(86);
+  });
+  it('середнє пропускає незаповнені дні', () => {
+    expect(avg([8, null, undefined, 6])).toBe(7);
+    expect(avg([null])).toBe(null);
+    expect(normPct(null, 8)).toBe(null);
+  });
+  it('звички входять у відсоток тижня', () => expect(weekPct([{ tasks: [{ done: true }], habits: [false, true, true] }])).toBe(0.75));
+});
+
+describe('стан', () => {
+  it('сон: норма і пересип', () => {
+    expect(sleepLevel(8)).toBe('var(--high)'); expect(sleepLevel(9.5)).toBe('var(--high)');
+    expect(sleepLevel(10)).toBe('var(--mid)'); expect(sleepLevel(11)).toBe('var(--low)'); expect(sleepLevel(5)).toBe('var(--low)');
+  });
+  it('стрес', () => { expect(stressLevel(5)).toBe('var(--high)'); expect(stressLevel(7)).toBe('var(--mid)'); expect(stressLevel(9)).toBe('var(--low)'); });
+  it('емоції: протилежні не разом', () => {
+    expect(addEmo(['спокій', 'вдячність'], 'стрес')).toEqual(['вдячність', 'стрес']);
+    expect(addEmo(['втома'], 'сум')).toEqual(['втома', 'сум']);
+  });
+});
+
+describe('звички й підсумок', () => {
+  it('fullDay: старий день без звичок читається без втрат', () => {
+    const d = fullDay({ tasks: [{ done: true }] }, H3);
+    expect(d.tasks.length).toBe(1); expect(d.habits).toEqual([false, false, false]);
+    expect(dayPct(d)).toBe(0.25);
+    expect(fullDay(undefined, H2)).toEqual({ tasks: [], habits: [false, false] });
+  });
+  it('підсумок: з неділі 18:00 до кінця понеділка', () => {
+    expect(wrapMonday(new Date(2026, 11, 20, 17, 59))).toBe(null);
+    expect(wrapMonday(new Date(2026, 11, 20, 18, 0))).toBe('2026-12-14');
+    expect(wrapMonday(new Date(2026, 11, 21, 9))).toBe('2026-12-14');
+    expect(wrapMonday(new Date(2026, 11, 22, 9))).toBe(null);
+  });
+  it('найкращий день, звичка-лідер, задачі', () => {
+    const days = sheetWeek.map((d, i) => fullDay({ ...d, habits: { a: i < 5, b: i < 2 }, sleep: sleep[i] }, H2));
+    const w = weekSummary(days);
+    expect(w.best).toBe(0);          // пн: 7 задач + 2 звички = 9 з 11 (82%)
+    expect(w.top).toBe(0); expect(w.topCnt).toBe(5);
+    expect([w.tDone, w.tAll]).toEqual([27, 37]);
+    expect(w.empty).toBe(false);
+    const e = weekSummary([fullDay(undefined, H2)]);
+    expect([e.empty, e.top]).toEqual([true, -1]);
+  });
+});
+
+// ── Етап 3: налаштування, міграція, регулярні задачі, переклади ──
+import { addRegular, dayEmpty } from './calc.js';
+import { migrate } from './store.js';
+import { _dict, LANGS } from './i18n.js';
+
+describe('етап 3', () => {
+  it('міграція: звички за позицією → id, дані дня не губляться', () => {
+    const old = { settings: { dark: true, acc: 2, habits: [['💧', 'Вода'], ['📖', 'Читання'], ['🧘', 'Медитація']] },
+      days: { '2026-12-13': { tasks: [{ id: 't', text: 'x', done: true }], habits: [true, false, true], sleep: 7 }, '2026-12-12': { tasks: [] } } };
+    const s = migrate(structuredClone(old)), H = s.settings.habits;
+    expect(H.map(h => [h.e, h.n])).toEqual(old.settings.habits);
+    expect(new Set(H.map(h => h.id)).size).toBe(3);
+    const d = s.days['2026-12-13'];
+    expect(fullDay(d, H).habits).toEqual([true, false, true]);
+    expect(dayPct(fullDay(d, H))).toBe(dayPct(old.days['2026-12-13']));   // той самий відсоток, що й до міграції
+    expect(d.sleep).toBe(7); expect(d.tasks).toEqual(old.days['2026-12-13'].tasks);
+    expect([s.settings.dark, s.settings.acc, s.settings.welcomed, s.settings.norm.sleep]).toEqual([true, 2, true, 8]);
+    expect(migrate(structuredClone(s))).toEqual(s);                       // повторна міграція нічого не змінює
+  });
+  it('видалена звичка не рахується, перейменування не губить відмітки', () => {
+    const H = [{ id: 'a', n: 'A' }, { id: 'b', n: 'B' }], day = { habits: { a: true, b: true, z: true } };
+    expect(fullDay(day, H).habits).toEqual([true, true]);
+    expect(fullDay(day, [{ id: 'b', n: 'Нова назва' }]).habits).toEqual([true]);
+  });
+  it('норми з налаштувань', () => {
+    expect(sleepLevel(7, { sleep: 7, water: 2, stress: 5 })).toBe('var(--high)');
+    expect(sleepLevel(9, { sleep: 7, water: 2, stress: 5 })).toBe('var(--mid)');   // понад 7 + 1,5
+    expect(stressLevel(4, { sleep: 8, water: 2, stress: 3 })).toBe('var(--mid)');
+  });
+  it('регулярні задачі додаються один раз', () => {
+    let n = 0; const id = () => 'r' + n++;
+    const R = [{ id: 'x', wd: 0, text: 'Спорт' }, { id: 'y', wd: 2, text: 'Звіт' }], day = { tasks: [] };
+    expect(addRegular(day, R, 0, id)).toBe(true);
+    expect(day.tasks.map(t => t.text)).toEqual(['Спорт']);
+    day.tasks = [];                                  // видалили вручну
+    expect(addRegular(day, R, 0, id)).toBe(false);
+    expect(day.tasks).toEqual([]);
+  });
+  it('порожній день для нагадування', () => {
+    expect(dayEmpty(undefined)).toBe(true);
+    expect(dayEmpty({ tasks: [{ done: false }], habits: {} })).toBe(true);
+    expect(dayEmpty({ tasks: [], habits: { a: true } })).toBe(false);
+    expect(dayEmpty({ tasks: [], mood: 0 })).toBe(false);
+  });
+  it('переклади: у кожного ключа 3 мови', () => {
+    Object.entries(_dict.D).forEach(([k, v]) => expect(v.length, k).toBe(LANGS.length));
+    Object.entries(_dict.A).forEach(([k, v]) => { expect(v.length, k).toBe(3); expect(new Set(v.map(x => x.length)).size, k).toBe(1); });
+  });
+});
+
+// ── Етап 3, п. 7: сезони й свята ──
+import { easterDate, seasonKey } from './calc.js';
+import { DECO } from './decor.js';
+
+describe('сезони й свята', () => {
+  it('дата Великодня', () => {
+    expect(isoDate(easterDate(2026))).toBe('2026-04-12');
+    expect(isoDate(easterDate(2027))).toBe('2027-05-02');
+    expect(isoDate(easterDate(2025))).toBe('2025-04-20');
+  });
+  it('тема за датою', () => {
+    const k = d => seasonKey(d, '');
+    expect([k('2026-12-13'), k('2026-02-20'), k('2026-03-01'), k('2026-06-15'), k('2026-09-01'), k('2026-11-30')])
+      .toEqual(['winter', 'winter', 'spring', 'summer', 'autumn', 'autumn']);
+    expect([k('2026-12-05'), k('2026-12-24'), k('2026-12-31'), k('2027-01-05'), k('2027-01-06'), k('2027-02-14')])
+      .toEqual(['mykolai', 'christmas', 'newyear', 'newyear', 'vodokhreshche', 'valentine']);
+    expect([k('2026-08-24'), k('2026-10-31'), k('2026-11-01'), k('2026-11-02')]).toEqual(['independence', 'halloween', 'halloween', 'autumn']);
+    expect([k('2026-04-06'), k('2026-04-05'), k('2026-04-13'), k('2026-04-14')]).toEqual(['easter', 'spring', 'easter', 'spring']);
+  });
+  it('день народження — над усім', () => {
+    expect(seasonKey('2026-12-25', '12-25')).toBe('birthday');
+    expect(seasonKey('2026-12-26', '12-25')).toBe('christmas');
+  });
+  it('у кожної теми є дані, фігурки й репліки 3 мовами', () => {
+    ['winter', 'spring', 'summer', 'autumn', 'mykolai', 'christmas', 'newyear', 'vodokhreshche', 'valentine', 'easter', 'independence', 'halloween', 'birthday']
+      .forEach(k => {
+        expect(DECO[k], k).toBeTruthy();
+        DECO[k].figs.forEach(f => {
+          expect(f.n.length, f.e).toBe(3);
+          f.say.forEach(s => expect(s.length, f.e + ' ' + s[0]).toBe(3));
+        });
+      });
+  });
+});

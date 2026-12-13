@@ -1,0 +1,34 @@
+// Service worker: робота без інтернету.
+// Сторінка — спершу мережа (щоб оновлення приходили одразу), без мережі — збережена копія.
+// Файли й шрифти — з кешу, а в фоні оновлюються (stale-while-revalidate). Нову версію кешу — зміною VER.
+const VER = 'tracker-v3';
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const r = e.request, url = new URL(r.url);
+  if (r.method !== 'GET' || !/^https?:$/.test(url.protocol)) return;
+  if (r.mode === 'navigate') {
+    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(VER).then(k => k.put('./', c)); return res; })
+      .catch(() => caches.match('./')));
+    return;
+  }
+  // лише свій сайт і Google Fonts (шрифт Comfortaa)
+  if (url.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
+  e.respondWith(caches.open(VER).then(async c => {
+    const hit = await c.match(r);
+    const net = fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }).catch(() => hit);
+    return hit || net;
+  }));
+});
+
+// тап по нагадуванню відкриває застосунок
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => (l[0] ? l[0].focus() : self.clients.openWindow('./'))));
+});

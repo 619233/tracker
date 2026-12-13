@@ -1,0 +1,55 @@
+// Дані в localStorage за датами:
+//   settings: { dark, acc, lang:'uk'|'ru'|'en', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}],
+//               remind, remindAt:'21:00', season, sound, birthday:'MM-DD', finds:{сезон:к-сть}, foundDay, hint (скільки разів тапнули звичку — для підказки), welcomed }
+//   weeks: {'2026-12-14':{goals:[{id,text,done}]}}
+//   days:  {'2026-12-14':{tasks:[{id,text,done}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
+// Формат близький до таблиць Supabase (етап 4): рядок задачі = id + дата + текст + done + порядок у масиві.
+import { NORM } from './calc.js';
+import { HABIT_EMOJI, setLang, tl } from './i18n.js';
+
+const KEY = 'tracker-v1';
+
+export const newId = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+// звички за замовчуванням вибраною мовою (як у макеті)
+export function defHabits(lang) {
+  setLang(lang);
+  return tl('habits').map((n, i) => ({ id: newId(), e: HABIT_EMOJI[i], n }));
+}
+
+export function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.days && s.settings) { migrate(s); save(s); return s; }   // зберігаємо одразу, щоб id звичок були сталими
+  } catch {}
+  const lang = (navigator.language || '').startsWith('ru') ? 'ru' : (navigator.language || '').startsWith('uk') ? 'uk' : navigator.language ? 'en' : 'uk';
+  return migrate({ settings: { dark: matchMedia?.('(prefers-color-scheme: dark)').matches || false, acc: 0, lang, welcomed: false }, days: {} });
+}
+
+// Доповнює старі дані (етапи 1–2) новими полями без втрат.
+// Етап 2 зберігав звички за позицією: settings.habits = [[емодзі, назва]], day.habits = [true, false…] → тепер id.
+export function migrate(s) {
+  const st = s.settings;
+  st.lang ??= 'uk';
+  st.norm = { ...NORM, ...st.norm };
+  st.regular ??= [];
+  st.remindAt ??= '21:00';
+  st.hint ??= 0;
+  st.season ??= true;     // сезонне оформлення
+  st.sound ??= true;      // звуки фігурок
+  st.birthday ??= '';     // 'MM-DD' — день народження для теми «День народження»
+  st.welcomed ??= true;   // дані вже були — вітання не показуємо
+  if (!st.habits) st.habits = defHabits(st.lang);
+  else if (st.habits.some(Array.isArray)) {
+    st.habits = st.habits.map(([e, n]) => ({ id: newId(), e, n }));
+    Object.values(s.days).forEach(d => {
+      if (Array.isArray(d.habits)) d.habits = Object.fromEntries(st.habits.filter((h, i) => d.habits[i]).map(h => [h.id, true]));
+    });
+  }
+  s.weeks ??= {};
+  return s;
+}
+
+export function save(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}

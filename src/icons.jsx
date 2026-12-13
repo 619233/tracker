@@ -1,0 +1,51 @@
+import { clamp } from './calc.js';
+import { sceneOf, sunMoon } from './decor.js';
+
+// єдиний набір лінійних іконок (24×24, обведення) — з макета
+const IC = {
+  today: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></>,
+  week: <><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M8 2v4M16 2v4M3 10h18" /></>,
+  set: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  mic: <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  x: <path d="M18 6 6 18M6 6l12 12" />,
+  prev: <path d="M15 18l-6-6 6-6" />,
+  next: <path d="M9 18l6-6-6-6" />,
+  year: <><path d="M3 20 9.5 9l3.5 6 2.5-4L21 20Z" /><path d="M9.5 9V3.5l4 1.8-4 1.8" /></>, // «Вершина»: гора з прапорцем
+};
+
+export const Icon = ({ n }) => <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{IC[n]}</svg>;
+
+export const Check = () => (
+  <svg viewBox="0 0 14 14"><path d="M3 7.5l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+);
+
+// Кільце-«пончик»: отвір 68%, як у таблиці
+export function Ring({ size, pct, color, label, fs }) {
+  const w = size * 0.16, r = size / 2 - w / 2, c = 2 * Math.PI * r, p = clamp(pct, 0, 1), h = size / 2;
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <circle cx={h} cy={h} r={r} fill="none" stroke="var(--ring)" stroke-width={w} />
+      {p > 0 && <circle cx={h} cy={h} r={r} fill="none" stroke={color} stroke-width={w} stroke-linecap="round"
+        stroke-dasharray={`${c * p} ${c}`} transform={`rotate(-90 ${h} ${h})`} />}
+      <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="currentColor" font-weight="700" font-size={fs || size * 0.22}>{label}</text>
+    </svg>
+  );
+}
+
+// порожні екрани: сонце (у темній темі — місяць) над хвилею й чайки; у сезон чи свято — своя ілюстрація (decor.js); лише анімація, без тапів
+const SUN = sunMoon(60, 34, 14, '<circle cx="60" cy="34" r="14" fill="color-mix(in srgb,var(--sun) 35%,transparent)" stroke="var(--sun)" stroke-width="2"/><path d="M60 10v-5M80 18l4-4M40 18l-4-4M88 34h5M32 34h-5" stroke="var(--sun)" stroke-width="2"/>');
+export const EmptyArt = ({ title, sub }) => {
+  const sc = sceneOf();
+  return <div class="empty-state">
+    {sc ? <svg viewBox="0 0 120 72" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML={{ __html: sc }} />
+    : <svg viewBox="0 0 120 72" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g dangerouslySetInnerHTML={{ __html: SUN }} />
+      <path d="M6 64c14-14 28-14 42-4s30 8 40-2 22-8 26 6" stroke="var(--acc)" stroke-width="2.5" fill="color-mix(in srgb,var(--acc) 12%,transparent)" />
+      <path d="M86 22l4 3 4-3M98 28l3 2 3-2" stroke="var(--sub)" stroke-width="1.5" />
+    </svg>}
+    <b>{title}</b><span>{sub}</span>
+  </div>;
+};
