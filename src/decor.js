@@ -419,7 +419,9 @@ function bubble(b, txt) {
 function anim(b, a) { b.classList.remove(a); void b.offsetWidth; b.classList.add(a); b.addEventListener('animationend', () => b.classList.remove(a), { once: true }); }
 const quiet = f => !f.say.some(x => x[0]);   // квіти, яблуко, ліхтарик… — без реплік
 // куди дивиться фігурка: емодзі зазвичай дивляться вліво, rt — вправо; рух вправо → віддзеркалити, щоб ішла передом
-const faceTo = (f, right) => right !== !!f.rt ? '-1 1' : '';
+// rt — емодзі намальоване мордою вправо; так лише на Windows (Segoe), на Android/iOS ці тварини дивляться вліво
+const RT_OK = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
+const faceTo = (f, right) => right !== (!!f.rt && RT_OK) ? '-1 1' : '';
 function figTap(b) {
   const T = DECO[decoKey()], o = DS.figs?.[+b.dataset.i]; if (!T || !o || b.classList.contains('gone') || b.classList.contains('busy')) return;
   const f = o.f, now = Date.now(); buzz();
