@@ -112,10 +112,12 @@ export function startSync(getState, setState, onInfo) {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run());
 }
 
-// вхід: лист із посиланням (браузер і встановлений застосунок мають спільне сховище, тож вхід видно в обох)
+// вхід: лист із кодом (вводять у застосунку) і посиланням
 export const sendLink = mail => sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: location.href.split('#')[0] } });
 
 // вихід: спершу відправити все; дані з пристрою прибираємо (щоб наступний не бачив чужого щоденника)
+export const verifyCode = (mail, token) => sb.auth.verifyOtp({ email: mail, token, type: 'email' });
+
 export async function signOut() {
   await run();
   if (Object.keys(meta.dirty).length) return false;

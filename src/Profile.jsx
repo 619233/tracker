@@ -7,9 +7,10 @@ import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { bump } from './fx.js';
-import { sendLink, signOut } from './sync.js';
+import { sendLink, verifyCode, signOut } from './sync.js';
 
-// акаунт і синхронізація (Supabase): email → лист із посиланням → вхід (без власного SMTP шаблон листа не змінити, тож коду в листі немає); без налаштованого Supabase картки немає
+// акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
+// Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку.; без налаштованого Supabase картки немає
 function Account({ sync }) {
   const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
   const act = async (fn, ok) => {
@@ -30,6 +31,10 @@ function Account({ sync }) {
       <input type="email" required value={mail} placeholder="email@example.com" aria-label="Email" autocomplete="email" onInput={e => setMail(e.currentTarget.value)} />
       <button class="primary" disabled={wait}>{t(sent ? 'acc_again' : 'acc_send')}</button>
     </form>
+    {sent && <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => verifyCode(mail.trim(), e.currentTarget.code.value.trim())); }}>
+      <input name="code" inputMode="numeric" pattern="[0-9]{6,10}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" />
+      <button class="primary" disabled={wait}>{t('acc_enter')}</button>
+    </form>}
     {sent && <p class="note">{t('acc_sent')}</p>}
     {msg && <p class="note" role="alert">{msg}</p>}
   </>;
