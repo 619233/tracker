@@ -18,6 +18,8 @@ Return ONLY a JSON object with exactly these keys. Use null (or [] for lists) fo
 - mood: integer 0 great, 1 good, 2 okay / so-so, 3 bad, 4 very bad
 - emo: emotions the user says they feel now (not negated), subset of ["спокій","радість","вдячність","натхнення","втома","тривога","стрес","сум","злість","самотність"] = calm, joy, gratitude, inspiration, tiredness, anxiety, stress, sadness, anger, loneliness
 - well: physical wellbeing, integer 0 full of energy, 1 good, 2 okay, 3 unwell / tired / pain, 4 sick
+- Word hints (uk/ru): "нормально/нормальне/норм/так собі" = 2, "добре/хороше" = 1, "чудово/відмінно" = 0, "погано" = 3 — for both mood and well.
+- If a number is given as a range ("two or three", "2–3"), use the lower one. Words like "aggression/anger/irritation level N" mean stress N (and the emotion "злість").
 - tasks: ids from the given "tasks" list that the user says are done
 - habits: ids from the given "habits" list that the user says are done
 - thought: the user's "thought of the day" in their own words if they give one, else null
