@@ -478,11 +478,14 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-wave .fe{animation:fwave .9s ease;transform-origin:0 100%}  @keyframes fwave{25%{transform:skewY(-8deg)}50%{transform:skewY(6deg)}75%{transform:skewY(-4deg)}}
 .fig.p-sip{animation:fsip 1.1s ease}       @keyframes fsip{30%,60%{transform:rotate(-24deg) translateY(-4px)}}
 /* гарячий напій: казкова пара — три звивисті струмочки по черзі піднімаються, хитаються і тануть */
-.steam{position:absolute;left:50%;bottom:82%;width:30px;height:34px;translate:-50% 0;pointer-events:none;color:color-mix(in srgb,var(--text) 55%,transparent)}
-.app.dark .steam{color:#ffffffd9}
-.steam svg{position:absolute;bottom:0;width:9px;height:28px;opacity:0;transform-origin:50% 100%;animation:steam 3s ease-out infinite;filter:drop-shadow(0 0 2px currentColor)}
-.steam svg:nth-child(1){left:2px}.steam svg:nth-child(2){left:11px;animation-delay:-1s;height:34px}.steam svg:nth-child(3){left:20px;animation-delay:-2s}
-@keyframes steam{0%{opacity:0;transform:translateY(5px) scaleY(.5)}25%{opacity:1}60%{transform:translateY(-5px) scaleY(1) skewX(-10deg)}100%{opacity:0;transform:translateY(-14px) scaleY(1.15) skewX(12deg)}}
+.steam{position:absolute;left:50%;bottom:78%;width:34px;height:40px;translate:-50% 0;pointer-events:none;--st:#c8ccd4}
+.app.dark .steam{--st:#ffffff}
+.steam i{position:absolute;bottom:0;left:11px;width:12px;height:12px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,color-mix(in srgb,var(--st) 85%,transparent) 0,color-mix(in srgb,var(--st) 35%,transparent) 45%,transparent 70%);
+  filter:blur(1.5px);animation:puff 3.6s ease-out infinite}
+.steam i:nth-child(2){animation-delay:-.6s;--dx:-7px}.steam i:nth-child(3){animation-delay:-1.2s;--dx:6px}.steam i:nth-child(4){animation-delay:-1.8s;--dx:-3px}
+.steam i:nth-child(5){animation-delay:-2.4s;--dx:8px}.steam i:nth-child(6){animation-delay:-3s;--dx:-8px}
+@keyframes puff{0%{opacity:0;transform:translate(0,4px) scale(.45)}20%{opacity:.85}55%{transform:translate(calc(var(--dx,4px)*.5),-16px) scale(1.25)}100%{opacity:0;transform:translate(var(--dx,4px),-34px) scale(2.1)}}   /* клубочок пари */
 /* свічка: живе полумʼя; тап — сильніше хитається */
 .fig.candle::after{content:'';position:absolute;left:50%;top:-5px;width:12px;height:16px;margin-left:-6px;border-radius:50% 50% 45% 45%;
   background:radial-gradient(circle at 50% 70%,#fff6c8,#ffcf5a88 45%,transparent 70%);animation:flame 1.6s ease-in-out infinite;transform-origin:50% 100%;pointer-events:none}
@@ -526,3 +529,36 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 
 /* Fluent-фігурки замість емодзі шрифту: розмір як у символу, не ловлять тап (ловить кнопка-фігурка) */
 .fl{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.25em;pointer-events:none;user-select:none;-webkit-user-drag:none}
+
+/* ── нові свята 14.12: свої анімації ── */
+.fig.sparkler .spk line{transform-origin:0 0;animation:spk .5s linear infinite}   /* іскри бенгальського вогника постійно тріщать */
+.fig.sparkler .spk.s2 line{animation-duration:.37s}
+@keyframes spk{0%{transform:scaleX(.2);opacity:1}60%{transform:scaleX(1.15);opacity:.9}100%{transform:scaleX(1.4);opacity:0}}
+.fig.sparkler .core{transform-box:fill-box;transform-origin:center;animation:spcore .18s ease-in-out infinite alternate}  @keyframes spcore{to{transform:scale(1.3)}}
+.fig.sparkler{filter:drop-shadow(0 0 6px #ffcf4a)}
+.fig.p-spark{animation:fspark 1.3s ease-in-out}  @keyframes fspark{15%{transform:rotate(-24deg)}35%{transform:rotate(18deg) translateY(-4px)}55%{transform:rotate(-14deg)}75%{transform:rotate(9deg)}}   /* махаємо вогником, ніби малюємо в повітрі */
+.fig.p-spark .spk line{animation-duration:.22s;stroke-width:1.6}
+.fig.fire .fe{animation:fire .5s ease-in-out infinite alternate;transform-origin:50% 100%}  @keyframes fire{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(1.05,.94) skewX(-3deg)}100%{transform:scale(.96,1.07) skewX(3deg)}}   /* вогонь не стоїть на місці */
+.fig.fire{filter:drop-shadow(0 0 7px #ff8a1a)}
+.fig.fire::before,.fig.fire::after{content:'';position:absolute;left:50%;right:auto;bottom:70%;width:3px;height:3px;border-radius:50%;background:#ffb43a;box-shadow:0 0 4px #ff8a1a;animation:ember 1.6s ease-out infinite;pointer-events:none}
+.fig.fire::after{animation-delay:-.8s;margin-left:-6px}
+@keyframes ember{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(7px,-26px)}}   /* жаринки летять угору */
+.fig.p-flare .fe{animation:flare .9s ease}  @keyframes flare{30%{transform:scale(1.35,1.45)}60%{transform:scale(.95,1.1)}}
+.fig.p-boom .burst{animation-duration:.8s}.fig.p-boom .fe{animation:fboom 1s ease-out}  @keyframes fboom{0%{transform:scale(.4);filter:brightness(2)}35%{transform:scale(1.35) rotate(15deg);filter:drop-shadow(0 0 12px #ffd86b) drop-shadow(0 0 22px #ff6bd6) brightness(1.4)}100%{transform:scale(1)}}   /* салют вибухає */
+.fig.glossy .glint{animation:gloss 3s ease-in-out infinite}  @keyframes gloss{50%{opacity:.3}}   /* карамель блищить */
+.fig.glossy .drip{transform-box:fill-box;transform-origin:50% 0;animation:drip 3.4s ease-in infinite}  @keyframes drip{0%,40%{transform:scaleY(.6)}85%{transform:scaleY(1.35)}100%{transform:scaleY(.6)}}   /* крапля карамелі тягнеться */
+.fig.firework .burst{transform-box:fill-box;transform-origin:center;animation:burst 2.4s ease-out infinite;opacity:0}
+.fig.firework .b2{animation-delay:-.8s}.fig.firework .b3{animation-delay:-1.6s}
+@keyframes burst{0%{transform:scale(.1);opacity:0}8%{opacity:1}45%{transform:scale(1);opacity:1}70%,100%{transform:scale(1.15) translateY(2px);opacity:0}}   /* спалах розкривається й тане */
+.fig.firework .trail{animation:trail 2.4s linear infinite}  @keyframes trail{0%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:-18;opacity:.5}}
+.fig.firework{filter:drop-shadow(0 0 5px #ff9ad0)}
+.fig.white .fe{filter:grayscale(1) brightness(1.75) contrast(1.05) drop-shadow(0 0 1px #0006)}   /* орел білий, як на гербі */
+.fig.p-chew .fe{animation:fchew .9s steps(2)}  @keyframes fchew{0%,100%{transform:none}20%,60%{transform:translateY(1px) scale(1.04,.96)}40%,80%{transform:translateY(-1px) rotate(-4deg)}}   /* бобер гризе */
+.fig.p-slap .fe{animation:fslap .8s ease;transform-origin:70% 20%}  @keyframes fslap{30%{transform:rotate(-35deg)}45%{transform:rotate(22deg)}70%{transform:rotate(-5deg)}}
+.fig.p-slap::after{content:'';position:absolute;left:10%;bottom:0;width:10px;height:4px;border-radius:50%;background:#1d1d22;animation:puck .8s ease-out forwards;pointer-events:none;opacity:0}
+@keyframes puck{0%,44%{opacity:0;transform:translateX(0)}45%{opacity:1}100%{opacity:0;transform:translateX(-60px)}}   /* шайба летить */
+.fig.p-twirl .fe{animation:ftwirl 1.4s ease-in-out}  @keyframes ftwirl{0%{transform:none}50%{transform:translateY(-14px) rotateY(360deg) rotate(20deg)}100%{transform:rotateY(720deg)}}   /* листок кружляє */
+.fig.p-bloom .fe{animation:fbloom 1.1s ease}  @keyframes fbloom{35%{transform:scale(1.25) rotate(-8deg);filter:drop-shadow(0 0 6px #ff6b8a)}70%{transform:scale(.95) rotate(4deg)}}
+.fig.p-lampsw{animation:flamp 2.4s ease}.fig.p-lampsw .fe{animation:fswing 2.4s ease;transform-origin:50% 0}
+.fig.p-gallop .fe{animation:fgal .9s ease-in-out}  @keyframes fgal{20%,60%{transform:translateY(-8px) rotate(-8deg)}40%,80%{transform:translateY(0) rotate(3deg)}}   /* кінь скаче */
+.fig.p-honk .fe{animation:fhonk .8s ease;transform-origin:50% 100%}  @keyframes fhonk{25%,65%{transform:scaleY(1.18) rotate(-6deg)}45%,85%{transform:scaleY(.95) rotate(2deg)}}   /* гуска витягує шию: га-га! */

@@ -122,26 +122,26 @@ export const DECO = {
   // ── Канада, Британія, Польща, Німеччина (14.12) ──
   canadaday: { fall: 'leaf', family: 'canadaday', scene: 'summer', find: '🍁', figs: [
     F('🇨🇦', 'Прапор|Флаг|Flag', 'p-wave', ['З Днем Канади! 🍁|С Днём Канады! 🍁|Happy Canada Day! 🍁'], { sway: 1, bits: ['✨', '🍁'] }),
-    F('🦫', 'Бобер|Бобр|Beaver', 'p-waddle', ['Будую греблю 🪵|Строю плотину 🪵|Building a dam 🪵', 'Хрусь-хрусь!|Хрусь-хрусь!|Gnaw-gnaw!'], { k: 'walk', bits: ['leaf', 'crumb'] }),
+    F('🦫', 'Бобер|Бобр|Beaver', 'p-chew', ['Будую греблю 🪵|Строю плотину 🪵|Building a dam 🪵', 'Хрусь-хрусь!|Хрусь-хрусь!|Gnaw-gnaw!'], { k: 'walk', bits: ['leaf', 'crumb'] }),
     F('🥞', 'Млинці з кленовим сиропом|Блины с кленовым сиропом|Pancakes with maple syrup', 'p-squash', ['Кленовий сироп! 🍁|Кленовый сироп! 🍁|Maple syrup! 🍁'], { goo: '#c98a2e', bits: ['🥞', 'drop'] }),
-    F('🏒', 'Хокейна ключка|Хоккейная клюшка|Hockey stick', 'p-swing', ['Гол! 🥅|Гол! 🥅|Goal! 🥅'], { sway: 1, bits: ['✨', '✨'] }),
-    F('🍁', 'Кленовий лист|Кленовый лист|Maple leaf', 'p-swing', ['||'], { sway: 1, bits: ['leaf', 'leaf'] })] },
+    F('🏒', 'Хокейна ключка|Хоккейная клюшка|Hockey stick', 'p-slap', ['Гол! 🥅|Гол! 🥅|Goal! 🥅'], { sway: 1, bits: ['✨', '✨'] }),
+    F('🍁', 'Кленовий лист|Кленовый лист|Maple leaf', 'p-twirl', ['||'], { sway: 1, bits: ['leaf', 'leaf'] })] },
   bonfire: { fall: 'firefly', family: 'bonfire', scene: 'autumn', find: '🎇', figs: [
-    F('🔥', 'Багаття|Костёр|Bonfire', 'p-flicker', ['Remember, remember… 🎆|Remember, remember… 🎆|Remember, remember… 🎆', 'Тепло 🔥|Тепло 🔥|So warm 🔥'], { candle: 1, bits: ['ember', 'ember'] }),
-    F('🎆', 'Феєрверк|Фейерверк|Fireworks', 'p-shine', ['Бум! ✨|Бум! ✨|Boom! ✨'], { sway: 1, bits: ['✨', '⭐', 'confetti'] }),
-    F('🎇', 'Бенгальський вогник|Бенгальский огонь|Sparkler', 'p-swing', ['Ш-ш-ш ✨|Ш-ш-ш ✨|Fizz ✨'], { sway: 1, bits: ['ember', '✨'] }),
-    F('🍎', 'Яблуко в карамелі|Яблоко в карамели|Toffee apple', 'p-squash', ['Солодке! 🍬|Сладкое! 🍬|So sweet! 🍬'], { bits: ['seed', 'drop'] }),
+    F('🔥', 'Багаття|Костёр|Bonfire', 'p-flare', ['Remember, remember… 🎆|Remember, remember… 🎆|Remember, remember… 🎆', 'Тепло 🔥|Тепло 🔥|So warm 🔥'], { cls: 'fire', bits: ['ember', 'ember'] }),
+    F('🎆', 'Феєрверк|Фейерверк|Fireworks', 'p-boom', ['Бум! ✨|Бум! ✨|Boom! ✨', 'Ого, як яскраво! 🎆|Ого, как ярко! 🎆|Wow, so bright! 🎆'], { svg: 'firework', cls: 'firework', sway: 1, bits: ['✨', '⭐', 'confetti'] }),
+    F('🎇', 'Бенгальський вогник|Бенгальский огонь|Sparkler', 'p-spark', ['Ш-ш-ш ✨|Ш-ш-ш ✨|Fizz ✨', 'Загадай бажання ✨|Загадай желание ✨|Make a wish ✨'], { svg: 'sparkler', cls: 'sparkler', sway: 1, bits: ['ember', '✨'] }),
+    F('🍎', 'Яблуко в карамелі|Яблоко в карамели|Toffee apple', 'p-shine', ['Солодке! 🍬|Сладкое! 🍬|So sweet! 🍬'], { svg: 'toffee', cls: 'glossy', sway: 1, bits: ['seed', 'drop'] }),
     F('🦉', 'Сова|Сова|Owl', 'p-nod', ['Угу! 🌙|Угу! 🌙|Hoo-hoo! 🌙'], { k: 'fly', bits: ['feather', 'feather'] })] },
   plindep: { fall: 'ribbon', rc: ['#ffffff', '#dc143c'], family: 'plindep', scene: 'autumn', find: '🌹', figs: [
     F('🇵🇱', 'Прапор|Флаг|Flag', 'p-wave', ['Свято Незалежності! 🎆|Праздник Независимости! 🎆|Independence Day! 🎆'], { sway: 1, bits: ['✨', '🌹'] }),
-    F('🦅', 'Орел|Орёл|Eagle', 'p-nod', ['Білий орел 🦅|Белый орёл 🦅|The White Eagle 🦅'], { k: 'fly', bits: ['feather', 'feather'] }),
+    F('🦅', 'Білий орел|Белый орёл|White Eagle', 'p-nod', ['Білий орел — герб Польщі 🦅|Белый орёл — герб Польши 🦅|The White Eagle of Poland 🦅'], { k: 'fly', cls: 'white', bits: ['feather', 'feather'] }),
     F('🥐', 'Рогалик святого Мартіна|Рогалик святого Мартина|St. Martin’s croissant', 'p-wiggle', ['З маком! 😋|С маком! 😋|With poppy seeds! 😋'], { bits: ['crumb', 'crumb'] }),
-    F('🌹', 'Троянда|Роза|Rose', 'p-swing', ['||'], { sway: 1, bits: ['petal', 'petal'] }),
+    F('🌹', 'Троянда|Роза|Rose', 'p-bloom', ['||'], { sway: 1, bits: ['petal', 'petal'] }),
     F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Памʼятаємо 🕯️|Помним 🕯️|We remember 🕯️'], { candle: 1, bits: ['ember', '✨'] })] },
   martin: { fall: 'leaf', pile: 'leaves', branch: 'maple', family: 'martin', scene: 'autumn', find: '🏮', figs: [
-    F('🏮', 'Ліхтарик|Фонарик|Lantern', 'p-lamp', ['||'], { sway: 1, bits: ['✨', 'ember'] }),
-    F('🐎', 'Кінь святого Мартіна|Конь святого Мартина|St. Martin’s horse', 'p-nod', ['І-го-го! 🍂|И-го-го! 🍂|Neigh! 🍂'], { k: 'walk', bits: ['leaf', 'leaf'] }),
-    F('🪿', 'Гуска|Гусь|Goose', 'p-waddle', ['Га-га-га!|Га-га-га!|Honk-honk!'], { k: 'walk', bits: ['feather', 'feather'] }),
+    F('🏮', 'Ліхтарик|Фонарик|Lantern', 'p-lampsw', ['||'], { lit: 1, sway: 1, bits: ['✨', 'ember'] }),
+    F('🐎', 'Кінь святого Мартіна|Конь святого Мартина|St. Martin’s horse', 'p-gallop', ['І-го-го! 🍂|И-го-го! 🍂|Neigh! 🍂'], { k: 'walk', bits: ['leaf', 'leaf'] }),
+    F('🪿', 'Гуска|Гусь|Goose', 'p-honk', ['Га-га-га!|Га-га-га!|Honk-honk!'], { k: 'walk', bits: ['feather', 'feather'] }),
     F('🥨', 'Брецель|Брецель|Pretzel', 'p-wiggle', ['Солоний 🧂|Солёный 🧂|Salty 🧂'], { bits: ['crumb', 'crumb'] }),
     F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Тепле світло 🕯️|Тёплый свет 🕯️|Warm light 🕯️'], { candle: 1, bits: ['ember', '✨'] })] },
   birthday: { fall: 'balloon', family: 'birthday', scene: 'cake', find: '🎁', figs: [
@@ -511,10 +511,30 @@ const MULLED = `<svg viewBox="-4 0 44 44" width="37" height="37" aria-hidden="tr
 </svg>`;
 // кажан: дві половинки однієї картинки, кожна махає «крилом» навколо тіла — щоб не літав статичною фігурою
 const batHTML = () => { const u = picUrl('🦇'); return u ? `<span class="batw"><img class="fl l" src="${u}" alt="" draggable="false"><img class="fl r" src="${u}" alt="" draggable="false"></span>` : '🦇'; };
-const WISP = '<svg viewBox="0 0 10 30"><path d="M5 29C1 23 9 18 5 12S8 4 5 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-const STEAM = `<span class="steam">${WISP.repeat(3)}</span>`;   // казкова пара над гарячими напоями
+const STEAM = `<span class="steam">${'<i></i>'.repeat(6)}</span>`;   // пара над гарячими напоями: мʼякі клубочки піднімаються, ростуть і тануть
+// бенгальський вогник: дротинка з ручкою, на кінці жаринка, з якої постійно сиплються іскри (кожна блимає зі своєю затримкою)
+const SPARKS = [-160, -125, -95, -70, -40, -15, 15, 45, 80, 115, 150, 185].map((a, i) => `<g transform="rotate(${a})"><line class="sk" x1="2.5" y1="0" x2="${7 + (i * 7) % 6}" y2="0" style="animation-delay:-${(i * .137 % .55).toFixed(2)}s"/></g>`).join('');
+// салют: слід ракети і три кольорові спалахи, що по черзі розкриваються в небі
+const RAYS = (n, r0, r1) => Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a); return `<line x1="${(c * r0).toFixed(1)}" y1="${(s * r0).toFixed(1)}" x2="${(c * r1).toFixed(1)}" y2="${(s * r1).toFixed(1)}"/><circle cx="${(c * (r1 + 1.6)).toFixed(1)}" cy="${(s * (r1 + 1.6)).toFixed(1)}" r=".9"/>`; }).join('');
+const FIREWORK = `<svg class="fe" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" stroke-linecap="round">
+<path class="trail" d="M20 39Q19 30 21 22" stroke="#ffd98a" stroke-width="1.2" fill="none" stroke-dasharray="2 2.4"/>
+<g transform="translate(20 15)"><g class="burst b1" stroke="#ff5fa8" fill="#ff5fa8" stroke-width="1.4">${RAYS(12, 3, 11)}</g></g>
+<g transform="translate(11 10)"><g class="burst b2" stroke="#ffd447" fill="#ffd447" stroke-width="1.1">${RAYS(10, 2, 7)}</g></g>
+<g transform="translate(30 9)"><g class="burst b3" stroke="#5fd8ff" fill="#5fd8ff" stroke-width="1.1">${RAYS(10, 2, 7)}</g></g></svg>`;
+// яблуко в карамелі: на паличці, з блискучою бурштиновою глазурʼю, що стікає краплями
+const TOFFEE = `<svg class="fe" viewBox="0 0 40 44" width="32" height="35" aria-hidden="true"><defs>
+<radialGradient id="tfa" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#ff6a5a"/><stop offset=".6" stop-color="#d81f2a"/><stop offset="1" stop-color="#8e0f19"/></radialGradient>
+<linearGradient id="tfc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a03a" stop-opacity=".2"/><stop offset=".55" stop-color="#c96a12" stop-opacity=".75"/><stop offset="1" stop-color="#8a4208" stop-opacity=".95"/></linearGradient></defs>
+<path d="M20 1.5V15" stroke="#d8b483" stroke-width="2.6" stroke-linecap="round"/><path d="M20 1.5V15" stroke="#f3dcb5" stroke-width=".8" stroke-linecap="round"/>
+<path d="M20 13c-3-3.5-9-3.5-12.5 0C3 17.5 3.4 27 8 33c3 3.8 6.5 4.5 9 3.4 1.8-.8 4.2-.8 6 0 2.5 1.1 6 .4 9-3.4 4.6-6 5-15.5.5-20-3.5-3.5-9.5-3.5-12.5 0z" fill="url(#tfa)"/>
+<path d="M4.6 22c.3 4.5 1.4 8 3.4 11 3 3.8 6.5 4.5 9 3.4 1.8-.8 4.2-.8 6 0 2.5 1.1 6 .4 9-3.4 2-3 3.1-6.5 3.4-11-2.4 1.8-3 5-5 5.6-.8 3-2.4 3.2-3-.2-2.3 1-4.5 1.2-6.4 1.2s-4.1-.2-6.4-1.2c-.6 3.4-2.2 3.2-3 .2-2-.6-2.6-3.8-5-5.6z" fill="url(#tfc)"/>
+<path class="drip" d="M12.6 27.2c-.2 2 .4 4 1.1 4.1.7.1.9-2 .5-4z" fill="#b65f10"/>
+<ellipse class="glint" cx="12" cy="17.5" rx="3.4" ry="2" fill="#fff" opacity=".7" transform="rotate(-35 12 17.5)"/><circle cx="16.3" cy="15.2" r=".9" fill="#fff" opacity=".8"/></svg>`;
+const SPARKLER = `<svg class="fe" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><radialGradient id="spg"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs>
+<path d="M6 38L13 29" stroke="#7a4a2a" stroke-width="3.4" stroke-linecap="round"/><path d="M13 29L25.5 14.5" stroke="#8d8d94" stroke-width="1.6" stroke-linecap="round"/><path d="M19 22L25.5 14.5" stroke="#3a3436" stroke-width="2.2" stroke-linecap="round"/>
+<g transform="translate(26.5 13.3)" stroke-linecap="round"><g class="spk" stroke="#ffd54a" stroke-width="1.1">${SPARKS}</g><g class="spk s2" stroke="#fff" stroke-width=".8" transform="rotate(22)">${SPARKS}</g><circle class="core" r="5.5" fill="url(#spg)"/></g></svg>`;
 const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic('🍪')}</span></span>`;   // молоко, а біля нього печиво
-function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
+function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
 export function placeDeco() {
@@ -555,7 +575,7 @@ export function placeDeco() {
   const now = Date.now();
   DS.figs.forEach(o => {
     const c = cards[o.card]; if (!c) return; const f = o.f;
-    const b = mkEl('button', 'fig dz' + (DS.gone['f' + o.i] > now ? ' gone' : '') + (f.hot ? ' hot' : '') + (f.candle ? ' candle' : '') + (f.lit ? ' lit' : '') + (f.k === 'jar' ? ' jar' : ''));
+    const b = mkEl('button', 'fig dz' + (DS.gone['f' + o.i] > now ? ' gone' : '') + (f.hot ? ' hot' : '') + (f.candle ? ' candle' : '') + (f.lit ? ' lit' : '') + (f.k === 'jar' ? ' jar' : '') + (f.cls ? ' ' + f.cls : ''));
     b.dataset.act = 'fig'; b.dataset.i = o.i; b.style.left = o.x + '%'; if (o.face) b.style.scale = o.face; b.setAttribute('aria-label', t('d_fig', say(f.n)));
     b.innerHTML = figHTML(o); b.style.animationDelay = -(o.i * 1.3) + 's'; c.append(b);
     if (o.web) c.append(mkEl('span', 'web dz', `left:${o.web}%`));
