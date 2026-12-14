@@ -115,15 +115,28 @@ async function callAI(body) {
   return { why: 'error' };
 }
 
-// ШІ, а якщо не вийшло — правила
+// ШІ, а якщо не вийшло — правила. «Вчора теж читав» ШІ часто пропускає — тоді звички за вчора знаходимо самі.
 export async function understand(text, lang, ctx) {
   const { res, why } = await callAI({ text, lang, ...ctx });
-  return { r: clean(why ? parseRules(text, ctx) : res, ctx), why };
+  const r = clean(why ? parseRules(text, ctx) : res, ctx);
+  if (!r.ops.some(o => o.op === 'habit_done')) r.ops.push(...yesterday(text, ctx));
+  r.habits = r.habits.filter(id => !r.ops.some(o => o.op === 'habit_done' && o.id === id));   // «вчора читав» — не сьогоднішня відмітка
+  return { r, why };
 }
 
-// Підсумок тижня від ШІ: days — дні цього й минулого тижня (див. Week.jsx → AiWeek). Текст до 900 знаків.
-export async function weekAdvice(days, lang) {
-  const { res, why } = await callAI({ mode: 'week', lang, days });
+// звички, названі в частині речення зі словом «вчора» / «yesterday» → зміна «виконано вчора» (на картці «Так / Ні»)
+export function yesterday(text, ctx) {
+  const out = [], d = addDays(ctx.date, -1);
+  for (const p of low(text).split(/[,.;!?\n]+|\s(?:а|але|but)\s/u)) {
+    if (!has(p, ['вчора', 'учора', 'вчера', 'yesterday'])) continue;
+    ctx.habits.forEach(h => named(h.n, p) && !out.some(o => o.id === h.id) && out.push({ op: 'habit_done', id: h.id, date: d }));
+  }
+  return out;
+}
+
+// Висновок ШІ за тиждень / рік: mode 'week' | 'year', data — див. Week.jsx (AiWeek) і Year.jsx (AiYear). Текст до 900 знаків.
+export async function aiAdvice(mode, data, lang) {
+  const { res, why } = await callAI({ mode, lang, days: data });
   return { text: typeof res?.text === 'string' ? res.text.trim().slice(0, 900) : null, why: why || (res?.text ? null : 'error') };
 }
 

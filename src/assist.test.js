@@ -1,7 +1,7 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover } from './assist.js';
+import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday } from './assist.js';
 
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
@@ -159,4 +159,10 @@ describe('асистент: без дублів', () => {
     expect(n.weeks['2026-12-14'].goals).toHaveLength(1);
     expect(n.settings.regular).toHaveLength(1);
   });
+});
+
+describe('асистент: «вчора теж читав» — без ШІ', () => {
+  it('звичка за вчора', () => expect(yesterday('вчора теж читав', ctx)).toEqual([{ op: 'habit_done', id: 'h2', date: '2026-12-15' }]));
+  it('сьогоднішнє не чіпає', () => expect(yesterday('сьогодні читав, а вчора медитував', ctx)).toEqual([{ op: 'habit_done', id: 'h4', date: '2026-12-15' }]));
+  it('без «вчора» — нічого', () => expect(yesterday('читав пів години', ctx)).toEqual([]));
 });

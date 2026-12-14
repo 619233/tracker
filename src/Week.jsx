@@ -1,7 +1,7 @@
 // Екран «Тиждень» і картка «Підсумок тижня»
 import { useRef, useState } from 'preact/hooks';
 import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty } from './calc.js';
-import { weekAdvice } from './assist.js';
+import { aiAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
@@ -81,30 +81,42 @@ export function WeekWrap({ s, monday, title = t('wrap') }) {
     ]} />;
 }
 
-// Висновок ШІ про тиждень: зв'язки в даних (сон ↔ настрій, звичка ↔ стрес), порівняння з минулим тижнем, одна порада.
-// Текст зберігається в тижні (weeks[понеділок].ai) і синхронізується — новий запит лише за кнопкою.
-function AiWeek({ s, mon, update }) {
+// Висновок ШІ (тиждень і рік): зв'язки в даних (сон ↔ настрій, звичка ↔ стрес), порівняння з минулим періодом, одна порада.
+// Текст зберігається в weeks[slot].ai і синхронізується — новий запит лише за кнопкою. data() — що надіслати ШІ.
+export function AiCard({ s, slot, update, mode, data, sub, openKey }) {
   const [busy, setBusy] = useState(false), [why, setWhy] = useState(null);
-  const H = s.settings.habits, ai = s.weeks[mon]?.ai;
+  // згорнуто (лише заголовок і початок тексту) — за замовчуванням; вибір памʼятає цей пристрій
+  const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
+  const toggle = () => { localStorage.setItem(openKey, open ? '0' : '1'); setOpen(!open); };
+  const ai = s.weeks[slot]?.ai;
   const ask = async () => {
     setBusy(true); setWhy(null);
-    // 14 днів (минулий і цей тиждень), лише заповнені; звички — назвами, задачі — «зроблено/усього»
-    const days = [...weekDates(addDays(mon, -7)), ...weekDates(mon)].filter(d => !dayEmpty(s.days[d]) || s.days[d]?.sleep != null).map(d => {
+    const { text, why } = await aiAdvice(mode, data(), s.settings.lang);
+    setBusy(false);
+    if (text) { update(n => { (n.weeks[slot] ??= {}).ai = text; }); if (!open) toggle(); } else setWhy(why);
+  };
+  return (
+    <section class={`card ai-week o2 ${open ? 'open' : ''}`}>
+      <h2><button class="aw-h" aria-expanded={open} onClick={toggle}>✨ {t('aw_title')}<Icon n="next" /></button></h2>
+      {open ? <>
+        {ai ? <p>{ai}</p> : <p class="note">{sub}</p>}
+        {why && <p class="note" role="status">{t(why === 'off' ? 'aw_off' : why === 'limit' ? 'as_limit' : 'aw_err')}</p>}
+        <button class={`go ${ai ? 'again' : ''}`} disabled={busy} onClick={ask}>{busy ? t('as_thinking') : t(ai ? 'aw_again' : 'aw_btn')}</button>
+      </> : <p class="note short" onClick={toggle}>{ai || sub}</p>}
+    </section>
+  );
+}
+
+// тиждень: 14 днів (минулий і цей), лише заповнені; звички — назвами, задачі — «зроблено/усього»
+function AiWeek({ s, mon, update }) {
+  const H = s.settings.habits;
+  const data = () => ({ habits: H.map(h => h.n), norm: s.settings.norm, days: [...weekDates(addDays(mon, -7)), ...weekDates(mon)]
+    .filter(d => !dayEmpty(s.days[d]) || s.days[d]?.sleep != null).map(d => {
       const x = s.days[d], tk = x.tasks || [];
       return { date: d, week: d < mon ? 'last' : 'this', sleep: x.sleep, water: x.water, stress: x.stress, energy: x.energy, mood: x.mood, well: x.well,
         emo: x.emo, habits: H.filter(h => x.habits?.[h.id]).map(h => h.n), tasks: `${tk.filter(t => t.done).length}/${tk.length}` };
-    });
-    const { text, why } = await weekAdvice({ habits: H.map(h => h.n), norm: s.settings.norm, days }, s.settings.lang);
-    setBusy(false);
-    if (text) update(n => { (n.weeks[mon] ??= {}).ai = text; }); else setWhy(why);
-  };
-  return (
-    <section class="card ai-week o2"><h2>✨ {t('aw_title')}</h2>
-      {ai ? <p>{ai}</p> : <p class="note">{t('aw_sub')}</p>}
-      {why && <p class="note" role="status">{t(why === 'off' ? 'aw_off' : why === 'limit' ? 'as_limit' : 'aw_err')}</p>}
-      <button class={ai ? 'again' : ''} disabled={busy} onClick={ask}>{busy ? t('as_thinking') : t(ai ? 'aw_again' : 'aw_btn')}</button>
-    </section>
-  );
+    }) });
+  return <AiCard s={s} slot={mon} update={update} mode="week" data={data} sub={t('aw_sub')} openKey="tracker-aw-open" />;
 }
 
 export function Week({ s, date, today, update, step, openDay, goToday, onDeleted }) {

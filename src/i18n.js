@@ -46,6 +46,7 @@ const D = {
   // висновок ШІ про тиждень (вкладка «Тиждень»)
   aw_title: ['Висновок ШІ', 'Вывод ИИ', 'AI insight', 'Analisi IA'],
   aw_sub: ['Що видно з твоїх даних за тиждень і що спробувати далі', 'Что видно из твоих данных за неделю и что попробовать дальше', 'What your week’s data shows and what to try next', 'Cosa mostrano i dati della settimana e cosa provare'],
+  ay_sub: ['Що видно з твоїх даних за рік: найкращі й найважчі місяці, що допомагало, і що взяти в наступний рік', 'Что видно из твоих данных за год: лучшие и самые трудные месяцы, что помогало и что взять в следующий год', 'What your year shows: best and hardest months, what helped, and what to take into next year', 'Cosa mostra il tuo anno: mesi migliori e più difficili, cosa ha aiutato e cosa portare nel prossimo'],
   aw_btn: ['Отримати висновок', 'Получить вывод', 'Get insight', 'Ottieni analisi'],
   aw_again: ['Оновити', 'Обновить', 'Refresh', 'Aggiorna'],
   aw_off: ['Увійди в «Профілі», щоб ШІ міг підсумувати тиждень.', 'Войди в «Профиле», чтобы ИИ мог подвести итог недели.', 'Sign in under Profile so the AI can sum up your week.', 'Accedi nel Profilo perché l’IA possa riassumere la settimana.'],

@@ -1,10 +1,10 @@
 // Екран «Рік»: підсумок року (як «Підсумок тижня»), карта року (тап по дню — відкрити день), цілі року
 import { useState } from 'preact/hooks';
-import { yearStats, yearKey, avg, dayPct, fullDay, isoDate, weekday } from './calc.js';
+import { yearStats, yearKey, avg, dayPct, fullDay, isoDate, weekday, dayEmpty } from './calc.js';
 import { t, tl } from './i18n.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { dm } from './Today.jsx';
-import { Goals, Summary, pc, r1, mName } from './Week.jsx';
+import { Goals, Summary, AiCard, pc, r1, mName } from './Week.jsx';
 
 export function Year({ s, y, today, update, openDay, step, goYear, onDeleted }) {
   const cy = +today.slice(0, 4);
@@ -30,6 +30,7 @@ export function Year({ s, y, today, update, openDay, step, goYear, onDeleted }) 
           ]} />
       ) : <section class="card"><EmptyArt title={t('year_empty')} sub={t('year_empty_sub')} /></section>}
 
+      {r.weeks.length > 0 && <AiYear s={s} y={y} update={update} />}
       <div class="grid"><div class="col">
         <section class="card o1"><h2>{t('year_map')}</h2><small class="map-hint">{t('map_hint')}</small>
           <YearMap s={s} y={y} today={today} openDay={openDay} />
@@ -41,6 +42,23 @@ export function Year({ s, y, today, update, openDay, step, goYear, onDeleted }) 
       </div></div>
     </div>
   );
+}
+
+// Висновок ШІ за рік: по місяцях — середній стан, скільки днів кожна звичка, задачі; плюс цілі року
+function AiYear({ s, y, update }) {
+  const H = s.settings.habits;
+  const data = () => {
+    const months = [];
+    for (let m = 0; m < 12; m++) {
+      const p = `${y}-${String(m + 1).padStart(2, '0')}-`, ds = Object.keys(s.days).filter(k => k.startsWith(p)).map(k => s.days[k]).filter(d => !dayEmpty(d) || d.sleep != null);
+      if (!ds.length) continue;
+      const a = k => { const v = avg(ds.map(d => d[k])); return v == null ? null : Math.round(v * 10) / 10; }, tk = ds.flatMap(d => d.tasks || []);
+      months.push({ month: p.slice(0, 7), days: ds.length, sleep: a('sleep'), water: a('water'), stress: a('stress'), energy: a('energy'), mood: a('mood'), well: a('well'),
+        habits: Object.fromEntries(H.map(h => [h.n, ds.filter(d => d.habits?.[h.id]).length])), tasks: `${tk.filter(x => x.done).length}/${tk.length}` });
+    }
+    return { habits: H.map(h => h.n), norm: s.settings.norm, goals: (s.weeks[yearKey(y)]?.ygoals || []).map(g => ({ text: g.text, done: g.done })), months };
+  };
+  return <AiCard s={s} slot={yearKey(y)} update={update} mode="year" data={data} sub={t('ay_sub')} openKey="tracker-ay-open" />;
 }
 
 // 12 рядків-місяців по днях; насиченість кольору дня = % виконання дня.

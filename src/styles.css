@@ -149,15 +149,16 @@ html[data-dir=fade]::view-transition-new(screen){animation-name:vtIn}
 @keyframes float{50%{transform:translateY(-5px)}}
 
 /* звички: плитки з крапками тижня */
-.habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* вузька колонка (пів екрана) — звички в один стовпчик, щоб кружечки тижня не вилазили за картку */
+.habits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
 .habit{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;text-align:left;border-radius:18px;padding:12px;background:var(--soft);display:flex;flex-direction:column;gap:10px;transition:background .2s,transform .15s;min-width:0}
 .habit:active{transform:scale(.96)}
 .habit.done{background:color-mix(in srgb,var(--acc) 11%,var(--soft))}   /* лише легкий відтінок акценту */
 .habit .hd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;min-height:32px}
 .habit .hd .e{font-size:20px}
 .habit .hd .nm{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
-.wk{display:flex;align-items:center;gap:4px}
-.wk i{width:10px;height:10px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--sub) 28%,transparent)}
+.wk{display:flex;align-items:center;gap:4px;min-width:0}
+.wk i{flex:0 1 10px;min-width:6px;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--sub) 28%,transparent)}
 .wk i.y{background:var(--sub)}
 .wk i.cur{outline:1.5px solid var(--text);outline-offset:1.5px}
 .wk i.cur.y{background:var(--day)}
@@ -286,6 +287,8 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .switch input[type=checkbox]:checked::after{transform:translateX(18px)}
 .switch .bd{display:flex;gap:6px;min-width:0}
 .switch .bd select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}  /* довгий місяць не виходить за картку */
+.switch > span{min-width:0}
+.switch > select{flex:0 1 auto;min-width:0;max-width:62%;text-overflow:ellipsis}   /* довга назва країни не виходить за картку */
 .switch input[type=time],.switch select{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
 .app.dark .switch input[type=time],.app.dark .switch select{color-scheme:dark}
 .primary{display:block;width:100%;border:0;border-radius:16px;background:var(--acc);color:var(--card);font-weight:700;font-size:15px;padding:13px;margin-top:16px;transition:transform .15s}
@@ -615,6 +618,13 @@ button.msg.saved:hover{background:var(--soft)}
 /* «Висновок ШІ» на вкладці «Тиждень» */
 .ai-week p{margin:4px 0 10px;line-height:1.5;white-space:pre-line}
 .ai-week p.note{color:var(--sub);font-size:13px}
-.ai-week button{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--acc);color:var(--card);font-weight:700}
-.ai-week button.again{background:var(--soft);color:var(--text);font-weight:600}
-.ai-week button:disabled{opacity:.6}
+.ai-week button.go{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--acc);color:var(--card);font-weight:700}
+.ai-week button.go.again{background:var(--soft);color:var(--text);font-weight:600}
+.ai-week button.go:disabled{opacity:.6}
+/* згорнуто: заголовок-кнопка зі стрілкою і один рядок тексту */
+.ai-week h2{margin-bottom:0}
+.ai-week .aw-h{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%}
+.ai-week .aw-h .ic{width:16px;height:16px;margin-left:auto;color:var(--sub);transition:transform .2s}
+.ai-week.open .aw-h .ic{transform:rotate(90deg)}
+.ai-week .aw-h:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:6px}
+.ai-week p.short{margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
