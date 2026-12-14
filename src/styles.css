@@ -640,7 +640,6 @@ button.msg.saved:hover{background:var(--soft)}
 .tour-card p{margin:0 0 12px;font-size:13.5px;line-height:1.45;color:var(--sub)}
 .tour-card .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .tour-card button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;background:none;color:var(--sub)}
-.tour-card button.skip:first-child{margin-right:auto}
 .tour-card button.go{background:var(--acc);color:var(--card);font-weight:700}
 @keyframes tourIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.tour-hole,.tour-card{transition:none;animation:none}}
@@ -648,3 +647,8 @@ button.msg.saved:hover{background:var(--soft)}
 .card.priv p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--sub)}
 .card.priv p:last-child{margin-bottom:0}
 .card.priv b{display:block;color:var(--text);margin-bottom:2px}
+/* «Далі» заповнюється, поки чекає (1,2 с), — видно, що скоро можна натиснути */
+.tour-card button.go{position:relative;overflow:hidden}
+.tour-card button.go.wait{opacity:.55;cursor:default}
+.tour-card button.go.wait::after{content:'';position:absolute;inset:auto 0 0 0;height:3px;background:currentColor;opacity:.6;transform-origin:left;animation:tourWait 1.2s linear forwards}
+@keyframes tourWait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
