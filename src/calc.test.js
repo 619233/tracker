@@ -265,3 +265,13 @@ describe('нагадування спланувати тиждень', () => {
     expect(planMonday(new Date(2026, 11, 15, 9), {})).toBe(null);
   });
 });
+
+import { picText } from './fluent.js';
+describe('емодзі в репліках → картинки', () => {
+  it('емодзі й прапор — картинки; HTML екранується', () => {
+    const h = picText('Ковзаю! ⛸️ <b> 🦊 🇺🇦');
+    expect(h).toContain('&lt;b&gt;');
+    expect(h).toContain('1f98a.webp');
+    expect(h).toContain('1f1fa-1f1e6.webp');   // прапор — свій малюнок
+  });
+});

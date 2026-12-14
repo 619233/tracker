@@ -398,6 +398,8 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-jump{animation:fjump .7s ease}      @keyframes fjump{30%{transform:translateY(-22px) rotate(-10deg)}60%{transform:scale(1.15,.85)}}
 .fig.p-spin{animation:fspin .8s ease}      @keyframes fspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.3)}}
 .fig.p-glow{animation:fglow .9s ease}      @keyframes fglow{35%{transform:scale(1.25);filter:drop-shadow(0 0 12px #ffd86b)}}
+.fig[class*=' p-']{animation-delay:0s!important}   /* тап-анімація з самого початку: інлайн-затримка (-1,3 с…) лише для погойдування */
+.fig.p-lamp{animation:flamp 2.4s ease}     @keyframes flamp{15%,65%{filter:drop-shadow(0 0 6px #ffd56b) drop-shadow(0 0 16px #ffb733) brightness(1.15)}}   /* ліхтарик: тепле жовте світло */
 .fig.p-swing{animation:fswing 1.2s ease}   @keyframes fswing{20%{transform:rotate(16deg)}45%{transform:rotate(-12deg)}70%{transform:rotate(6deg)}}
 .fig.p-squash{animation:fsq .6s ease}      @keyframes fsq{30%{transform:scale(1.3,.7)}60%{transform:scale(.85,1.2) translateY(-8px)}}
 .fig.p-flip{animation:fflip .9s ease}      @keyframes fflip{25%{transform:scaleX(-1)}50%{transform:scaleX(1)}75%{transform:scaleX(-1)}}
@@ -406,7 +408,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-flap{animation:fflap .18s ease-in-out 4}  @keyframes fflap{50%{transform:scaleX(.35)}}     /* метелик махає крильцями */
 .fig.gone{visibility:hidden}
 .fig.back{animation:fback .5s cubic-bezier(.3,1.5,.5,1)}  @keyframes fback{from{transform:scale(0)}}
-.bubble{position:absolute;bottom:calc(100% + 22px);translate:-50% 0;background:var(--card);color:var(--text);font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;box-shadow:var(--shadow);white-space:nowrap;z-index:5;pointer-events:none;animation:bub 1.6s ease forwards}
+.bubble{position:absolute;bottom:calc(100% + 22px);translate:-50% 0;background:var(--card);color:var(--text);font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;box-shadow:var(--shadow);white-space:nowrap;z-index:9;pointer-events:none;animation:bub 1.6s ease forwards}
 @keyframes bub{0%{opacity:0;transform:translateY(6px)}15%,80%{opacity:1;transform:none}100%{opacity:0}}
 .pile{position:absolute;bottom:calc(100% - 4px);translate:-50% 0;border:0;background:none;padding:0;cursor:pointer;z-index:3;width:48px;height:18px}
 .pile i{position:absolute;font-style:normal;line-height:1}
@@ -438,6 +440,14 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.flying,.fig.busy{animation:none}
 .fig.flying::before{opacity:0}
 .fig.flying .fe{animation:flap .2s ease-in-out infinite}  @keyframes flap{50%{transform:scaleY(.72) translateY(2px)}}
+.batw{display:inline-block;position:relative;width:1.3em;height:1.3em;vertical-align:-.25em;pointer-events:none}
+.batw img{position:absolute;inset:0;width:100%;height:100%;vertical-align:0}
+.batw .l{clip-path:inset(0 50% 0 0);transform-origin:50% 45%;animation:wingL .5s ease-in-out infinite alternate}
+.batw .r{clip-path:inset(0 0 0 50%);transform-origin:50% 45%;animation:wingR .5s ease-in-out infinite alternate}
+@keyframes wingL{from{transform:rotate(14deg) scaleY(.85)}to{transform:rotate(-22deg) scaleY(1.05)}}
+@keyframes wingR{from{transform:rotate(-14deg) scaleY(.85)}to{transform:rotate(22deg) scaleY(1.05)}}
+.fig.flying .batw .l,.fig.flying .batw .r,.p-bat .batw .l,.p-bat .batw .r{animation-duration:.16s}   /* у польоті — часто */
+.fig.flying .fe:has(.batw){animation:none}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .fig.p-nod{animation:fnod .8s ease}        @keyframes fnod{30%{transform:translateY(2px) rotate(-8deg)}60%{transform:translateY(-3px) rotate(4deg)}}
@@ -476,7 +486,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .web{position:absolute;bottom:calc(100% - 12px);translate:-50% 0;font-size:16px;opacity:.55;pointer-events:none;z-index:3}
 .web::after{content:'🕸️'}
 /* гілки на кутку картки */
-.branch{position:absolute;bottom:calc(100% - 9px);width:132px;height:44px;border:0;background:none;padding:0;cursor:pointer;z-index:3;transform-origin:0 100%}
+.branch{position:absolute;bottom:calc(100% - 9px);width:134px;height:50px;border:0;background:none;padding:0;cursor:pointer;z-index:3;transform-origin:0 100%}
 .branch svg{width:100%;height:100%;display:block;overflow:visible}
 /* гілка ловить тап лише намальованими частинами, а не всім прямокутником */
 .branch{pointer-events:none}.branch svg *{pointer-events:visiblePainted}
@@ -500,3 +510,6 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 /* тихі другорядні дії під полем коду: без фону, відсунуті вниз, щоб не натиснути випадково */
 .quiet{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
 .quiet button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+
+/* Fluent-фігурки замість емодзі шрифту: розмір як у символу, не ловлять тап (ловить кнопка-фігурка) */
+.fl{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.25em;pointer-events:none;user-select:none;-webkit-user-drag:none}
