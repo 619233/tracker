@@ -272,7 +272,7 @@ export function App() {
         <button class="mic" aria-label={t('mic')} title={t('mic')} onClick={() => setVoice(true)}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
-      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} onClose={() => setVoice(false)} />}
+      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
           <span>{shown.current.text}</span>

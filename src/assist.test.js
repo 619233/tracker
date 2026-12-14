@@ -1,13 +1,14 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand, joinSpeech } from './assist.js';
+import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps } from './assist.js';
 
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
   habits: [{ id: 'h1', n: 'Вода 2 л' }, { id: 'h2', n: 'Читання' }, { id: 'h3', n: '10 000 кроків' }, { id: 'h4', n: 'Медитація' }],
+  date: '2026-12-16', goals: { week: [{ id: 'g1', text: 'Резюме' }], month: [], year: [] }, regular: [{ id: 'r1', wd: 0, text: 'Прибирання' }],
 };
-const E = { emo: [], tasks: [], habits: [] };
+const E = { emo: [], tasks: [], habits: [], ops: [] };
 
 const CASES = [
   ['спав сім годин, випив літр, настрій так собі, тривожно', { sleep: 7, water: 1, mood: 2, emo: ['тривога'] }],
@@ -69,4 +70,42 @@ describe('асистент: голос', () => {
   const R = l => l.map(t => [{ transcript: t }]);
   it('склеює шматки фрази', () => expect(joinSpeech(R(['спав сім годин', ' випив літр']))).toBe('спав сім годин випив літр'));
   it('без дубля, коли Android повторює сказане', () => expect(joinSpeech(R(['спав сім', 'спав сім годин випив літр']))).toBe('спав сім годин випив літр'));
+});
+
+describe('асистент: зміни трекера (ops)', () => {
+  it('cleanOps лишає лише правильні зміни', () => {
+    expect(cleanOps([
+      { op: 'add_goal', scope: 'month', text: ' Пробігти 50 км ' },
+      { op: 'add_goal', scope: 'decade', text: 'x' },                 // невідома ціль
+      { op: 'done_goal', scope: 'week', id: 'g1' }, { op: 'done_goal', scope: 'week', id: 'nope' },
+      { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'add_habit', name: 'читання' },   // така звичка вже є
+      { op: 'del_habit', id: 'h4' }, { op: 'del_habit', id: 'zzz' },
+      { op: 'add_regular', wd: 4, text: 'спортзал' }, { op: 'add_regular', wd: 9, text: 'x' },
+      { op: 'del_regular', id: 'r1' },
+      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі' }, { op: 'add_task', date: '2030-01-01', text: 'далеко' },
+      { op: 'drop_table' }, null,
+    ], ctx)).toEqual([
+      { op: 'add_goal', scope: 'month', text: 'Пробігти 50 км' }, { op: 'done_goal', scope: 'week', id: 'g1' },
+      { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'del_habit', id: 'h4' },
+      { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' },
+      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі' },
+    ]);
+    expect(cleanOps('x', ctx)).toEqual([]);
+  });
+  it('applyOps змінює стан у правильних місцях', () => {
+    let i = 0; const id = () => 'n' + ++i;
+    const n = { days: {}, weeks: { '2026-12-14': { goals: [{ id: 'g1', text: 'Резюме', done: false }] } },
+      settings: { habits: [{ id: 'h4', e: '🧘', n: 'Медитація' }], regular: [{ id: 'r1', wd: 0, text: 'Прибирання' }] } };
+    applyOps(n, [
+      { op: 'add_goal', scope: 'week', text: 'A' }, { op: 'add_goal', scope: 'month', text: 'B' }, { op: 'add_goal', scope: 'year', text: 'C' },
+      { op: 'done_goal', scope: 'week', id: 'g1' }, { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'del_habit', id: 'h4' },
+      { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' }, { op: 'add_task', date: '2026-12-18', text: 'Т' },
+    ], '2026-12-16', id);
+    expect(n.weeks['2026-12-14'].goals).toEqual([{ id: 'g1', text: 'Резюме', done: true }, { id: 'n1', text: 'A', done: false }]);
+    expect(n.weeks['2026-12-01'].mgoals[0].text).toBe('B');
+    expect(n.weeks['2026-01-01'].ygoals[0].text).toBe('C');
+    expect(n.settings.habits).toEqual([{ id: 'n4', e: '🏃', n: 'Біг' }]);
+    expect(n.settings.regular).toEqual([{ id: 'n5', wd: 4, text: 'Спортзал' }]);
+    expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'n6', text: 'Т', done: false }]);
+  });
 });

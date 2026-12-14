@@ -20,7 +20,16 @@ Return ONLY a JSON object with exactly these keys. Use null (or [] for lists) fo
 - well: physical wellbeing, integer 0 full of energy, 1 good, 2 okay, 3 unwell / tired / pain, 4 sick
 - tasks: ids from the given "tasks" list that the user says are done
 - habits: ids from the given "habits" list that the user says are done
-- thought: the user's "thought of the day" in their own words if they give one, else null`;
+- thought: the user's "thought of the day" in their own words if they give one, else null
+- ops: list of changes to the tracker itself, ONLY when the user clearly asks for them (else []). The app asks the user to confirm. Each item is one of:
+  {"op":"add_task","date":"YYYY-MM-DD","text":"..."}   a one-off task on a date ("tomorrow", "on Friday" — count from "date"/"weekday" in the input)
+  {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}
+  {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}
+  {"op":"add_habit","name":"...","emoji":"<one fitting emoji>"}
+  {"op":"del_habit","id":"<id from habits>"}
+  {"op":"add_regular","wd":0-6,"text":"..."}   a task repeating every week; wd 0 = Monday … 6 = Sunday
+  {"op":"del_regular","id":"<id from regular>"}
+  Write texts in the user's language, short, capitalized. Today's tasks done/habits done go to "tasks"/"habits", not to ops.`;
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -38,7 +47,11 @@ Deno.serve(async req => {
   const text = typeof b.text === 'string' ? b.text.trim().slice(0, 2000) : '';
   if (!text) return out({ error: 'empty' }, 400);
   const list = (l: unknown, f: string) => (Array.isArray(l) ? l.slice(0, 50).map(x => ({ id: String(x?.id).slice(0, 64), name: String(x?.[f] ?? '').slice(0, 200) })) : []);
-  const input = { lang: String(b.lang).slice(0, 5), tasks: list(b.tasks, 'text'), habits: list(b.habits, 'n'), story: text };
+  const g = b.goals ?? {}, day = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : null;
+  const input = { lang: String(b.lang).slice(0, 5), date: day, weekday: day ? new Date(day + 'T12:00Z').toLocaleDateString('en', { weekday: 'long' }) : null,
+    tasks: list(b.tasks, 'text'), habits: list(b.habits, 'n'),
+    goals: { week: list(g.week, 'text'), month: list(g.month, 'text'), year: list(g.year, 'text') },
+    regular: Array.isArray(b.regular) ? list(b.regular, 'text').map((x, i) => ({ ...x, wd: Number(b.regular[i]?.wd) })) : [], story: text };
   // 4) ШІ (кожен не довше 10 с): спершу Groq, а якщо він не відповів (ліміт, збій, немає ключа) — Gemini. Обидва ключі необовʼязкові, потрібен хоча б один.
   const msg = JSON.stringify(input);
   const why: string[] = [];   // чому не вийшло — у відповідь і в Logs (без ключів)

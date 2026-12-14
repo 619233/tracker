@@ -1,9 +1,12 @@
 // Асистент дня (етап 6): розповідь голосом чи текстом → одразу записано в день.
 // Рядок «✓ Сон: 7 год» — тап, щоб виправити; або просто сказати «насправді сон 8».
+// Зміни самого трекера (цілі, звички, регулярні задачі, задачі на інші дні) — лише після «Так».
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, joinSpeech } from './assist.js';
+import { understand, applyDay, joinSpeech, applyOps, goalSlot } from './assist.js';
+import { parseIso } from './calc.js';
+import { newId } from './store.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -28,7 +31,22 @@ function row(k, r, day, s) {
   }
 }
 
-export function Assist({ s, date, day, editDay, onClose }) {
+// опис зміни трекера для картки «Зробити?»
+const SCOPES = ['week', 'month', 'year'];
+function opText(o, s, date) {
+  const find = (l, id) => l.find(x => x.id === id) || {};
+  switch (o.op) {
+    case 'add_task': return t('op_task', parseIso(o.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' }), o.text);
+    case 'add_goal': return t('op_goal', tl('as_scope')[SCOPES.indexOf(o.scope)], o.text);
+    case 'done_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_done', find(s.weeks[k]?.[f] || [], o.id).text); }
+    case 'add_habit': return t('op_habit_add', o.emoji + ' ' + o.name);
+    case 'del_habit': { const h = find(s.settings.habits, o.id); return t('op_habit_del', h.e + ' ' + h.n); }
+    case 'add_regular': return t('op_reg_add', tl('days')[o.wd], o.text);
+    default: return t('op_reg_del', find(s.settings.regular, o.id).text);
+  }
+}
+
+export function Assist({ s, date, day, editDay, update, onClose }) {
   const [msgs, setMsgs] = useState(() => [{ bot: t('as_hello') }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,15 +71,25 @@ export function Assist({ s, date, day, editDay, onClose }) {
   const send = async raw => {
     const txt = raw.trim(); if (!txt || busy) return;
     setText(''); say({ me: txt }); setBusy(true);
-    const ctx = { tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })) };
+    const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
+    const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })),
+      goals, regular: s.settings.regular.map(x => ({ id: x.id, wd: x.wd, text: x.text })) };
     const { r, why } = await understand(txt, s.settings.lang, ctx);
     setBusy(false);
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
     let got = [];
     editDay(date, d => { got = applyDay(d, r); });
-    if (!got.length) return bot(t('as_none'));
-    say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })) });
-    bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
+    if (!got.length && !r.ops.length) return bot(t('as_none'));
+    if (got.length) say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })) });
+    if (r.ops.length) { say({ ops: r.ops, st: 'ask' }); bot(t('as_confirm')); }
+    else bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
+  };
+  // «Так» / «Ні» на картці змін: картка лишається в чаті з позначкою, кнопки зникають
+  const decide = (i, yes) => {
+    const m = msgs[i]; if (m.st !== 'ask') return;
+    setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: yes ? 'yes' : 'no' } : x)));
+    if (yes) update(n => applyOps(n, m.ops, date, newId));
+    bot(t(yes ? 'as_ops_done' : 'as_ops_no'));
   };
 
   // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).
@@ -105,6 +133,11 @@ export function Assist({ s, date, day, editDay, onClose }) {
           {msgs.map((m, i) => m.rows ? m.rows.map(x => FIX.includes(x.k)
             ? <button key={i + x.k} class="msg saved" aria-label={t('as_fix', x.t)} title={t('as_fix', x.t)} onClick={() => fix(x.k)}>✓ {x.t} <Icon n="pen" /></button>
             : <div key={i + x.k} class="msg saved">✓ {x.t}</div>)
+            : m.ops ? <div key={i} class={`msg ops ${m.st}`}>
+                <ul>{m.ops.map((o, j) => <li key={j}>{opText(o, s, date)}</li>)}</ul>
+                {m.st === 'ask' ? <div class="acts"><button class="yes" onClick={() => decide(i, true)}>{t('as_yes')}</button>
+                  <button onClick={() => decide(i, false)}>{t('as_no')}</button></div>
+                  : <small>{t(m.st === 'yes' ? 'as_ops_done' : 'as_ops_no')}</small>}</div>
             : <div key={i} class={`msg ${m.bot ? 'bot' : 'me'}`}>{m.bot || m.me}</div>)}
           {busy && <div class="msg bot dots" aria-label={t('as_thinking')}><i /><i /><i /></div>}
         </div>

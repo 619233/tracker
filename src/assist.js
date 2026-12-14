@@ -1,13 +1,15 @@
 // Асистент дня (етап 6): вільна розповідь → поля дня.
 // Головний спосіб — ШІ через Edge Function «assistant» (ключ ШІ лише на сервері, у Supabase Secrets).
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
-import { clamp, addEmo } from './calc.js';
+import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
 import { sb } from './sync.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
 //              tasks:[id виконаних], habits:[id виконаних], thought } — чого не сказано, того немає (null / []).
-// ctx = { tasks:[{id,text}], habits:[{id,n}] } — задачі дня й звички, щоб ШІ і правила знали, що відмічати.
+//              ops:[зміни трекера] — їх застосунок спершу показує й робить лише після «Так» (applyOps).
+// ctx = { date, tasks:[{id,text}], habits:[{id,n}], goals:{week,month,year:[{id,text}]}, regular:[{id,wd,text}] } —
+//       що вже є в трекері, щоб ШІ і правила знали, що відмічати й що можна прибрати.
 
 // назва функції в Supabase (редактор дав її сам, змінити не можна; код — supabase/functions/assistant)
 const FN = 'hyper-handler';
@@ -15,7 +17,7 @@ const NUMS = { sleep: [0, 12, 0.5], water: [0, 4, 0.25], stress: [1, 10, 1], ene
 
 // Перевірка будь-якої відповіді (ШІ теж може помилитись): лише відомі поля, числа в межах, id — лише з наших списків
 export function clean(r, ctx) {
-  const o = { emo: [], tasks: [], habits: [] };
+  const o = { emo: [], tasks: [], habits: [], ops: [] };
   if (!r || typeof r !== 'object') return o;
   for (const [k, [a, b, s]] of Object.entries(NUMS)) if (typeof r[k] === 'number' && isFinite(r[k])) o[k] = clamp(Math.round(r[k] / s) * s, a, b);
   for (const k of ['mood', 'well']) if (Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 4) o[k] = r[k];
@@ -23,7 +25,54 @@ export function clean(r, ctx) {
   o.emo = ids(r.emo, EMO_KEYS.map(id => ({ id })));
   o.tasks = ids(r.tasks, ctx.tasks); o.habits = ids(r.habits, ctx.habits);
   if (typeof r.thought === 'string' && r.thought.trim()) o.thought = r.thought.trim().slice(0, 500);
+  o.ops = cleanOps(r.ops, ctx);
   return o;
+}
+
+// Зміни трекера від ШІ — лише відомі дії, тексти до 200 знаків, id — лише наявні, дата — ±1 рік від дня, не більше 10 змін.
+const SCOPES = ['week', 'month', 'year'];
+const up = t => t[0].toUpperCase() + t.slice(1);   // ШІ часто пише «біг» — у трекері назви з великої
+const txt = x => (typeof x === 'string' && x.trim() ? up(x.trim().slice(0, 200)) : null);
+export function cleanOps(ops, ctx) {
+  if (!Array.isArray(ops)) return [];
+  const has = (l, id) => (l || []).some(x => x.id === id);
+  const near = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= addDays(ctx.date, -366) && d <= addDays(ctx.date, 366);
+  const out = [];
+  for (const o of ops.slice(0, 30)) {
+    if (!o || typeof o !== 'object') continue;
+    const t = txt(o.text);
+    if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t });
+    else if (o.op === 'add_goal' && t && SCOPES.includes(o.scope)) out.push({ op: o.op, scope: o.scope, text: t });
+    else if (o.op === 'done_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
+    else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
+      out.push({ op: o.op, name: txt(o.name), emoji: typeof o.emoji === 'string' && o.emoji.trim() && o.emoji.length <= 8 ? o.emoji.trim() : '✅' });
+    else if (o.op === 'del_habit' && has(ctx.habits, o.id)) out.push({ op: o.op, id: o.id });
+    else if (o.op === 'add_regular' && t && Number.isInteger(o.wd) && o.wd >= 0 && o.wd <= 6) out.push({ op: o.op, wd: o.wd, text: t });
+    else if (o.op === 'del_regular' && has(ctx.regular, o.id)) out.push({ op: o.op, id: o.id });
+  }
+  return out.slice(0, 10);
+}
+
+// де лежать цілі: ключ у s.weeks і поле (як у «Тижні» й «Році»)
+export const goalSlot = (scope, date) => {
+  const y = +date.slice(0, 4), m = +date.slice(5, 7) - 1;
+  return scope === 'week' ? [mondayOf(date), 'goals'] : scope === 'month' ? [monthKey(y, m), 'mgoals'] : [yearKey(y), 'ygoals'];
+};
+
+// Застосовує зміни до всього стану n (мутує) — після «Так» у вікні асистента. date — день, відкритий в асистенті.
+export function applyOps(n, ops, date, mkId) {
+  for (const o of ops) {
+    if (o.op === 'add_task') ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ id: mkId(), text: o.text, done: false });
+    else if (o.op === 'add_goal' || o.op === 'done_goal') {
+      const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
+      if (o.op === 'add_goal') l.push({ id: mkId(), text: o.text, done: false });
+      else { const g = l.find(x => x.id === o.id); if (g) g.done = true; }
+    }
+    else if (o.op === 'add_habit') n.settings.habits.push({ id: mkId(), e: o.emoji, n: o.name });
+    else if (o.op === 'del_habit') n.settings.habits = n.settings.habits.filter(h => h.id !== o.id);   // відмітки в днях лишаються, як у «Профілі»
+    else if (o.op === 'add_regular') n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
+    else if (o.op === 'del_regular') n.settings.regular = n.settings.regular.filter(r => r.id !== o.id);
+  }
 }
 
 // Записує результат у день d (мутує). Повертає ключі полів, які змінились — для рядків «✓ …».

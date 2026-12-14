@@ -597,3 +597,11 @@ button.msg.saved:hover{background:var(--soft)}
   .sheet-bg{align-items:center;justify-content:center}
   .sheet{width:500px;height:80%;border-radius:24px}
 }
+/* картка змін трекера від асистента: «Так, зробити» / «Ні» */
+.msg.ops{background:var(--card);align-self:flex-start;box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.msg.ops ul{margin:0 0 8px;padding-left:18px}
+.msg.ops.no ul{opacity:.5;text-decoration:line-through}
+.msg.ops small{color:var(--sub)}
+.msg.ops .acts{display:flex;gap:8px}
+.msg.ops .acts button{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--soft);color:var(--text)}
+.msg.ops .acts .yes{background:var(--acc);color:var(--card);font-weight:700}
