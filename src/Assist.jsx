@@ -12,6 +12,7 @@ import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
 const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і надсилаємо самі; звичайно людина натискає мікрофон
+const NEED = ['sleep', 'water', 'stress', 'energy', 'mood', 'well', 'thought'];   // що має бути в дні — про пропущене асистент нагадує
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
 
 // текст рядка «що записано» поточною мовою
@@ -77,12 +78,14 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     const { r, why } = await understand(txt, s.settings.lang, ctx);
     setBusy(false);
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
-    let got = [];
-    editDay(date, d => { got = applyDay(d, r); });
+    let got = [], miss = [];
+    editDay(date, d => { got = applyDay(d, r); miss = NEED.filter(k => d[k] == null || d[k] === ''); });
+    // чого ще бракує в дні — одним реченням у кінці відповіді
+    const more = miss.length ? ' ' + t('as_missing', miss.map(k => t(k).toLocaleLowerCase(locale())).join(', ')) : '';
     if (!got.length && !r.ops.length) return bot(t('as_none'));
     if (got.length) say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })) });
-    if (r.ops.length) { say({ ops: r.ops, st: 'ask' }); bot(t('as_confirm')); }
-    else bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
+    if (r.ops.length) { say({ ops: r.ops, st: 'ask' }); bot(t('as_confirm') + more); }
+    else bot(t(saved.current++ ? 'as_ok' : 'as_saved') + more);   // довга підказка про виправлення — лише вперше
   };
   // «Так» / «Ні» на картці змін: картка лишається в чаті з позначкою, кнопки зникають
   const decide = (i, yes) => {

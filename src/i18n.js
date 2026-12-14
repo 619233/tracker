@@ -31,6 +31,7 @@ const D = {
     'Записал 👍 Если что-то не так — скажи, например, «на самом деле сон 8» или нажми на строку.',
     'Saved 👍 If something is wrong, say e.g. “actually sleep 8” or tap the line.',
     'Salvato 👍 Se qualcosa non va, di’ ad esempio «in realtà sonno 8» o tocca la riga.'],
+  as_missing: ['Ще не сказав: {0}. Розкажеш?', 'Ещё не сказал: {0}. Расскажешь?', 'Not told yet: {0}. Want to add?', 'Non mi hai ancora detto: {0}. Me lo dici?'],
   as_ok: ['Записав 👍', 'Записал 👍', 'Saved 👍', 'Salvato 👍'],
   as_none: ['Не зрозумів, що записати 🙂 Спробуй так: «спав 7 годин, випив літр, настрій добрий».',
     'Не понял, что записать 🙂 Попробуй так: «спал 7 часов, выпил литр, настроение хорошее».',
