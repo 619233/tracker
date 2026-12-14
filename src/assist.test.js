@@ -82,13 +82,13 @@ describe('асистент: зміни трекера (ops)', () => {
       { op: 'del_habit', id: 'h4' }, { op: 'del_habit', id: 'zzz' },
       { op: 'add_regular', wd: 4, text: 'спортзал' }, { op: 'add_regular', wd: 9, text: 'x' },
       { op: 'del_regular', id: 'r1' },
-      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі' }, { op: 'add_task', date: '2030-01-01', text: 'далеко' },
+      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі' }, { op: 'add_task', date: '2030-01-01', text: 'далеко' }, { op: 'add_task', date: '2026-12-16', text: 'полити квіти', done: true },
       { op: 'drop_table' }, null,
     ], ctx)).toEqual([
       { op: 'add_goal', scope: 'month', text: 'Пробігти 50 км' }, { op: 'done_goal', scope: 'week', id: 'g1' },
       { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'del_habit', id: 'h4' },
       { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' },
-      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі' },
+      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі', done: false }, { op: 'add_task', date: '2026-12-16', text: 'Полити квіти', done: true },
     ]);
     expect(cleanOps('x', ctx)).toEqual([]);
   });
@@ -99,13 +99,13 @@ describe('асистент: зміни трекера (ops)', () => {
     applyOps(n, [
       { op: 'add_goal', scope: 'week', text: 'A' }, { op: 'add_goal', scope: 'month', text: 'B' }, { op: 'add_goal', scope: 'year', text: 'C' },
       { op: 'done_goal', scope: 'week', id: 'g1' }, { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'del_habit', id: 'h4' },
-      { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' }, { op: 'add_task', date: '2026-12-18', text: 'Т' },
+      { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' }, { op: 'add_task', date: '2026-12-18', text: 'Т', done: true },
     ], '2026-12-16', id);
     expect(n.weeks['2026-12-14'].goals).toEqual([{ id: 'g1', text: 'Резюме', done: true }, { id: 'n1', text: 'A', done: false }]);
     expect(n.weeks['2026-12-01'].mgoals[0].text).toBe('B');
     expect(n.weeks['2026-01-01'].ygoals[0].text).toBe('C');
     expect(n.settings.habits).toEqual([{ id: 'n4', e: '🏃', n: 'Біг' }]);
     expect(n.settings.regular).toEqual([{ id: 'n5', wd: 4, text: 'Спортзал' }]);
-    expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'n6', text: 'Т', done: false }]);
+    expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'n6', text: 'Т', done: true }]);
   });
 });

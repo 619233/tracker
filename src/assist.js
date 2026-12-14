@@ -41,7 +41,7 @@ export function cleanOps(ops, ctx) {
   for (const o of ops.slice(0, 30)) {
     if (!o || typeof o !== 'object') continue;
     const t = txt(o.text);
-    if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t });
+    if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t, done: o.done === true });
     else if (o.op === 'add_goal' && t && SCOPES.includes(o.scope)) out.push({ op: o.op, scope: o.scope, text: t });
     else if (o.op === 'done_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
     else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
@@ -62,7 +62,7 @@ export const goalSlot = (scope, date) => {
 // Застосовує зміни до всього стану n (мутує) — після «Так» у вікні асистента. date — день, відкритий в асистенті.
 export function applyOps(n, ops, date, mkId) {
   for (const o of ops) {
-    if (o.op === 'add_task') ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ id: mkId(), text: o.text, done: false });
+    if (o.op === 'add_task') ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ id: mkId(), text: o.text, done: !!o.done });
     else if (o.op === 'add_goal' || o.op === 'done_goal') {
       const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
       if (o.op === 'add_goal') l.push({ id: mkId(), text: o.text, done: false });

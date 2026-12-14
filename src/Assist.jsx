@@ -36,7 +36,7 @@ const SCOPES = ['week', 'month', 'year'];
 function opText(o, s, date) {
   const find = (l, id) => l.find(x => x.id === id) || {};
   switch (o.op) {
-    case 'add_task': return t('op_task', parseIso(o.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' }), o.text);
+    case 'add_task': return (o.done ? '✓ ' : '') + t('op_task', parseIso(o.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' }), o.text);
     case 'add_goal': return t('op_goal', tl('as_scope')[SCOPES.indexOf(o.scope)], o.text);
     case 'done_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_done', find(s.weeks[k]?.[f] || [], o.id).text); }
     case 'add_habit': return t('op_habit_add', o.emoji + ' ' + o.name);

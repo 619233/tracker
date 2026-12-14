@@ -22,9 +22,10 @@ Return ONLY a JSON object with exactly these keys. Use null (or [] for lists) fo
 - habits: ids from the given "habits" list that the user says are done
 - thought: the user's "thought of the day" in their own words if they give one, else null
 - ops: list of changes to the tracker itself, ONLY when the user clearly asks for them (else []). The app asks the user to confirm. Each item is one of:
-  {"op":"add_task","date":"YYYY-MM-DD","text":"..."}   a one-off task on a date ("tomorrow", "on Friday" — count from "date"/"weekday" in the input)
+  {"op":"add_task","date":"YYYY-MM-DD","text":"...","done":false}   a one-off task on a date ("tomorrow", "on Friday" — count from "date"/"weekday" in the input).
+     If the user says they DID something today that is not in "tasks", add it for "date" with "done":true.
   {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}
-  {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}
+  {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   when the user says a goal from "goals" is finished
   {"op":"add_habit","name":"...","emoji":"<one fitting emoji>"}
   {"op":"del_habit","id":"<id from habits>"}
   {"op":"add_regular","wd":0-6,"text":"..."}   a task repeating every week; wd 0 = Monday … 6 = Sunday
