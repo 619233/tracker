@@ -144,9 +144,9 @@ describe('етап 3', () => {
     expect(dayEmpty({ tasks: [], habits: { a: true } })).toBe(false);
     expect(dayEmpty({ tasks: [], mood: 0 })).toBe(false);
   });
-  it('переклади: у кожного ключа 3 мови', () => {
+  it('переклади: у кожного ключа 4 мови', () => {
     Object.entries(_dict.D).forEach(([k, v]) => expect(v.length, k).toBe(LANGS.length));
-    Object.entries(_dict.A).forEach(([k, v]) => { expect(v.length, k).toBe(3); expect(new Set(v.map(x => x.length)).size, k).toBe(1); });
+    Object.entries(_dict.A).forEach(([k, v]) => { expect(v.length, k).toBe(LANGS.length); expect(new Set(v.map(x => x.length)).size, k).toBe(1); });
   });
 });
 
@@ -191,13 +191,13 @@ describe('сезони й свята', () => {
     expect(seasonKey('2026-12-25', '12-25')).toBe('birthday');
     expect(seasonKey('2026-12-26', '12-25')).toBe('christmas');
   });
-  it('у кожної теми є дані, фігурки й репліки 3 мовами', () => {
+  it('у кожної теми є дані, фігурки й репліки 4 мовами', () => {
     ['winter', 'spring', 'summer', 'autumn', 'mykolai', 'christmas', 'newyear', 'vodokhreshche', 'valentine', 'easter', 'independence', 'halloween', 'birthday', 'xmas', 'stpatrick', 'july4', 'thanksgiving', 'canadaday', 'bonfire', 'plindep', 'martin']
       .forEach(k => {
         expect(DECO[k], k).toBeTruthy();
         DECO[k].figs.forEach(f => {
-          expect(f.n.length, f.e).toBe(3);
-          f.say.forEach(s => expect(s.length, f.e + ' ' + s[0]).toBe(3));
+          expect(f.n.length, f.e).toBe(4);
+          f.say.forEach(s => expect(s.length, f.e + ' ' + s[0]).toBe(4));
         });
       });
   });

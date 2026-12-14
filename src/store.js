@@ -1,5 +1,5 @@
 // Дані в localStorage за датами:
-//   settings: { dark, acc, lang:'uk'|'ru'|'en', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}],
+//   settings: { dark, acc, lang:'uk'|'ru'|'en'|'it', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}],
 //               remind, remindAt:'21:00', season, sound, birthday:'MM-DD', finds:{сезон:к-сть}, foundDay, hint (скільки разів тапнули звичку — для підказки), welcomed }
 //   weeks: {'2026-12-14':{goals:[{id,text,done}]}, '2026-01-01':{ygoals:[…]} (цілі року)}
 //   days:  {'2026-12-14':{tasks:[{id,text,done}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
@@ -22,7 +22,7 @@ export function load() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.days && s.settings) { migrate(s); save(s); return s; }   // зберігаємо одразу, щоб id звичок були сталими
   } catch {}
-  const lang = (navigator.language || '').startsWith('ru') ? 'ru' : (navigator.language || '').startsWith('uk') ? 'uk' : navigator.language ? 'en' : 'uk';
+  const nl = navigator.language || '', lang = nl.startsWith('ru') ? 'ru' : nl.startsWith('uk') ? 'uk' : nl.startsWith('it') ? 'it' : nl ? 'en' : 'uk';
   return migrate({ settings: { dark: matchMedia?.('(prefers-color-scheme: dark)').matches || false, acc: 0, lang, welcomed: false }, days: {} });
 }
 
