@@ -97,4 +97,5 @@ Mixkit — безкоштовна ліцензія Mixkit (Sound Effects Free Li
 | gallop | 🐎 кінь | Mixkit 77 «Horse fast gallop in the dirt» |
 | goose | 🪿 гуска | Freesound 805297 «goose honk» (CC0) |
 | chips | 🥨 брецель | Mixkit 131 «Human eating a potato chip» |
-Без звуку (вибір користувача): 🦫 бобер, 🥐 рогалик, 🌹 троянда, 🏮 ліхтарик. ☃️ — snow, прапори — flag.
+| timber | 🦫 бобер (звалив дерево) | Freesound 515312 «timber tree falling 2», шматок 1,8–4,8 с (CC0) |
+Без звуку (вибір користувача): 🥐 рогалик, 🌹 троянда, 🏮 ліхтарик. ☃️ — snow, прапори — flag.
