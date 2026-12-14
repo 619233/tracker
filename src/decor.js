@@ -330,7 +330,10 @@ function garland(card, R) {
     const x = w * i / m, u = (x % (w / n)) / (w / n), y = 28 * u * (1 - u) + 2;
     const c = cols[i % 5]; L += `<i style="left:${x}px;top:${y}px;background:${c};color:${c};animation-delay:-${(R() * 1.8).toFixed(2)}s"></i>`;
   }
-  g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}`;
+  // дзвоник на нитці — висить у провисі гірлянди ближче до середини картки (там зазвичай вільно від тексту)
+  const mid = Math.min(n - 1, Math.max(0, Math.floor(n / 2) + (R() < .5 ? -1 : 0))), bx = w * (mid + .5) / n;
+  const bell = `<span class="bell" data-act="bell" role="button" aria-label="Дзвоник — подзвонити" style="left:${bx}px;animation-delay:-${(R() * 3).toFixed(2)}s">${pic('🔔')}</span>`;
+  g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}${bell}`;
   card.append(g);
 }
 /* гілки на кутку картки: лежать на краю, тап — трясуться й осипаються (чим частіше тиснеш, тим більше) */
@@ -416,7 +419,9 @@ const MULLED = `<svg viewBox="-4 0 44 44" width="37" height="37" aria-hidden="tr
 </svg>`;
 // кажан: дві половинки однієї картинки, кожна махає «крилом» навколо тіла — щоб не літав статичною фігурою
 const batHTML = () => { const u = picUrl('🦇'); return u ? `<span class="batw"><img class="fl l" src="${u}" alt="" draggable="false"><img class="fl r" src="${u}" alt="" draggable="false"></span>` : '🦇'; };
-function figHTML(o) { const f = o.f; return f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`; }
+const WISP = '<svg viewBox="0 0 10 30"><path d="M5 29C1 23 9 18 5 12S8 4 5 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const STEAM = `<span class="steam">${WISP.repeat(3)}</span>`;   // казкова пара над гарячими напоями
+function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
 export function placeDeco() {
@@ -736,7 +741,8 @@ const SCENE = {
 // SVG-вміст ілюстрації порожнього екрана для поточної теми (null — звичайна)
 export const sceneOf = () => { const k = decoKey(); return k ? SCENE[DECO[k].scene] : null; };
 // один раз: градієнт снігу, обробники тапів, паралакс при прокрутці, перерахунок при зміні розміру; повертає «прибрати»
-const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap };
+const bellTap = b => { anim(b, 'ring'); play('bell'); buzz(); };   // дзвоник: дзеленчить і сильно розгойдується
+const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap, bell: bellTap };
 export function initDecor() {
   const app = $('app'), sc = $('scroll');
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
