@@ -63,7 +63,9 @@ function Look({ st, update }) {
     <div class="sub-h">{t('s_lang')}</div>
     <Pick label={t('s_lang')} items={LANG_LB} on={LANGS.indexOf(st.lang)} set={i => update(n => { n.settings.lang = LANGS[i]; })} />
     <div class="sub-h">{t('s_theme')}</div>
-    <Pick label={t('s_theme')} items={[t('light'), t('dark')]} on={+st.dark} set={i => update(n => { n.settings.dark = !!i; })} />
+    <Pick label={t('s_theme')} items={[t('light'), t('dark'), t('auto')]} on={st.auto ? 2 : +st.dark} set={i => update(n => { n.settings.auto = i === 2; if (i < 2) n.settings.dark = !!i; })} />
+    {/* яку тему зараз повідомляє браузер / телефон — щоб було видно, чому «Авто» світла чи темна */}
+    {st.auto && <p class="note">{t('auto_now', t(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}</p>}
   </>;
 }
 
@@ -169,9 +171,11 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
           {st.remind && <label class="switch"><span>{t('remind_at')}</span>
             <input type="time" value={st.remindAt} onChange={e => { const v = e.currentTarget.value; v && update(n => { n.settings.remindAt = v; }); }} /></label>}
           <p class="note">{notifyPerm === 'denied' ? t('remind_off') : t('remind_note')}</p>
+          <label class="switch"><span>{t('plan_on')}</span>
+            <input type="checkbox" role="switch" checked={st.planRemind} onChange={e => { const v = e.currentTarget.checked; update(n => { n.settings.planRemind = v; }); }} /></label>
         </section>
       </div><div class="col">
-        <section class="card"><h2>{t('habits_list')} <span class="n">{st.habits.length}</span></h2>
+        <section class="card" id="habits"><h2>{t('habits_list')} <span class="n">{st.habits.length}</span></h2>
           {st.habits.length ? st.habits.map(h => (
             <div key={h.id} class="row" data-id={h.id}>
               <input class="emo" value={h.e} aria-label={t('habit_emoji')} onChange={e => { const v = first(e.currentTarget.value); if (v) editHabit(h.id, x => { x.e = v; }); else e.currentTarget.value = h.e; }} />

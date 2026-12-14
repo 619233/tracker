@@ -281,7 +281,7 @@ function snowCap(el, R, thick) {
     top.push([x + nx * t, y + ny * t]); bot.push([x - nx * dr, y - ny * dr]);
   }
   const P = a => a.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1));
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.dataset.act = 'cap'; svg.dataset.k = thick; svg.setAttribute('aria-hidden', 'true');
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.setAttribute('aria-hidden', 'true');
   const pad = thick + 4; svg.setAttribute('viewBox', `0 ${-pad} ${w} ${pad + r + 8}`); svg.style.cssText = `top:${-pad}px;width:${w}px;height:${pad + r + 8}px`;
   let sp = ''; for (let i = 0; i < 3 + R() * 3; i++) { const [x, y] = top[Math.floor(R() * N)]; sp += `<path class="sp" style="animation-delay:-${(R() * 3).toFixed(1)}s" d="M${x} ${y + 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`; }
   svg.innerHTML = `<path d="M${P(top).join('L')}L${P(bot.reverse()).join('L')}Z" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/>${sp}`;
@@ -340,18 +340,22 @@ function seat(R, cards, avoid = [], only) {   // only — сісти саме н
 const JAR = `<svg viewBox="0 0 24 30" width="26" height="30"><rect x="6" y="1" width="12" height="4" rx="1.5" fill="#b08a5a"/><path d="M5 6h14q2 0 2 3v16q0 4-4 4H7q-4 0-4-4V9q0-3 2-3z" fill="#ffffff2e" stroke="var(--sub)" stroke-width="1"/>
   <g class="jf"><circle cx="9" cy="14" r="1.6"/><circle cx="15" cy="20" r="1.6"/><circle cx="12" cy="24" r="1.4"/><circle cx="16" cy="12" r="1.3"/></g></svg>`;
 function figHTML(o) { const f = o.f; return f.k === 'jar' ? JAR : `<span class="fe">${f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e}</span>`; }
-const cardsNow = () => cfg.tab === 'today' ? [...$('scroll').querySelectorAll('.card:not(.wrap)')] : [];
+// фігурки на всіх вкладках; на картці-підсумку їх немає
+const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
 export function placeDeco() {
   document.querySelectorAll('.dz').forEach(e => e.remove());
   const k = decoKey(); if (!k || !$('scroll')) return;
-  const T = DECO[k], id = k + cfg.date, R = rng(id);
-  if (DS.id !== id) DS = { id, figs: null, piles: null, gone: {}, hatch: 0 };
+  // місця свої для кожної вкладки; знахідка — одна на день (day)
+  const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, R = rng(id);
+  if (DS.id !== id) DS = { id, day, figs: null, piles: null, gone: {}, hatch: 0 };
   const mic = document.querySelector('.tabs .mic');
   const cards = cardsNow();
   if (T.caps) {   // сніг: мікрофон, частина карток і кілька випадкових кнопок
-    if (mic) snowCap(mic, R, 9);
+    // сніг на кнопках не залежить від дати: гортаєш дні — він лишається на тих самих кнопках, зникає лише з натиснутої
+    const RB = rng(k + cfg.tab + 'btn');
+    if (mic) btnCap(mic, RB, 9, 'mic');
+    [...$('scroll').querySelectorAll('.add button,header .icon-btn')].forEach((b, j) => { if (RB() < .6) btnCap(b, RB, 5, cfg.tab + j); });
     cards.forEach((c, i) => { if (i === 0 || R() < .5) snowCap(c, R, 9 + R() * 5); });
-    [...$('scroll').querySelectorAll('.add button,header .icon-btn')].filter(() => R() < .6).forEach(b => snowCap(b, R, 5));
   }
   if (T.garland) cards.forEach((c, i) => { if (i === 0 || R() < .35) garland(c, R); });
   if (!cards.length) return;
@@ -364,9 +368,11 @@ export function placeDeco() {
     }
     const pool = [...T.figs].sort(() => R() - .5), order = cards.map((_, i) => i).sort(() => R() - .5); DS.figs = [];
     // фігурки розкладаємо по різних картках, щоб були по всій сторінці, а не лише вгорі
-    pool.slice(0, Math.min(4, pool.length)).forEach((f, i) => DS.figs.push({ f, i, taps: 0, ...seat(R, cards, [...reserved, ...DS.figs], order[i % order.length]) }));
+    // на «Тижні» й «Році» спокійніше: там дивляться на цифри
+    const calm = cfg.tab === 'week' || cfg.tab === 'year';
+    pool.slice(0, Math.min(calm ? 2 : 4, pool.length)).forEach((f, i) => DS.figs.push({ f, i, taps: 0, ...seat(R, cards, [...reserved, ...DS.figs], order[i % order.length]) }));
     // кучки: різні за розміром і формою; розкидаються з випадкового 1–5-го тапу
-    DS.piles = []; if (T.pile) for (const i of [0, 1]) DS.piles.push({ i, w: .7 + R() * .6, h: .7 + R() * .5, hits: 0, need: 1 + Math.floor(R() * 5), ...seat(R, cards, [...reserved, ...DS.figs, ...DS.piles]) });
+    DS.piles = []; if (T.pile && !calm) for (const i of [0, 1]) DS.piles.push({ i, w: .7 + R() * .6, h: .7 + R() * .5, hits: 0, need: 1 + Math.floor(R() * 5), ...seat(R, cards, [...reserved, ...DS.figs, ...DS.piles]) });
     DS.find = { card: Math.floor(R() * cards.length), side: R() < .5 ? 'l' : 'r', y: 25 + R() * 45 };
   }
   DS.branches.forEach(o => { const c = cards[o.card]; if (c) branch(c, rng(id + 'b' + o.card), o.side, T.branch); });
@@ -385,7 +391,7 @@ export function placeDeco() {
     b.innerHTML = pileSvg(T.pile, rng(id + 'p' + o.i)); b.style.width = 64 * o.w + 'px'; b.style.height = 24 * o.h + 'px';
     b.firstChild.setAttribute('preserveAspectRatio', 'none'); c.append(b);
   });
-  if (cfg.foundDay !== id && DS.found !== id) {
+  if (cfg.foundDay !== day && DS.found !== day) {
     const c = cards[DS.find.card];
     if (c) { const b = mkEl('button', 'find dz ' + DS.find.side); b.dataset.act = 'find'; b.style.top = DS.find.y + '%'; b.textContent = T.find; b.setAttribute('aria-label', t('d_find')); c.append(b); }
   }
@@ -531,12 +537,12 @@ function scatter(b) {
   const mat = { drift: ['flake', 'snowball', 'flake'], leaves: ['leaf'], petals: ['petal'], shells: ['sand', 'sand', '🐚'] }[T.pile];
   splash(b, mat, 16, 60); DS.gone['p' + i] = Date.now() + 15000;
   b.animate([{ transform: 'none' }, { transform: 'scale(1.2,.2)', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => b.remove();
-  const id = DS.id; setTimeout(() => { if (DS.id === id && cfg.tab === 'today') placeDeco(); }, 15100);
+  const id = DS.id; setTimeout(() => { if (DS.id === id) placeDeco(); }, 15100);
 }
 // знахідки: лічильник за сезон (зберігає App у settings.finds), на 3 / 7 / 15 — ачівка
 function findTap(b) {
-  if (DS.found === DS.id) return;
-  const fam = DECO[decoKey()].family, n = (cfg.finds[fam] || 0) + 1, id = DS.id; buzz(); play('chime');
+  if (DS.found === DS.day) return;
+  const fam = DECO[decoKey()].family, n = (cfg.finds[fam] || 0) + 1, id = DS.day; buzz(); play('chime');
   DS.found = id; b.style.animation = 'none';
   b.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.6)', offset: .4 }, { transform: 'translateY(-20px) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => b.remove();
   splash(b, ['✨', '⭐', '✨'], 8, 45, false); bubble(b, t('d_found', n));
@@ -547,14 +553,29 @@ function achieve(txt) {
   const a = mkEl('div', 'ach'); a.textContent = txt; $('app').append(a); play('party'); setTimeout(() => a.remove(), 3200);
   splash({ x: $('app').offsetWidth / 2, y: 70 }, ['confetti', 'confetti', '⭐'], 14, 90, false);
 }
-// тап по снігу: осипається такими ж сніжинками, як ті, що падають, і за кілька секунд наростає знову — іншої форми
-function capTap(e, svg) {
-  const a = $('app').getBoundingClientRect(), el = svg.parentNode, k = +svg.dataset.k; play('puff'); buzz(); shed(e.clientX - a.left, e.clientY - a.top, 'snow', 10);
-  svg.dataset.act = ''; svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).onfinish = () => {
-    svg.remove();
-    setTimeout(() => { if (!el.isConnected || !decoKey()) return; const n = snowCap(el, R0, k); if (!n) return; n.style.transformOrigin = '50% 100%';
-      n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 8000, easing: 'ease-out' }); }, 2000);
-  };
+// Сніг на кнопці осипається, коли натискають саму кнопку (не сніг); за 10 с наростає знову.
+// Сніг на картках лежить завжди. capGone — поза DS, щоб пережити перемальовування й зміну дня.
+const capGone = {}, REGROW = 10000;
+function btnCap(el, R, thick, key) {
+  const n = snowCap(el, R, thick); if (!n) return;   // малюємо завжди — щоб не збити випадковість решти прикрас
+  n.dataset.ck = key; const g = capGone[key];
+  if (g && Date.now() - g < REGROW) n.remove();
+  else if (g) { delete capGone[key]; n.style.transformOrigin = '50% 100%'; n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 3000, easing: 'ease-out' }); }
+}
+function capFall(svg) {
+  const a = $('app').getBoundingClientRect(), r = svg.getBoundingClientRect(), key = svg.dataset.ck;
+  capGone[key] = Date.now();   // без звуку
+  // копія шапки поза кнопкою: перемальовування після натискання її не зітре
+  const c = svg.cloneNode(true); c.classList.remove('dz'); c.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:5`;
+  $('app').append(c); svg.remove();
+  c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scaleY(.6)', opacity: 0 }], { duration: 1400, easing: 'ease-in' }).onfinish = () => c.remove();
+  // кілька сніжинок падають недалеко й повільно
+  for (let i = 0; i < 7; i++) {
+    const p = MAT.flake(); p.classList.add('bit'); p.style.left = r.left - a.left + R0() * r.width + 'px'; p.style.top = r.top - a.top + r.height * .6 + 'px'; $('app').append(p);
+    p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 0 }, { opacity: .9, offset: .15 }, { transform: `translate(${(R0() - .5) * 30}px,${40 + R0() * 50}px) rotate(${R0() * 180}deg)`, opacity: 0 }],
+      { duration: 2600 + R0() * 1200, delay: R0() * 400, easing: 'ease-in-out' }).onfinish = () => p.remove();
+  }
+  setTimeout(placeDeco, REGROW + 50);
 }
 function garTap(g) {
   [...g.querySelectorAll('i')].forEach((l, i) => l.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.8)', filter: 'brightness(1.6)' }, { transform: 'none' }], { duration: 400, delay: i * 45 }));
@@ -637,8 +658,9 @@ export function initDecor() {
   const app = $('app'), sc = $('scroll');
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
   const click = e => {
+    const host = e.target.closest?.('button'), cap = host && [...host.children].find(c => c.dataset?.ck);
+    if (cap) capFall(cap);   // кнопка працює як завжди, а сніг з неї осипається
     const b = e.target.closest?.('[data-act]');
-    if (b && b.dataset.act === 'cap') return capTap(e, b);
     if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](b);   // тап по порожньому місцю нічого не робить
   };
   let stirT; const onScroll = () => {   // прокрутка: легкий паралакс фону, світлячки «збурюються»

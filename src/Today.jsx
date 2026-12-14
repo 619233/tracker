@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dayPct, weekDates, weekday, parseIso, fullDay, wrapMonday } from './calc.js';
+import { dayPct, weekDates, weekday, parseIso, fullDay, mondayOf } from './calc.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
 import { newId } from './store.js';
 import { buzz, bump } from './fx.js';
 import { StateCard } from './State.jsx';
-import { WeekWrap } from './Week.jsx';
 
 const greet = () => { const h = new Date().getHours(); return t(h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'); };
 export const dm = s => parseIso(s).toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
@@ -28,16 +27,20 @@ function HeroRing({ pct }) {
   return <div id="heroRing"><Ring size={104} pct={p} color="var(--day)" label={Math.round(p * 100) + '%'} fs={24} /></div>;
 }
 
-export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit }) {
+export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit, goToday, editHabits }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, DAYS = tl('days'), SHORT = tl('short');
   const week = weekDates(date), wd = weekday(date), D = d => fullDay(s.days[d], H);
   const day = D(date), tasks = day.tasks;
   const pct = dayPct(day), tDone = tasks.filter(t => t.done).length, hDone = day.habits.filter(Boolean).length;
   const left = tasks.length + H.length - tDone - hDone;
   const input = useRef(), edit = fn => editDay(date, fn);
-  const wrap = date === today && wrapMonday(new Date());   // підсумок тижня: з неділі 18:00 до кінця понеділка
 
   const toggle = id => { edit(d => { const t = d.tasks.find(x => x.id === id); t.done = !t.done; }); buzz(); bump(`.task[data-id="${id}"]`); };
+  // довге натискання (0,5 с) на звичку — відкрити їх редагування в «Профілі»; звичайний тап після цього не спрацьовує
+  const lp = useRef(null);
+  const hold = { onPointerDown: () => { lp.current = setTimeout(() => { lp.current = 'held'; buzz(); editHabits(); }, 500); },
+    onPointerUp: () => clearTimeout(lp.current), onPointerLeave: () => clearTimeout(lp.current), onPointerCancel: () => clearTimeout(lp.current),
+    onContextMenu: e => e.preventDefault() };
   const habit = id => { edit(d => { d.habits[id] = !d.habits[id]; }); buzz(); bump(`.habit[data-v="${id}"]`); onHabit(); };
   const add = e => {
     e.preventDefault();
@@ -60,7 +63,8 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
   return (
     <div class={enter ? 'enter' : ''}>
       <header class="top">
-        <div class="t"><small>{greet()} · {t('week_of', weekLabel(week))}</small>
+        <div class="t">{mondayOf(date) === mondayOf(today) ? <small>{greet()} · {t('week_of', weekLabel(week))}</small>
+          : <button class="back" onClick={goToday}>{t('tab_today')}</button>}
           <h1>{DAYS[wd]}<span>, {dm(date)}</span></h1></div>
         <button class="icon-btn" onClick={toggleTheme} aria-label={t(dark ? 'theme_light' : 'theme_dark')}><Icon n={dark ? 'sun' : 'moon'} /></button>
       </header>
@@ -74,7 +78,6 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
         ))}
       </nav>
 
-      {wrap && <WeekWrap s={s} monday={wrap} />}
       <div class="grid"><div class="col">
         <section class="card hero o1">
           <HeroRing pct={pct} />
@@ -106,7 +109,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
             {H.map(({ id, e, n }, i) => {
               const cnt = week.filter(d => s.days[d]?.habits?.[id]).length;
               return (
-                <button key={id} class={`habit ${day.habits[i] ? 'done' : ''}`} data-v={id} aria-pressed={day.habits[i]} aria-label={t('habit_today', n)} onClick={() => habit(id)}>
+                <button key={id} class={`habit ${day.habits[i] ? 'done' : ''}`} data-v={id} aria-pressed={day.habits[i]} aria-label={t('habit_today', n)} {...hold} onClick={() => { if (lp.current === 'held') { lp.current = null; return; } habit(id); }}>
                   <span class="hd"><span class="e">{e}</span><span class="nm">{n}</span></span>
                   <span class="wk" aria-label={t('n_of_7', cnt)}>
                     {week.map(d => <i key={d} class={`${s.days[d]?.habits?.[id] ? 'y' : ''} ${d === date ? 'cur' : ''}`} />)}

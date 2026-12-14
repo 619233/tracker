@@ -44,7 +44,7 @@ describe('move', () => {
 });
 
 // ── Етап 2: дані тижня 14.12 з Google Таблиці (лист calc і «Налаштування»: норма сну 6 год, вода 2 л) ──
-import { weekPct, avg, normPct, sleepLevel, stressLevel, addEmo, fullDay, wrapMonday, weekSummary } from './calc.js';
+import { weekPct, avg, normPct, sleepLevel, stressLevel, addEmo, fullDay, weekSummary } from './calc.js';
 
 const plan = [9, 8, 4, 3, 4, 3, 6], done = [7, 6, 3, 1, 3, 2, 5];
 const sheetWeek = plan.map((p, i) => ({ tasks: Array.from({ length: p }, (_, k) => ({ done: k < done[i] })) }));
@@ -87,12 +87,6 @@ describe('звички й підсумок', () => {
     expect(d.tasks.length).toBe(1); expect(d.habits).toEqual([false, false, false]);
     expect(dayPct(d)).toBe(0.25);
     expect(fullDay(undefined, H2)).toEqual({ tasks: [], habits: [false, false] });
-  });
-  it('підсумок: з неділі 18:00 до кінця понеділка', () => {
-    expect(wrapMonday(new Date(2026, 11, 20, 17, 59))).toBe(null);
-    expect(wrapMonday(new Date(2026, 11, 20, 18, 0))).toBe('2026-12-14');
-    expect(wrapMonday(new Date(2026, 11, 21, 9))).toBe('2026-12-14');
-    expect(wrapMonday(new Date(2026, 11, 22, 9))).toBe(null);
   });
   it('найкращий день, звичка-лідер, задачі', () => {
     const days = sheetWeek.map((d, i) => fullDay({ ...d, habits: { a: i < 5, b: i < 2 }, sleep: sleep[i] }, H2));
@@ -217,5 +211,57 @@ describe('етап 4: синхронізація', () => {
     const s = base();
     expect(merge(s, [{ k: 'd:2026-12-14', data: structuredClone(s.days['2026-12-14']) }], {}, false, next)).toBe(false);
     expect([...split(s).keys()]).toEqual(['s', 'd:2026-12-14']);
+  });
+});
+
+import { yearStats, yearKey, monthKey } from './calc.js';
+
+describe('етап 5: рік', () => {
+  const H = [{ id: 'a' }, { id: 'b' }];
+  const s = { settings: { habits: H }, weeks: { '2026-12-14': { goals: [{ done: true }, { done: false }] } }, days: {
+    '2026-12-14': { tasks: [{ done: true }, { done: false }], habits: { a: true } },
+    '2026-12-15': { tasks: [{ done: true }], habits: { a: true, b: true } },
+    '2026-11-30': { tasks: [{ done: false }] },                   // понеділок листопада
+    '2026-12-03': { tasks: [] },                                   // порожній тиждень — не в архіві
+    '2027-01-01': { tasks: [{ done: true }] },                     // пʼятниця тижня з понеділком 28.12.2026 → грудень 2026
+    '2025-12-31': { tasks: [{ done: true }] },                     // інший рік
+  } };
+  const r = yearStats(s, 2026);
+  it('тижні за понеділком, порожні відкинуто', () => expect(r.weeks.map(w => w.mon)).toEqual(['2026-11-30', '2026-12-14', '2026-12-28']));
+  it('тиждень = як weekPct (звички × 7 днів)', () => {
+    const w = r.weeks[1];   // задачі 2/3 + звички 3/14
+    expect(w.pct).toBeCloseTo(weekPct(weekDates('2026-12-14').map(d => fullDay(s.days[d], H))));
+    expect([w.done, w.all, w.gDone, w.gAll]).toEqual([5, 17, 1, 2]);
+  });
+  it('місяць = сума тижнів, порожній — null', () => {
+    expect(r.months[11].done).toBe(6); expect(r.months[11].all).toBe(32);
+    expect(r.months[10].pct).toBe(0);
+    expect(r.months[0].pct).toBe(null);
+  });
+  it('рік і топ звичок', () => {
+    expect(r.done).toBe(6); expect(r.all).toBe(47);
+    expect(r.top).toEqual([{ i: 0, n: 2 }, { i: 1, n: 1 }]);
+  });
+  it('порожній рік', () => { const e = yearStats(s, 2030); expect([e.pct, e.weeks.length, e.top.length]).toEqual([0, 0, 0]); });
+  it('ключі цілей року й місяця', () => { expect(yearKey(2026)).toBe('2026-01-01'); expect(monthKey(2026, 11)).toBe('2026-12-01'); expect(monthKey(2027, 0)).toBe('2027-01-01'); });
+});
+
+describe('етап 5: нові налаштування', () => {
+  it('старі дані отримують тему «Авто» вимкненою й порожній список підказок', () => {
+    const s = migrate({ settings: { dark: true, habits: [] }, days: {} });
+    expect([s.settings.auto, s.settings.tips, s.settings.dark]).toEqual([false, [], true]);
+  });
+});
+
+import { planMonday } from './calc.js';
+describe('нагадування спланувати тиждень', () => {
+  it('неділя до 18:00 — ні, після — наступний тиждень', () => {
+    expect(planMonday(new Date(2026, 11, 20, 17), {})).toBe(null);
+    expect(planMonday(new Date(2026, 11, 20, 19), {})).toBe('2026-12-21');
+  });
+  it('понеділок — цей тиждень; є цілі — не нагадуємо; вівторок — ні', () => {
+    expect(planMonday(new Date(2026, 11, 14, 9), {})).toBe('2026-12-14');
+    expect(planMonday(new Date(2026, 11, 14, 9), { '2026-12-14': { goals: [{}] } })).toBe(null);
+    expect(planMonday(new Date(2026, 11, 15, 9), {})).toBe(null);
   });
 });

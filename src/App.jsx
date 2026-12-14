@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isoDate, addDays, weekday, move, clamp, fullDay, dayPct, addRegular, dayEmpty, seasonKey } from './calc.js';
+import { isoDate, addDays, weekday, move, clamp, fullDay, dayPct, addRegular, dayEmpty, seasonKey, planMonday } from './calc.js';
 import { setDeco, placeDeco, applyDeco, initDecor } from './decor.js';
 import { themeVars } from './theme.js';
-import { Icon, EmptyArt } from './icons.jsx';
+import { Icon } from './icons.jsx';
 import { load, save, newId } from './store.js';
 import { t, setLang } from './i18n.js';
 import { startSync, track } from './sync.js';
@@ -10,8 +10,10 @@ import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
 import { Week } from './Week.jsx';
+import { Year } from './Year.jsx';
 
-let paintDone = null;   // завершує View Transition, коли Preact намалював новий стан
+let paintDone = null;
+const TIPS = { today: 'tip_today', week: 'tip_week', year: 'tip_year' };   // підказка при першому відкритті вкладки   // завершує View Transition, коли Preact намалював новий стан
 
 export function App() {
   const cur = useRef(null);
@@ -20,10 +22,16 @@ export function App() {
   const today = isoDate(new Date());
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState('today');
+  const [yr, setYr] = useState(+today.slice(0, 4));   // рік на вкладці «Рік» (тут, щоб гортати свайпом і стрілками)
+  const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  useEffect(() => {
+    const m = matchMedia('(prefers-color-scheme: dark)'), f = e => setSysDark(e.matches);
+    m.addEventListener('change', f); return () => m.removeEventListener('change', f);
+  }, []);
   const [undo, setUndo] = useState(null);   // { text, restore, n } — останнє видалене (задача, звичка…) і як його повернути
   const enter = useRef(true);               // картки «виростають» по черзі лише при першому відкритті
   const scroll = useRef();
-  const st = useRef(); st.current = { date, tab };
+  const st = useRef(); st.current = { date, tab, yr };
 
   // зміна даних: копія → правка → збереження (одразу, без чекання перемальовування)
   const update = fn => { const n = structuredClone(cur.current); fn(n); cur.current = n; save(n); track(n); setS(n); };
@@ -41,8 +49,12 @@ export function App() {
   };
   const setDay = (d, dir) => { if (d !== st.current.date) go(() => setDate(d), dir); };
   // крок свайпу / стрілок: на «Сьогодні» — день, на «Тижні» — тиждень
-  const step = dir => setDay(addDays(st.current.date, st.current.tab === 'week' ? 7 * dir : dir), dir);
+  const step = dir => (st.current.tab === 'year' ? go(() => setYr(st.current.yr + dir), dir)
+    : setDay(addDays(st.current.date, st.current.tab === 'week' ? 7 * dir : dir), dir));
   const openDay = d => go(() => { setDate(d); setTab('today'); }, 0);
+  // кнопки «Сьогодні» / «Цей тиждень» / «Цей рік» і подвійний тап по вкладці
+  const goToday = () => setDay(today, st.current.date > today ? -1 : 1);
+  const goYear = () => { const cy = +today.slice(0, 4); if (st.current.yr !== cy) go(() => setYr(cy), cy < st.current.yr ? -1 : 1); };
 
   // правка одного дня (задачі, звички, стан); конфеті — лише в момент закриття дня на 100%
   const editDay = (date, fn) => {
@@ -64,16 +76,15 @@ export function App() {
   // клавіатура: ←/→ — інший день; Alt+↑↓ на задачі — перемістити
   useEffect(() => {
     const onKey = e => {
-      const tk = e.target.closest?.('.task:not(.goal)');
+      const tk = e.target.closest?.('.task');
       if (tk && e.altKey && /^Arrow(Up|Down)$/.test(e.key)) {
         e.preventDefault();
-        const from = +tk.dataset.i, to = from + (e.key === 'ArrowUp' ? -1 : 1);
-        moveTask(from, to);
-        const last = document.querySelectorAll('.task').length - 1;
-        requestAnimationFrame(() => document.querySelector(`.task[data-i="${clamp(to, 0, last)}"] .tick`)?.focus());
+        const box = tk.parentElement, rows = [...box.querySelectorAll('.task')], from = rows.indexOf(tk), to = from + (e.key === 'ArrowUp' ? -1 : 1);
+        moveRow(tk, from, to);
+        requestAnimationFrame(() => box.querySelectorAll('.task')[clamp(to, 0, rows.length - 1)]?.querySelector('.tick')?.focus());
         return;
       }
-      if (e.target.closest?.('input,textarea') || !['today', 'week'].includes(st.current.tab)) return;
+      if (e.target.closest?.('input,textarea') || !['today', 'week', 'year'].includes(st.current.tab)) return;
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
     };
@@ -83,14 +94,19 @@ export function App() {
 
   useEffect(initDecor, []);
 
-  const moveTask = (from, to) => update(n => { const d = n.days[st.current.date]; d.tasks = move(d.tasks, from, to); });
+  // перетягування: задача дня або ціль (тижня / місяця / року: data-k — ключ у weeks, data-f — поле)
+  const moveRow = (row, from, to) => update(n => {
+    const { k, f } = row.dataset;
+    if (f) n.weeks[k][f] = move(n.weeks[k][f], from, to);
+    else { const d = n.days[st.current.date]; d.tasks = move(d.tasks, from, to); }
+  });
 
   // свайп між днями + перетягування задачі за весь рядок (логіка з макета)
   useEffect(() => {
     const el = scroll.current; let sw = null, drag = null;
     const down = e => {
       sw = e.target.closest('input,textarea,button,form,.chips,.tags') ? null : { x: e.clientX, y: e.clientY };
-      const row = e.target.closest('.task:not(.goal)'); if (!row || e.target.closest('button') || e.button > 0) return;
+      const row = e.target.closest('.task'); if (!row || e.target.closest('button') || e.button > 0) return;
       drag = { row, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse' };
       if (drag.touch) drag.timer = setTimeout(startDrag, 300);   // палець: утримати 0,3 с
     };
@@ -125,14 +141,14 @@ export function App() {
       setTimeout(() => {
         // Preact перевикористає ці ж вузли — прибираємо наші стилі без анімації назад
         d.rows.forEach(r => { r.style.transition = 'none'; r.style.transform = ''; r.classList.remove('drag'); });
-        moveTask(d.from, d.to);
+        moveRow(d.row, d.from, d.to);
         requestAnimationFrame(() => requestAnimationFrame(() => d.rows.forEach(r => (r.style.transition = ''))));
       }, 180);
     };
     const up = e => {
       endDrag();
       if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
-      if (['today', 'week'].includes(st.current.tab) && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      if (['today', 'week', 'year'].includes(st.current.tab) && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
     };
     const cancel = () => { sw = null; endDrag(); };
     const touchmove = e => { if (drag?.on) e.preventDefault(); };   // поки тягнемо, сторінка не прокручується
@@ -195,31 +211,56 @@ export function App() {
     return () => clearTimeout(tm);
   }, [s.settings.remind, s.settings.remindAt]);
 
+  // підказка плавно згортається, потім зберігаємо, що її закрили
+  const fadeOut = (e, fn) => { e.currentTarget.parentElement.classList.add('out'); setTimeout(() => update(fn), 420); };
+  // «Заплануй цілі тижня» — на «Сьогодні», доки на тиждень немає цілей і нагадування не закрито
+  const pm = s.settings.welcomed && tab === 'today' && s.settings.planRemind && planMonday(new Date(), s.weeks);
+  const plan = pm && s.settings.planSkip !== pm ? pm : null;
   const shown = useRef(null); if (undo) shown.current = undo;   // текст підказки лишається, поки вона згасає
-  const { dark, acc, lang, welcomed, season, sound, birthday, finds = {}, foundDay } = s.settings;
+  // «Авто»: тема як у системі телефона. Лише для показу — у сховище не пишемо,
+  // інакше два пристрої з різною системною темою перезаписували б одне одного через хмару
+  const v = s.settings.auto && s.settings.dark !== sysDark ? { ...s, settings: { ...s.settings, dark: sysDark } } : s;
+  const { dark, acc, lang, welcomed, season, sound, birthday, finds = {}, foundDay } = v.settings;
   setLang(lang);   // мова для t() — до малювання дочірніх компонентів
   // тема сезону/свята за датою (null — вимкнено); знахідка зберігає лічильник за сезон
   setDeco({ key: season && welcomed ? seasonKey(date, birthday) : null, date, tab, sound, finds, foundDay,
     onFind: (fam, id) => update(n => { const f = n.settings.finds ??= {}; f[fam] = (f[fam] || 0) + 1; n.settings.foundDay = id; }) });
   useEffect(() => { document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#14182B' : '#F7F5F0'); }, [dark]);
-  const toggleTheme = () => { update(n => { n.settings.dark = !n.settings.dark; }); bump('.top .icon-btn'); };
+  // вкладка «Сьогодні» — завжди сьогоднішній день; повторний тап по відкритій вкладці повертає її в «зараз» (цей тиждень, цей рік)
+  // один тап — лише перемкнути вкладку (вибрана дата лишається); подвійний — повернутись у «зараз»
+  const lastTap = useRef({});
+  const tabTap = k => {
+    const now = Date.now(), dbl = lastTap.current.k === k && now - lastTap.current.t < 400;
+    lastTap.current = { k, t: dbl ? 0 : now };
+    if (k !== st.current.tab) go(() => setTab(k), 0);
+    if (dbl) k === 'year' ? goYear() : goToday();
+  };
+  const toggleTheme = () => { update(n => { n.settings.dark = !dark; n.settings.auto = false; }); bump('.top .icon-btn'); };
   const tabBtn = (k, l) => (
-    <button class={tab === k ? 'on' : ''} aria-current={tab === k} onClick={() => k !== tab && go(() => setTab(k), 0)}><Icon n={k} />{l}</button>
+    <button class={tab === k ? 'on' : ''} aria-current={tab === k} onClick={() => tabTap(k)}><Icon n={k} />{l}</button>
   );
 
   return (
     <div id="app" class={`app ${dark ? 'dark' : ''} ${welcomed ? '' : 'welcome-mode'}`} style={themeVars(dark, acc, weekday(date))}>
       <div class="scroll" id="scroll" ref={scroll}>
-        {!welcomed ? <Welcome s={s} sync={sync} update={update} />
+        {welcomed && TIPS[tab] && !s.settings.tips?.includes(tab) && (
+          <div class="tip" role="note"><span>💡 {t(TIPS[tab])}</span>
+            <button onClick={e => fadeOut(e, n => { n.settings.tips = [...(n.settings.tips || []), tab]; })}>{t('got_it')}</button></div>
+        )}
+        {plan && <div class="tip" role="note"><span>🗓 {t('plan_tip')}</span>
+          <button onClick={() => go(() => { setDate(plan); setTab('week'); }, 0)}>{t('plan_go')}</button>
+          <button class="x" aria-label={t('plan_skip')} onClick={e => fadeOut(e, n => { n.settings.planSkip = plan; })}><Icon n="x" /></button></div>}
+        {!welcomed ? <Welcome s={v} sync={sync} update={update} />
         : tab === 'today' ? (
-          <Today s={s} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
-            toggleTheme={toggleTheme} onHabit={onHabit} />
+          <Today s={v} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
+            toggleTheme={toggleTheme} onHabit={onHabit} goToday={goToday}
+            editHabits={() => { go(() => setTab('set'), 0); setTimeout(() => document.getElementById('habits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }} />
         ) : tab === 'week' ? (
-          <Week s={s} date={date} today={today} update={update} editDay={editDay} step={step} openDay={openDay} onHabit={onHabit} />
+          <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
         ) : tab === 'set' ? (
-          <Profile s={s} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind} />
+          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind} />
         ) : (
-          <div class="placeholder"><EmptyArt title={t('year_soon')} sub={t('year_sub')} /></div>
+          <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
         )}
       </div>
       <div id="decor" aria-hidden="true" />

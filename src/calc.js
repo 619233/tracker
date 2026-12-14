@@ -72,12 +72,12 @@ const EMO_CLASH = [['спокій', 'тривога'], ['спокій', 'стр�
 export const clash = (a, b) => EMO_CLASH.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 export const addEmo = (list, w) => [...list.filter(x => !clash(x, w)), w];
 
-// Підсумок тижня показуємо з неділі 18:00 до кінця понеділка; повертає понеділок тижня-підсумку або null
-export function wrapMonday(now) {
+// Нагадування спланувати тиждень: з неділі 18:00 — наступний тиждень, у понеділок — поточний;
+// лише якщо цілей на цей тиждень ще немає. Повертає понеділок або null.
+export function planMonday(now, weeks) {
   const d = isoDate(now), wd = weekday(d);
-  if (wd === 6 && now.getHours() >= 18) return mondayOf(d);
-  if (wd === 0) return addDays(d, -7);
-  return null;
+  const m = wd === 6 && now.getHours() >= 18 ? addDays(d, 1) : wd === 0 ? d : null;
+  return m && !weeks?.[m]?.goals?.length ? m : null;
 }
 
 // Дані для «Підсумку тижня»: days — 7 повних днів (fullDay)
@@ -126,3 +126,32 @@ export function seasonKey(iso, birthday) {
   if (md >= 929 && md <= 1001) return 'halloween';
   return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
 }
+
+// ── Етап 5: рік і архів ──
+// Як лист «Місяць і рік» таблиці: тиждень належить місяцю й року свого понеділка;
+// місяць і рік = усього виконано / усього пунктів своїх тижнів (не середнє).
+// Тижні без жодної задачі й відмітки звички в архів не потрапляють. Повертає
+// { weeks:[{mon,pct,done,all,tDone,tAll,hDone,gDone,gAll}], months:[{pct|null,done,all,weeks}×12], pct, done, all, tDone, tAll, hDone, top:[{i,n}] }
+export function yearStats(s, y) {
+  const H = s.settings.habits, mons = new Set(), hab = H.map(() => 0);
+  for (const k of Object.keys(s.days)) { const m = mondayOf(k); if (m.startsWith(y + '-')) mons.add(m); }
+  const weeks = [...mons].sort().map(mon => {
+    const days = weekDates(mon).map(d => fullDay(s.days[d], H));
+    const tasks = days.flatMap(d => d.tasks), tDone = tasks.filter(t => t.done).length;
+    let hDone = 0;
+    days.forEach(d => d.habits.forEach((v, i) => { if (v) { hDone++; hab[i]++; } }));
+    const g = s.weeks?.[mon]?.goals || [], all = tasks.length + 7 * H.length;
+    return { mon, pct: all ? (tDone + hDone) / all : 0, done: tDone + hDone, all, tDone, tAll: tasks.length, hDone, gDone: g.filter(x => x.done).length, gAll: g.length };
+  }).filter(w => w.tAll || w.hDone);
+  const sum = (l, k) => l.reduce((a, w) => a + w[k], 0);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const l = weeks.filter(w => +w.mon.slice(5, 7) === i + 1), done = sum(l, 'done'), all = sum(l, 'all');
+    return { pct: all ? done / all : null, done, all, weeks: l };
+  });
+  const done = sum(weeks, 'done'), all = sum(weeks, 'all');
+  const top = hab.map((n, i) => ({ i, n })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  return { weeks, months, pct: all ? done / all : 0, done, all, tDone: sum(weeks, 'tDone'), tAll: sum(weeks, 'tAll'), hDone: sum(weeks, 'hDone'), top };
+}
+// ключі цілей року й місяця в s.weeks (окремі поля ygoals / mgoals, тож із цілями тижня не змішуються)
+export const yearKey = y => `${y}-01-01`;
+export const monthKey = (y, m) => `${y}-${pad(m + 1)}-01`;

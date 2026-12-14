@@ -1,7 +1,7 @@
 // Дані в localStorage за датами:
 //   settings: { dark, acc, lang:'uk'|'ru'|'en', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}],
 //               remind, remindAt:'21:00', season, sound, birthday:'MM-DD', finds:{сезон:к-сть}, foundDay, hint (скільки разів тапнули звичку — для підказки), welcomed }
-//   weeks: {'2026-12-14':{goals:[{id,text,done}]}}
+//   weeks: {'2026-12-14':{goals:[{id,text,done}]}, '2026-01-01':{ygoals:[…]} (цілі року)}
 //   days:  {'2026-12-14':{tasks:[{id,text,done}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
 // Формат близький до таблиць Supabase (етап 4): рядок задачі = id + дата + текст + done + порядок у масиві.
 import { NORM } from './calc.js';
@@ -38,7 +38,10 @@ export function migrate(s) {
   st.season ??= true;     // сезонне оформлення
   st.sound ??= true;      // звуки фігурок
   st.birthday ??= '';     // 'MM-DD' — день народження для теми «День народження»
-  st.welcomed ??= true;   // дані вже були — вітання не показуємо
+  st.welcomed ??= true;
+  st.auto ??= false;      // тема «Авто» — як у системі телефона
+  st.tips ??= [];
+  st.planRemind ??= true;  // «Заплануй цілі тижня» (неділя ввечері й понеділок), вимикається в «Профілі»         // вкладки, де підказку вже закрили   // дані вже були — вітання не показуємо
   if (!st.habits) st.habits = defHabits(st.lang);
   else if (st.habits.some(Array.isArray)) {
     st.habits = st.habits.map(([e, n]) => ({ id: newId(), e, n }));
