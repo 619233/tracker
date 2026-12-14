@@ -49,7 +49,7 @@ const D = {
     'AI is unavailable right now — using simple rules (Ukrainian, English).',
     'L’IA non è disponibile ora — uso regole semplici (ucraino, inglese).'],
   as_ph: ['Розкажи або напиши…', 'Расскажи или напиши…', 'Speak or type…', 'Parla o scrivi…'],
-  as_listen: ['Слухаю…', 'Слушаю…', 'Listening…', 'Ascolto…'],
+  as_listen: ['Слухаю… договориш — натисни 🎙', 'Слушаю… договоришь — нажми 🎙', 'Listening… tap 🎙 when done', 'Ascolto… tocca 🎙 quando hai finito'],
   as_send: ['Надіслати', 'Отправить', 'Send', 'Invia'],
   as_voice: ['Сказати голосом', 'Сказать голосом', 'Speak', 'Parla'],
   as_novoice: ['Голос працює в Chrome / Edge', 'Голос работает в Chrome / Edge', 'Voice works in Chrome / Edge', 'La voce funziona in Chrome / Edge'],

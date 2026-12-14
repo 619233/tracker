@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay } from './assist.js';
+import { understand, applyDay, joinSpeech } from './assist.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
+const SILENCE = 3500;   // скільки мовчання (мс) після слів означає «договорив»
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
 
 // текст рядка «що записано» поточною мовою
@@ -63,16 +64,19 @@ export function Assist({ s, date, day, editDay, onClose }) {
     bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
   };
 
-  // голос: одна фраза за натиск, мовою інтерфейсу; після тапу на рядок — дописується до «Сон: »
+  // голос мовою інтерфейсу: слухаємо, поки людина говорить (текст видно в полі),
+  // надсилаємо, коли вона натисне мікрофон ще раз або помовчить SILENCE мс; після тапу на рядок — дописується до «Сон: »
   const listen = () => {
     if (rec) return sr.current?.stop();
     window.speechSynthesis?.cancel();
-    const r = sr.current = new SR(); r.lang = locale(); r.interimResults = false;
-    const pre = text;
-    r.onresult = e => send((pre ? pre + ' ' : '') + e.results[0][0].transcript);
-    r.onerror = e => { if (e.error === 'not-allowed') say({ bot: t('as_mic_denied') }); else if (e.error === 'no-speech') say({ bot: t('as_nospeech') }); };
-    r.onend = () => setRec(false);
-    setRec(true); r.start();
+    const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
+    const pre = text ? text + ' ' : '';
+    let heard = '', quiet;
+    const wait = (ms = SILENCE) => { clearTimeout(quiet); quiet = setTimeout(() => r.stop(), ms); };
+    r.onresult = e => { heard = joinSpeech(e.results); setText(pre + heard); wait(); };
+    r.onerror = e => { if (e.error === 'not-allowed') say({ bot: t('as_mic_denied') }); else if (e.error === 'no-speech' && !heard) say({ bot: t('as_nospeech') }); };
+    r.onend = () => { clearTimeout(quiet); setRec(false); if (heard.trim()) send(pre + heard); };
+    setRec(true); r.start(); wait(8000);   // перед першим словом — більше часу подумати
   };
   const fix = k => { setText(t(k) + ': '); inp.current.focus(); };
 

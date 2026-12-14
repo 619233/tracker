@@ -50,6 +50,18 @@ export async function understand(text, lang, ctx) {
   return { r: clean(parseRules(text, ctx), ctx), why };
 }
 
+// Текст з усіх шматків розпізнавання (SpeechRecognitionResultList або [[{transcript}]]).
+// Chrome на Android інколи повторює весь сказаний текст у новому шматку — тоді беремо новий замість старого, без дубля.
+export function joinSpeech(results) {
+  const parts = [];
+  for (const r of Array.from(results)) {
+    const t = r[0].transcript.trim(); if (!t) continue;
+    const last = parts[parts.length - 1];
+    if (last && t.toLowerCase().startsWith(last.toLowerCase())) parts[parts.length - 1] = t; else parts.push(t);
+  }
+  return parts.join(' ');
+}
+
 /* ═════════ Запасні правила ═════════
    shortcut: лише українська й англійська, числа й ключові слова (як у макеті); решту мов розуміє тільки ШІ */
 const low = s => s.toLowerCase().replace(/[’'`ʼ]/g, 'ʼ');

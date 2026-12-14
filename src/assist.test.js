@@ -1,7 +1,7 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand } from './assist.js';
+import { parseRules, clean, applyDay, understand, joinSpeech } from './assist.js';
 
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
@@ -63,4 +63,10 @@ describe('асистент: відповідь ШІ і запис у день', 
     expect(why).toBe('off');
     expect(r).toEqual({ ...E, sleep: 7, water: 1, mood: 2, emo: ['тривога'] });
   });
+});
+
+describe('асистент: голос', () => {
+  const R = l => l.map(t => [{ transcript: t }]);
+  it('склеює шматки фрази', () => expect(joinSpeech(R(['спав сім годин', ' випив літр']))).toBe('спав сім годин випив літр'));
+  it('без дубля, коли Android повторює сказане', () => expect(joinSpeech(R(['спав сім', 'спав сім годин випив літр']))).toBe('спав сім годин випив літр'));
 });
