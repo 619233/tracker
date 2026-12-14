@@ -40,7 +40,7 @@ Return ONLY a JSON object with exactly these keys. Use null (or [] for lists) fo
 // Висновок про тиждень: дані 14 днів → кілька речень мовою користувача
 const WEEK_PROMPT = `You are a calm, practical habit coach inside a personal tracker. You get JSON: the user's habits, daily targets ("norm") and up to 14 days
 ("week": "last" or "this") with sleep hours, water litres, stress 1–10, energy 1–5, mood and well (0 best … 4 worst), emotions, habits done, tasks done/total.
-Write 3–4 short sentences in the language "lang" (uk = Ukrainian, ru = Russian, en = English, it = Italian), addressing the user as "ти"/"you", gender-neutral:
+Write 3–4 short sentences in the language "lang" (uk = Ukrainian, ru = Russian, en = English, it = Italian), addressing the user as "ти"/"you". The gender is unknown: in uk/ru NEVER use past-tense verbs about the user ("ти робив/робила"); say "у дні з прогулянкою…", "коли була прогулянка…" instead:
 1) one pattern you really see in THIS data (e.g. "on days with a walk stress was lower", "after < 6 h of sleep mood was worse"), with numbers;
 2) how this week compares with last week (if there is data for both);
 3) one small, concrete thing to try next week.
