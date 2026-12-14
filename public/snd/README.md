@@ -67,3 +67,34 @@
 
 ## Доповнення
 | sniff2.mp3 | freesound 353107 (CC0) | Sniffing Dog.wav | зайчик (зима) |
+
+## Нові фігурки свят США й інших країн (14.12.2026, вибрав користувач)
+Mixkit — безкоштовна ліцензія Mixkit (Sound Effects Free License); Freesound — лише CC0. Великі файли обрізано до перших 3 с (багаття — 6–9 с запису).
+
+| Файл | Фігурка | Джерело |
+|---|---|---|
+| santa | 🎅 Санта | Mixkit 418 «Santa Claus Ho Ho Ho laughing» |
+| magic | ☘️ конюшина | Mixkit 2350 «Magic sparkle whoosh» |
+| harp | 🌈 веселка | Mixkit 657 «Choir harp bless» |
+| coin | 🪙 монетка | Mixkit 1993 «Clinking coins» |
+| hat | 🎩 капелюх | Mixkit 1491 «Arrow whoosh» |
+| frog | 🐸 жабка | Freesound 391520 «Frogs croaking» (CC0) |
+| fiddle | 🎻 скрипка | Mixkit 2281 «Mythical violin jingle» |
+| eagle | 🦅 орел (США, Польща) | Mixkit 1268 «Hawk bird squawk» |
+| sausage | 🌭 хот-дог | Mixkit 117 «Human bites a juicy sausage» |
+| melon | 🍉 кавун | Freesound 398756 «apple - bite 01» (CC0) |
+| burger | 🍔 бургер | Mixkit 2252 «Hungry man eating» |
+| turkey | 🦃 індичка | Freesound 874270 «Fowl - Turkey Gobble, Close» (CC0) |
+| oven | 🥧 пиріг | Mixkit 1803 «Kitchen oven notification» |
+| popcorn | 🌽 кукурудза | Freesound 264169 «shake popcorn bag1» (CC0) |
+| cutting | 🍠 батат | Mixkit 136 «Cutting hard vegetables with knife» |
+| syrup | 🥞 млинці | Mixkit 3000 «Liquid bubble» |
+| hockey | 🏒 ключка | Mixkit 941 «Ice hockey sports buzzer» |
+| leaves | 🍁 кленовий лист | Mixkit 2430 «Dry leaves rustling» |
+| fire | 🔥 багаття | Mixkit 1329 «Campfire burning crackles» |
+| boom | 🎆 феєрверк | Mixkit 1689 «Multiple fireworks explosions» |
+| sparkle | 🎇 бенгальський вогник | Mixkit 3062 «Magic wand sparkle» |
+| gallop | 🐎 кінь | Mixkit 77 «Horse fast gallop in the dirt» |
+| goose | 🪿 гуска | Freesound 805297 «goose honk» (CC0) |
+| chips | 🥨 брецель | Mixkit 131 «Human eating a potato chip» |
+Без звуку (вибір користувача): 🦫 бобер, 🥐 рогалик, 🌹 троянда, 🏮 ліхтарик. ☃️ — snow, прапори — flag.

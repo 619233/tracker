@@ -164,8 +164,14 @@ const VOICE = {
   valentine: { '💝': 'heartbeat', '👼': 'twang', '🧸': 'teddy', '🍫': 'choc' },
   easter: { '🐇': 'sniff2' }, independence: { '🕊️': 'coo', '🌾': 'flag', '🇺🇦': 'flag' },
   halloween: { '🎃': 'boo', '🐈‍⬛': 'meow', '🦇': 'bat', '👻': 'ghost', '🪦': 'creak' },
-  xmas: { '🍪': 'ginger', '🥛': 'milk', '🦌': 'deerN', '🔔': 'bell' }, thanksgiving: { '🍎': 'crunch' },
-  bonfire: { '🦉': 'hoot', '🍎': 'crunch' }, plindep: { '🕯️': 'candle' }, martin: { '🕯️': 'candle' },
+  xmas: { '🎅': 'santa', '☃️': 'snow', '🥛': 'milk', '🦌': 'deerN', '🔔': 'bell' },
+  stpatrick: { '☘️': 'magic', '🌈': 'harp', '🪙': 'coin', '🎩': 'hat', '🐸': 'frog', '🎻': 'fiddle' },
+  july4: { '🇺🇸': 'flag', '🦅': 'eagle', '🌭': 'sausage', '🍉': 'melon', '🍔': 'burger' },
+  thanksgiving: { '🦃': 'turkey', '🥧': 'oven', '🌽': 'popcorn', '🍠': 'cutting', '🍎': 'crunch' },
+  canadaday: { '🇨🇦': 'flag', '🥞': 'syrup', '🏒': 'hockey', '🍁': 'leaves' },
+  bonfire: { '🔥': 'fire', '🎆': 'boom', '🎇': 'sparkle', '🦉': 'hoot', '🍎': 'crunch' },
+  plindep: { '🇵🇱': 'flag', '🦅': 'eagle', '🕯️': 'candle' },
+  martin: { '🐎': 'gallop', '🪿': 'goose', '🥨': 'chips', '🕯️': 'candle' },
   birthday: { '🎂': 'cake', '🥳': 'party', '🎁': 'paper', '🧁': 'cupcake' },
 };
 for (const [k, v] of Object.entries(DECO)) v.figs.forEach(f => { f.snd = VOICE[k]?.[f.e]; });
@@ -234,10 +240,13 @@ const SND = {
 };
 // записи: вантажаться при першому тапі, далі з памʼяті; тихо, не довше 2,6 с, з плавним згасанням
 const FILES = new Set(['bleat', 'goat', 'hoot', 'coo', 'meow', 'chirp', 'sniff', 'click', 'crunch', 'snow', 'flutter', 'buzz', 'bell', 'pop', 'paper', 'kettle', 'twang', 'heartbeat', 'boo', 'creak',
-  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'mouse', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2']);
+  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'mouse', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
+  'santa', 'magic', 'harp', 'coin', 'hat', 'frog', 'fiddle', 'eagle', 'sausage', 'melon', 'burger', 'turkey', 'oven', 'popcorn', 'cutting', 'syrup', 'hockey', 'leaves', 'fire', 'boom', 'sparkle', 'gallop', 'goose', 'chips']);
 // вирівнювання гучності (14.12): множник під гучність найгучніших 50-мс шматків кожного запису (90-й перцентиль), щоб усі звучали однаково;
 // пік не вище 0,95. Їжачок (sniff) і зайчик/кролик (sniff2) — без змін, так попросив користувач.
-const LOUD = {ach: 0.25, bat: 0.5, bell: 0.38, bird: 3, bleat: 0.89, boo: 0.25, branch: 2.55, buzz: 1, cake: 1.37, candle: 1.68, chirp: 0.81, choc: 2.74, click: 3, cocoa: 1.54, coffee: 0.79, coo: 1.1, creak: 3, crunch: 2.14, cupcake: 3, deerN: 0.61, find: 0.42, flag: 2.38, flutter: 3, ghost: 0.46, ginger: 1.04, goat: 3, heartbeat: 0.49, honey: 2.84, hoot: 1.31, kettle: 0.74, lemon: 0.35, lolly: 1.95, meow: 3, milk: 2.08, mouse: 0.84, mulled: 0.65, mush: 0.38, paper: 0.71, party: 0.45, penguin: 0.53, pile: 2.99, pop: 2.36, shell: 0.87, snow: 1.93, squirrel: 0.36, star: 0.49, teaS: 3, teaV: 2.49, teddy: 0.61, tree: 0.69, twang: 0.64};
+const LOUD = {ach: 0.25, bat: 0.5, bell: 0.38, bird: 3, bleat: 0.89, boo: 0.25, branch: 2.55, buzz: 1, cake: 1.37, candle: 1.68, chirp: 0.81, choc: 2.74, click: 3, cocoa: 1.54, coffee: 0.79, coo: 1.1, creak: 3, crunch: 2.14, cupcake: 3, deerN: 0.61, find: 0.42, flag: 2.38, flutter: 3, ghost: 0.46, ginger: 1.04, goat: 3, heartbeat: 0.49, honey: 2.84, hoot: 1.31, kettle: 0.74, lemon: 0.35, lolly: 1.95, meow: 3, milk: 2.08, mouse: 0.84, mulled: 0.65, mush: 0.38, paper: 0.71, party: 0.45, penguin: 0.53, pile: 2.99, pop: 2.36, shell: 0.87, snow: 1.93, squirrel: 0.36, star: 0.49, teaS: 3, teaV: 2.49, teddy: 0.61, tree: 0.69, twang: 0.64,
+  // нові фігурки (14.12): та сама мірка гучності, але не вище піку — багаття й гуска записані дуже тихо
+  santa: 0.76, magic: 0.81, harp: 0.49, coin: 0.36, hat: 0.56, frog: 1.46, fiddle: 2.81, eagle: 0.54, sausage: 1.31, melon: 1.51, burger: 0.74, turkey: 0.25, oven: 0.97, popcorn: 0.56, cutting: 1.04, syrup: 0.41, hockey: 0.27, leaves: 2.22, fire: 29, boom: 0.48, sparkle: 0.95, gallop: 1.2, goose: 4.49, chips: 1.64};
 const BUF = {};
 function playFile(k) {
   const c = ac(), url = (import.meta.env?.BASE_URL ?? '/') + 'snd/' + k + '.mp3';
