@@ -1,0 +1,103 @@
+// Асистент дня (етап 6): розповідь голосом чи текстом → одразу записано в день.
+// Рядок «✓ Сон: 7 год» — тап, щоб виправити; або просто сказати «насправді сон 8».
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { t, tl, locale, EMO_KEYS } from './i18n.js';
+import { Icon } from './icons.jsx';
+import { understand, applyDay } from './assist.js';
+import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
+
+const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
+const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
+
+// текст рядка «що записано» поточною мовою
+function row(k, r, day, s) {
+  const v = r[k];
+  switch (k) {
+    case 'sleep': return `${t('sleep')}: ${fmt(v)}${t('u_h')}`;
+    case 'water': return `${t('water')}: ${fmt(v)}${t('u_l')}`;
+    case 'stress': return `${t('stress')}: ${v} / 10`;
+    case 'energy': return `${t('energy')}: ${ENERGY[5 - v]}`;
+    case 'mood': return `${t('mood')}: ${MOOD[v]} ${tl('mood')[v]}`;
+    case 'well': return `${t('well')}: ${WELL[v]} ${tl('well')[v]}`;
+    case 'emo': return v.map(e => tl('emo')[EMO_KEYS.indexOf(e)]).join(', ');
+    case 'tasks': return `${t('tasks')}: ${(day.tasks || []).filter(x => v.includes(x.id)).map(x => x.text).join(', ')}`;
+    case 'habits': return `${t('habits')}: ${s.settings.habits.filter(x => v.includes(x.id)).map(x => x.e + ' ' + x.n).join(', ')}`;
+    default: return `${t('thought')}: ${v}`;
+  }
+}
+
+export function Assist({ s, date, day, editDay, onClose }) {
+  const [msgs, setMsgs] = useState(() => [{ bot: t('as_hello') }]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(false);
+  const [mute, setMute] = useState(false);
+  const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0);
+  const say = m => setMsgs(l => [...l, m]);
+
+  // озвучення голосом мови інтерфейсу; немає такого голосу на пристрої — лише текст
+  const speak = txt => {
+    const syn = window.speechSynthesis; if (mute || !syn) return;
+    const lg = locale().slice(0, 2), v = syn.getVoices().find(x => x.lang.toLowerCase().startsWith(lg));
+    if (!v) return;
+    const u = new SpeechSynthesisUtterance(txt.replace(/[«»]/g, '')); u.lang = locale(); u.voice = v; syn.cancel(); syn.speak(u);
+  };
+  const bot = txt => { say({ bot: txt }); speak(txt); };
+
+  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { window.speechSynthesis?.cancel(); sr.current?.abort(); }; }, []);
+  useEffect(() => { chat.current.scrollTop = chat.current.scrollHeight; }, [msgs, busy]);
+  useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+
+  const send = async raw => {
+    const txt = raw.trim(); if (!txt || busy) return;
+    setText(''); say({ me: txt }); setBusy(true);
+    const ctx = { tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })) };
+    const { r, why } = await understand(txt, s.settings.lang, ctx);
+    setBusy(false);
+    if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
+    let got = [];
+    editDay(date, d => { got = applyDay(d, r); });
+    if (!got.length) return bot(t('as_none'));
+    say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })) });
+    bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
+  };
+
+  // голос: одна фраза за натиск, мовою інтерфейсу; після тапу на рядок — дописується до «Сон: »
+  const listen = () => {
+    if (rec) return sr.current?.stop();
+    window.speechSynthesis?.cancel();
+    const r = sr.current = new SR(); r.lang = locale(); r.interimResults = false;
+    const pre = text;
+    r.onresult = e => send((pre ? pre + ' ' : '') + e.results[0][0].transcript);
+    r.onerror = e => { if (e.error === 'not-allowed') say({ bot: t('as_mic_denied') }); else if (e.error === 'no-speech') say({ bot: t('as_nospeech') }); };
+    r.onend = () => setRec(false);
+    setRec(true); r.start();
+  };
+  const fix = k => { setText(t(k) + ': '); inp.current.focus(); };
+
+  return (
+    <div class="sheet-bg" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label={t('mic')}>
+        <header><Icon n="mic" /> {t('mic')}<span class="sp" />
+          <button class={mute ? 'off' : ''} aria-pressed={mute} aria-label={t(mute ? 'as_unmute' : 'as_mute')} title={t(mute ? 'as_unmute' : 'as_mute')}
+            onClick={() => { setMute(!mute); window.speechSynthesis?.cancel(); }}><Icon n={mute ? 'mute' : 'vol'} /></button>
+          <button aria-label={t('as_close')} title={t('as_close')} onClick={onClose}><Icon n="x" /></button>
+        </header>
+        <div class="chat" ref={chat} aria-live="polite">
+          {msgs.map((m, i) => m.rows ? m.rows.map(x => FIX.includes(x.k)
+            ? <button key={i + x.k} class="msg saved" aria-label={t('as_fix', x.t)} title={t('as_fix', x.t)} onClick={() => fix(x.k)}>✓ {x.t} <Icon n="pen" /></button>
+            : <div key={i + x.k} class="msg saved">✓ {x.t}</div>)
+            : <div key={i} class={`msg ${m.bot ? 'bot' : 'me'}`}>{m.bot || m.me}</div>)}
+          {busy && <div class="msg bot dots" aria-label={t('as_thinking')}><i /><i /><i /></div>}
+        </div>
+        <form class="say" onSubmit={e => { e.preventDefault(); send(text); }}>
+          <button type="button" class={`micb ${rec ? 'rec' : ''}`} disabled={!SR} aria-pressed={rec}
+            aria-label={SR ? t('as_voice') : t('as_novoice')} title={SR ? t('as_voice') : t('as_novoice')} onClick={listen}><Icon n="mic" /></button>
+          <input ref={inp} value={text} onInput={e => setText(e.currentTarget.value)} placeholder={rec ? t('as_listen') : t('as_ph')} autocomplete="off" aria-label={t('as_ph')} />
+          <button class="send" aria-label={t('as_send')} title={t('as_send')} disabled={busy}><Icon n="send" /></button>
+        </form>
+      </div>
+    </div>
+  );
+}

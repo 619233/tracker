@@ -11,6 +11,7 @@ import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
 import { Week } from './Week.jsx';
 import { Year } from './Year.jsx';
+import { Assist } from './Assist.jsx';
 
 let paintDone = null;
 const TIPS = { today: 'tip_today', week: 'tip_week', year: 'tip_year' };   // підказка при першому відкритті вкладки   // завершує View Transition, коли Preact намалював новий стан
@@ -28,6 +29,7 @@ export function App() {
     const m = matchMedia('(prefers-color-scheme: dark)'), f = e => setSysDark(e.matches);
     m.addEventListener('change', f); return () => m.removeEventListener('change', f);
   }, []);
+  const [voice, setVoice] = useState(false);   // вікно асистента дня (етап 6) — для дня, вибраного на екрані
   const [undo, setUndo] = useState(null);   // { text, restore, n } — останнє видалене (задача, звичка…) і як його повернути
   const enter = useRef(true);               // картки «виростають» по черзі лише при першому відкритті
   const scroll = useRef();
@@ -267,10 +269,10 @@ export function App() {
       {welcomed && <nav class="tabs" aria-label={t('sections')}>
         <div class="brand">{t('brand')}</div>
         {tabBtn('today', t('tab_today'))}{tabBtn('week', t('tab_week'))}
-        {/* асистент — етап 6; поки кнопка лише на своєму місці */}
-        <button class="mic" aria-label={t('mic_soon')} title={t('mic_soon')}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
+        <button class="mic" aria-label={t('mic')} title={t('mic')} onClick={() => setVoice(true)}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
+      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
           <span>{shown.current.text}</span>

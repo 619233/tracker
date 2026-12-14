@@ -563,3 +563,37 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-lampsw{animation:flamp 2.4s ease}.fig.p-lampsw .fe{animation:fswing 2.4s ease;transform-origin:50% 0}
 .fig.p-gallop .fe{animation:fgal .9s ease-in-out}  @keyframes fgal{20%,60%{transform:translateY(-8px) rotate(-8deg)}40%,80%{transform:translateY(0) rotate(3deg)}}   /* кінь скаче */
 .fig.p-honk .fe{animation:fhonk .8s ease;transform-origin:50% 100%}  @keyframes fhonk{25%,65%{transform:scaleY(1.18) rotate(-6deg)}45%,85%{transform:scaleY(.95) rotate(2deg)}}   /* гуска витягує шию: га-га! */
+
+/* ── Асистент дня (етап 6): нижній аркуш на телефоні, вікно посередині на ПК (стилі з макета) ── */
+.sheet-bg{position:absolute;inset:0;z-index:20;background:#0007;display:flex;align-items:flex-end;animation:asFade .2s}
+.sheet{background:var(--bg);width:100%;height:88%;border-radius:28px 28px 0 0;display:flex;flex-direction:column;padding:16px;animation:asUp .25s ease}
+.sheet header{display:flex;align-items:center;gap:8px;font-weight:700}
+.sheet header .sp{flex:1}
+.sheet header button{border:0;background:var(--soft);color:var(--text);border-radius:12px;width:36px;height:36px;display:grid;place-items:center}
+.sheet header button.off{opacity:.5}
+.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}
+.msg{max-width:85%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.4;white-space:pre-line;color:var(--text)}
+.msg.bot{background:var(--card);align-self:flex-start;border-bottom-left-radius:4px;box-shadow:var(--shadow)}
+.msg.me{background:var(--soft);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.saved{font-size:13px;color:var(--high);background:none;border:0;padding:2px 4px;align-self:flex-start;display:flex;align-items:center;gap:6px;text-align:left;border-radius:8px}
+button.msg.saved{cursor:pointer}
+button.msg.saved:hover{background:var(--soft)}
+.msg.saved .ic{width:13px;height:13px;opacity:.6}
+.msg.dots{display:flex;gap:4px}
+.msg.dots i{width:6px;height:6px;border-radius:50%;background:var(--sub);animation:asDot 1s infinite}
+.msg.dots i:nth-child(2){animation-delay:.15s}.msg.dots i:nth-child(3){animation-delay:.3s}
+.say{display:flex;gap:8px}
+.say input{flex:1;min-width:0;border:0;background:var(--soft);color:var(--text);border-radius:14px;padding:10px 12px;font-size:16px;outline-color:var(--acc)}
+.say button{width:42px;flex:none;border:0;border-radius:14px;display:grid;place-items:center}
+.say .micb{background:var(--soft);color:var(--text)}
+.say .micb.rec{background:var(--low);color:#fff;animation:asPulse 1s infinite}
+.say .send{background:var(--acc);color:var(--card)}
+.say button:disabled{opacity:.4;cursor:not-allowed}
+@keyframes asFade{from{opacity:0}}
+@keyframes asUp{from{transform:translateY(40px);opacity:0}}
+@keyframes asPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--low) 30%,transparent)}}
+@keyframes asDot{50%{opacity:.3;transform:translateY(-2px)}}
+@container (min-width:720px){
+  .sheet-bg{align-items:center;justify-content:center}
+  .sheet{width:500px;height:80%;border-radius:24px}
+}
