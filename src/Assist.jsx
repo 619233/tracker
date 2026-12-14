@@ -81,8 +81,12 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
   const missing = d => (skipped.current ? [] : NEED.filter(k => d[k] == null || d[k] === ''));
   // одне питання про все пропущене + приклад відповіді одним повідомленням (одна відповідь — один запит до ШІ)
   const askAll = l => t('as_missing', l.map(k => t(k).toLocaleLowerCase(locale())).join(', '), l.map(k => tl('as_ex')[NEED.indexOf(k)]).join(', '));
+  const last = useRef({ txt: '', at: 0 });
   const send = async raw => {
     const txt = raw.trim(); if (!txt || busy) return;
+    // той самий текст удруге за 20 с — це повтор (голос на Android, подвійний тап), не нове прохання
+    if (txt === last.current.txt && Date.now() - last.current.at < 20000) return setText('');
+    last.current = { txt, at: Date.now() };
     setText(''); say({ me: txt });
     // «пропусти» — не питаємо більше про це поле, переходимо до наступного
     if (asking.current.length && SKIP.test(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip')); }
@@ -134,11 +138,11 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     if (rec) { done.current = true; return sr.current?.stop(); }
     window.speechSynthesis?.cancel();
     done.current = false;
-    let pre = text ? text + ' ' : '', heard = '', any = false, quiet;
+    let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false;   // over — запис уже надіслано: пізні шматки ігноруємо
     const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { done.current = true; sr.current?.stop(); }, SILENCE); };
     const start = () => {
       const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
-      r.onresult = e => { heard = joinSpeech(e.results); any = true; setText(pre + heard); wait(); };
+      r.onresult = e => { if (over || r.ended) return; heard = joinSpeech(e.results); any = true; setText(pre + heard); wait(); };   // Android шле шматки й після зупинки
       r.onerror = e => {
         if (e.error === 'no-speech' || e.error === 'aborted') return;   // пауза — не помилка, слухаємо далі
         done.current = true; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say({ bot: t('as_mic_denied') });
@@ -147,7 +151,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
         if (r.ended) return; r.ended = true;   // одна сесія — один кінець (захист від подвійного надсилання)
         if (heard) { pre += heard + ' '; heard = ''; }
         if (!done.current) return start();
-        clearTimeout(quiet); setRec(false);
+        clearTimeout(quiet); setRec(false); over = true;
         if (any) send(pre); else say({ bot: t('as_nospeech') });
       };
       r.start();

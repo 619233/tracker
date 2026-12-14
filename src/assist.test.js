@@ -149,3 +149,14 @@ describe('асистент: відповідь на «ще бракує…» о�
     .toMatchObject({ stress: 3, energy: 4, well: 1, thought: 'менше екрана' }));
   it('чогось бракує — до ШІ', () => expect(rulesCover(['stress', 'mood'], 'стрес 3, а загалом було якось дивно', ctx)).toBeNull());
 });
+
+describe('асистент: без дублів', () => {
+  it('та сама задача / ціль / регулярна двічі — додається один раз', () => {
+    const n = { days: {}, weeks: {}, settings: { habits: [], regular: [], norm: {} } };
+    const ops = [{ op: 'add_task', date: '2026-12-15', text: 'Читання книжки' }, { op: 'add_goal', scope: 'week', text: 'Прес' }, { op: 'add_regular', wd: 4, text: 'Спортзал' }];
+    applyOps(n, ops, '2026-12-14', () => 'x'); applyOps(n, ops, '2026-12-14', () => 'y');
+    expect(n.days['2026-12-15'].tasks).toHaveLength(1);
+    expect(n.weeks['2026-12-14'].goals).toHaveLength(1);
+    expect(n.settings.regular).toHaveLength(1);
+  });
+});

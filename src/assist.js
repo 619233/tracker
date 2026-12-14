@@ -66,17 +66,18 @@ export const goalSlot = (scope, date) => {
 };
 
 // Застосовує зміни до всього стану n (мутує) — після «Так» у вікні асистента. date — день, відкритий в асистенті.
+const same = (l, text) => l.some(x => x.text.trim().toLowerCase() === text.toLowerCase());   // така сама вже є — не дублюємо
 export function applyOps(n, ops, date, mkId) {
   for (const o of ops) {
-    if (o.op === 'add_task') ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ id: mkId(), text: o.text, done: !!o.done });
+    if (o.op === 'add_task') { const l = (n.days[o.date] ??= { tasks: [] }).tasks ??= []; if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: !!o.done }); }
     else if (o.op === 'add_goal' || o.op === 'done_goal') {
       const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
-      if (o.op === 'add_goal') l.push({ id: mkId(), text: o.text, done: false });
+      if (o.op === 'add_goal') { if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: false }); }
       else { const g = l.find(x => x.id === o.id); if (g) g.done = true; }
     }
     else if (o.op === 'add_habit') n.settings.habits.push({ id: mkId(), e: o.emoji, n: o.name });
     else if (o.op === 'del_habit') n.settings.habits = n.settings.habits.filter(h => h.id !== o.id);   // відмітки в днях лишаються, як у «Профілі»
-    else if (o.op === 'add_regular') n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
+    else if (o.op === 'add_regular') !n.settings.regular.some(r => r.wd === o.wd && r.text.toLowerCase() === o.text.toLowerCase()) && n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
     else if (o.op === 'del_regular') n.settings.regular = n.settings.regular.filter(r => r.id !== o.id);
     else if (o.op === 'move_task') {
       const from = n.days[date]?.tasks || [], i = from.findIndex(x => x.id === o.id); if (i < 0) continue;
