@@ -121,7 +121,7 @@ function Season({ st, update }) {
   </>;
 }
 
-export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRemind }) {
+export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRemind, replayTour }) {
   const st = s.settings, dark = st.dark, SHORT = tl('short');
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
@@ -213,6 +213,13 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
             : install.prompt ? <button class="primary" onClick={install.run}>{t('install')}</button>
             : <p class="note">{t('install_hint')}</p>}
           <p class="note">{t('offline')}</p>
+        </section>
+        {/* чесно про те, куди йдуть дані */}
+        <section class="card priv"><h2>🔒 {t('privacy')}</h2>
+          {[1, 2, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}
+        </section>
+        <section class="card"><h2>{t('tour_again_h')}</h2>
+          <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>
         </section>
       </div></div>
     </div>

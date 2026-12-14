@@ -188,6 +188,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
           <input ref={inp} value={text} onInput={e => setText(e.currentTarget.value)} placeholder={rec ? t('as_listen') : t('as_ph')} autocomplete="off" aria-label={t('as_ph')} />
           <button class="send" aria-label={t('as_send')} title={t('as_send')} disabled={busy}><Icon n="send" /></button>
         </form>
+        <small class="priv">🔒 {t('as_priv')}</small>
       </div>
     </div>
   );

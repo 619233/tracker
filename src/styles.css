@@ -628,3 +628,23 @@ button.msg.saved:hover{background:var(--soft)}
 .ai-week.open .aw-h .ic{transform:rotate(90deg)}
 .ai-week .aw-h:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:6px}
 .ai-week p.short{margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+
+/* підпис про приватність під полем асистента */
+.sheet .priv{display:block;text-align:center;font-size:11px;color:var(--sub);margin-top:6px}
+/* знайомство для новачка: затемнення з «віконцем» навколо потрібної частини + картка з поясненням */
+.tour{position:fixed;inset:0;z-index:40}
+.tour-hole{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(8,10,22,.66);transition:all .35s cubic-bezier(.3,.7,.3,1);pointer-events:none}
+.tour-card{position:fixed;background:var(--card);color:var(--text);border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px #0006;transition:top .35s,left .35s;animation:tourIn .3s ease}
+.tour-card small{color:var(--sub);font-size:11px}
+.tour-card b{display:block;font-size:16px;margin:2px 0 6px}
+.tour-card p{margin:0 0 12px;font-size:13.5px;line-height:1.45;color:var(--sub)}
+.tour-card .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.tour-card button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;background:none;color:var(--sub)}
+.tour-card button.skip:first-child{margin-right:auto}
+.tour-card button.go{background:var(--acc);color:var(--card);font-weight:700}
+@keyframes tourIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.tour-hole,.tour-card{transition:none;animation:none}}
+/* «Приватність»: питання жирним, відповідь звичайним */
+.card.priv p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--sub)}
+.card.priv p:last-child{margin-bottom:0}
+.card.priv b{display:block;color:var(--text);margin-bottom:2px}

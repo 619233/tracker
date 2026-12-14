@@ -12,6 +12,7 @@ import { Today } from './Today.jsx';
 import { Week } from './Week.jsx';
 import { Year } from './Year.jsx';
 import { Assist } from './Assist.jsx';
+import { Tour } from './Tour.jsx';
 
 let paintDone = null;
 const TIPS = { today: 'tip_today', week: 'tip_week', year: 'tip_year' };   // підказка при першому відкритті вкладки   // завершує View Transition, коли Preact намалював новий стан
@@ -268,7 +269,8 @@ export function App() {
         ) : tab === 'week' ? (
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
         ) : tab === 'set' ? (
-          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind} />
+          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind}
+            replayTour={() => { update(n => { n.settings.toured = false; }); go(() => setTab('today'), 0); }} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
         )}
@@ -280,6 +282,8 @@ export function App() {
         <button class="mic" aria-label={t('mic')} title={t('mic')} onClick={() => setVoice(true)}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
+      {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
+      {welcomed && !s.settings.toured && tab === 'today' && !voice && <Tour onDone={() => update(n => { n.settings.toured = true; n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>

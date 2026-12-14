@@ -95,11 +95,13 @@ Deno.serve(async req => {
   return ai(JSON.stringify(input), PROMPT, b.only, left);
 });
 
-// 4) ШІ (кожен не довше 10 с): спершу Groq, а якщо він не відповів (ліміт, збій, немає ключа) — Gemini. Обидва ключі необовʼязкові, потрібен хоча б один.
-// only: 'gemini' — перевірити запасний ШІ, не вимикаючи Groq
+// 4) ШІ (кожен не довше 10 с) по черзі, доки хтось не відповість (ліміт, збій, немає ключа — йдемо далі):
+//    Groq велика модель → Groq менша (свій окремий ліміт, той самий ключ) → Mistral → Gemini. Ключі необовʼязкові, потрібен хоча б один.
+// only: назва одного з них ('groq' | 'groq2' | 'mistral' | 'gemini') — перевірити саме його
 async function ai(msg: string, prompt: string, only: unknown, left: number | null) {
   const why: string[] = [];   // чому не вийшло — у відповідь і в Logs (без ключів)
-  for (const ask of only === 'gemini' ? [gemini] : [groq, gemini]) {
+  const all = [groq, groq2, mistral, gemini], one = all.find(f => f.name === only);
+  for (const ask of one ? [one] : all) {
     const txt = await ask(msg, prompt).catch(e => `!${ask.name}: ${e}`);
     if (txt.startsWith('!')) { why.push(txt.slice(1)); continue; }
     try { return out({ result: JSON.parse(txt), left }); } catch { why.push(`${ask.name}: bad json`); }
@@ -109,17 +111,24 @@ async function ai(msg: string, prompt: string, only: unknown, left: number | nul
 }
 
 // Groq (безкоштовний рівень, режим JSON); рядок з «!» — причина невдачі
-async function groq(msg: string, prompt: string) {
-  const key = Deno.env.get('GROQ_API_KEY'); if (!key) return '!groq: no key';
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+// Сервіси з однаковим (OpenAI-сумісним) API: адреса, ключ, модель (секрет або типова). Рядок з «!» — причина невдачі.
+async function chat(name: string, url: string, keyName: string, model: string, msg: string, prompt: string) {
+  const key = Deno.env.get(keyName); if (!key) return `!${name}: no key`;
+  const r = await fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ model: Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b', temperature: 0, response_format: { type: 'json_object' },
+    body: JSON.stringify({ model, temperature: 0, response_format: { type: 'json_object' },
       messages: [{ role: 'system', content: prompt }, { role: 'user', content: msg }] }),
   });
-  if (!r.ok) return `!groq: ${r.status} ${(await r.text()).slice(0, 200)}`;
-  return (await r.json()).choices?.[0]?.message?.content ?? '!groq: empty';
+  if (!r.ok) return `!${name}: ${r.status} ${(await r.text()).slice(0, 200)}`;
+  return (await r.json()).choices?.[0]?.message?.content ?? `!${name}: empty`;
 }
+const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
+// Groq (безкоштовно; ліміти окремі для кожної моделі — тому дві моделі з одним ключем)
+const groq = (m: string, p: string) => chat('groq', GROQ, 'GROQ_API_KEY', Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b', m, p);
+const groq2 = (m: string, p: string) => chat('groq2', GROQ, 'GROQ_API_KEY', Deno.env.get('GROQ_MODEL2') || 'openai/gpt-oss-20b', m, p);
+// Mistral (безкоштовний план «Experiment»: тексти можуть іти на навчання моделі, тому він після Groq)
+const mistral = (m: string, p: string) => chat('mistral', 'https://api.mistral.ai/v1/chat/completions', 'MISTRAL_API_KEY', Deno.env.get('MISTRAL_MODEL') || 'mistral-small-latest', m, p);
 
 // Gemini (безкоштовний рівень, відповідь одразу JSON); запасний, бо безкоштовно Google може використовувати тексти для навчання
 async function gemini(msg: string, prompt: string) {
