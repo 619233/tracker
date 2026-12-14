@@ -511,7 +511,8 @@ const MULLED = `<svg viewBox="-4 0 44 44" width="37" height="37" aria-hidden="tr
 </svg>`;
 // кажан: дві половинки однієї картинки, кожна махає «крилом» навколо тіла — щоб не літав статичною фігурою
 const batHTML = () => { const u = picUrl('🦇'); return u ? `<span class="batw"><img class="fl l" src="${u}" alt="" draggable="false"><img class="fl r" src="${u}" alt="" draggable="false"></span>` : '🦇'; };
-const STEAM = `<span class="steam">${'<i></i>'.repeat(6)}</span>`;   // пара над гарячими напоями: мʼякі клубочки піднімаються, ростуть і тануть
+// пара над гарячими напоями: мʼякий серпанок колишеться, а поверх нього по черзі «малюються» дві хвилясті стрічки
+const STEAM = '<span class="steam"><i class="haze"></i><svg viewBox="0 0 44 70"><path d="M17 70C11 60 23 50 17 38S22 18 17 6"/><path d="M27 70C33 60 21 50 27 38S22 18 27 6"/></svg></span>';
 // бенгальський вогник: дротинка з ручкою, на кінці жаринка, з якої постійно сиплються іскри (кожна блимає зі своєю затримкою)
 const SPARKS = [-160, -125, -95, -70, -40, -15, 15, 45, 80, 115, 150, 185].map((a, i) => `<g transform="rotate(${a})"><line class="sk" x1="2.5" y1="0" x2="${7 + (i * 7) % 6}" y2="0" style="animation-delay:-${(i * .137 % .55).toFixed(2)}s"/></g>`).join('');
 // салют: слід ракети і три кольорові спалахи, що по черзі розкриваються в небі
