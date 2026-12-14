@@ -1,7 +1,7 @@
 // Service worker: робота без інтернету.
 // Сторінка — спершу мережа (щоб оновлення приходили одразу), без мережі — збережена копія.
 // Файли й шрифти — з кешу, а в фоні оновлюються (stale-while-revalidate). Нову версію кешу — зміною VER.
-const VER = 'tracker-v3';
+const VER = 'tracker-v4';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));
@@ -27,8 +27,11 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// тап по нагадуванню відкриває застосунок
+// тап по нагадуванню відкриває застосунок — одразу з асистентом дня
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => (l[0] ? l[0].focus() : self.clients.openWindow('./'))));
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => {
+    if (!l[0]) return self.clients.openWindow('./?assist=1');
+    l[0].postMessage({ assist: true }); return l[0].focus();
+  }));
 });

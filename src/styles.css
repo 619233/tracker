@@ -605,3 +605,16 @@ button.msg.saved:hover{background:var(--soft)}
 .msg.ops .acts{display:flex;gap:8px}
 .msg.ops .acts button{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--soft);color:var(--text)}
 .msg.ops .acts .yes{background:var(--acc);color:var(--card);font-weight:700}
+/* асистент: рядки однієї відповіді + «Скасувати»; лічильник ШІ в заголовку */
+.rows{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.rows.off .msg.saved{opacity:.45;text-decoration:line-through}
+.rows .undo{border:0;background:none;color:var(--sub);font-size:12px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:8px}
+.rows .undo:hover{background:var(--soft);color:var(--text)}
+.rows .undo .ic{width:13px;height:13px}
+.sheet header .left{font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
+/* «Висновок ШІ» на вкладці «Тиждень» */
+.ai-week p{margin:4px 0 10px;line-height:1.5;white-space:pre-line}
+.ai-week p.note{color:var(--sub);font-size:13px}
+.ai-week button{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--acc);color:var(--card);font-weight:700}
+.ai-week button.again{background:var(--soft);color:var(--text);font-weight:600}
+.ai-week button:disabled{opacity:.6}

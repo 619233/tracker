@@ -10,15 +10,16 @@ create table if not exists public.assist_calls (
 alter table public.assist_calls enable row level security;
 revoke all on public.assist_calls from anon, authenticated;
 
--- +1 виклик сьогодні; true — ще в межах ліміту (30 на день)
-create or replace function public.assist_hit() returns boolean language plpgsql security definer set search_path = '' as $$
+-- +1 виклик сьогодні; повертає, який це виклик за день (ліміт 30 перевіряє Edge Function і каже застосунку, скільки лишилось)
+drop function if exists public.assist_hit();
+create function public.assist_hit() returns int language plpgsql security definer set search_path = '' as $$
 declare c int;
 begin
-  if auth.uid() is null then return false; end if;
+  if auth.uid() is null then return 999; end if;
   insert into public.assist_calls (user_id, day, n) values (auth.uid(), current_date, 1)
     on conflict (user_id, day) do update set n = public.assist_calls.n + 1
     returning n into c;
-  return c <= 30;
+  return c;
 end $$;
 revoke all on function public.assist_hit() from public, anon;
 grant execute on function public.assist_hit() to authenticated;

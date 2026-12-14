@@ -1,6 +1,7 @@
 // Екран «Тиждень» і картка «Підсумок тижня»
-import { useRef } from 'preact/hooks';
-import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso } from './calc.js';
+import { useRef, useState } from 'preact/hooks';
+import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty } from './calc.js';
+import { weekAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
@@ -80,6 +81,32 @@ export function WeekWrap({ s, monday, title = t('wrap') }) {
     ]} />;
 }
 
+// Висновок ШІ про тиждень: зв'язки в даних (сон ↔ настрій, звичка ↔ стрес), порівняння з минулим тижнем, одна порада.
+// Текст зберігається в тижні (weeks[понеділок].ai) і синхронізується — новий запит лише за кнопкою.
+function AiWeek({ s, mon, update }) {
+  const [busy, setBusy] = useState(false), [why, setWhy] = useState(null);
+  const H = s.settings.habits, ai = s.weeks[mon]?.ai;
+  const ask = async () => {
+    setBusy(true); setWhy(null);
+    // 14 днів (минулий і цей тиждень), лише заповнені; звички — назвами, задачі — «зроблено/усього»
+    const days = [...weekDates(addDays(mon, -7)), ...weekDates(mon)].filter(d => !dayEmpty(s.days[d]) || s.days[d]?.sleep != null).map(d => {
+      const x = s.days[d], tk = x.tasks || [];
+      return { date: d, week: d < mon ? 'last' : 'this', sleep: x.sleep, water: x.water, stress: x.stress, energy: x.energy, mood: x.mood, well: x.well,
+        emo: x.emo, habits: H.filter(h => x.habits?.[h.id]).map(h => h.n), tasks: `${tk.filter(t => t.done).length}/${tk.length}` };
+    });
+    const { text, why } = await weekAdvice({ habits: H.map(h => h.n), norm: s.settings.norm, days }, s.settings.lang);
+    setBusy(false);
+    if (text) update(n => { (n.weeks[mon] ??= {}).ai = text; }); else setWhy(why);
+  };
+  return (
+    <section class="card ai-week o2"><h2>✨ {t('aw_title')}</h2>
+      {ai ? <p>{ai}</p> : <p class="note">{t('aw_sub')}</p>}
+      {why && <p class="note" role="status">{t(why === 'off' ? 'aw_off' : why === 'limit' ? 'as_limit' : 'aw_err')}</p>}
+      <button class={ai ? 'again' : ''} disabled={busy} onClick={ask}>{busy ? t('as_thinking') : t(ai ? 'aw_again' : 'aw_btn')}</button>
+    </section>
+  );
+}
+
 export function Week({ s, date, today, update, step, openDay, goToday, onDeleted }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, N = s.settings.norm;
   const DAYS = tl('days'), SHORT = tl('short'), MOOD_LB = tl('mood'), WELL_LB = tl('well');
@@ -118,6 +145,7 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
 
       {/* підсумок і для поточного тижня — головна картка вкладки */}
       <WeekWrap s={s} monday={mon} title={t(when === 'last_week' ? 'wrap' : when)} />
+      {days.some(d => d.sleep != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
       <div class="grid"><div class="col">
         <section class="card o2"><Goals s={s} update={update} k={mon} f="goals" title={t('goals')} onDeleted={onDeleted} empty={<EmptyArt title={t('no_goals')} sub={t('no_goals_sub')} />} /></section>
         {/* цілі місяця — поруч із цілями тижня (місяць — за понеділком тижня, як у «Році») */}

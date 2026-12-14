@@ -30,6 +30,13 @@ export function App() {
     m.addEventListener('change', f); return () => m.removeEventListener('change', f);
   }, []);
   const [voice, setVoice] = useState(false);   // вікно асистента дня (етап 6) — для дня, вибраного на екрані
+  // тап по вечірньому нагадуванню: асистент на сьогодні (застосунок закритий — ?assist=1, відкритий — повідомлення від service worker)
+  const openAssist = () => { setDate(isoDate(new Date())); setTab('today'); setVoice(true); };
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('assist')) { history.replaceState(null, '', location.pathname); openAssist(); }
+    const f = e => e.data?.assist && openAssist();
+    navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f);
+  }, []);
   const [undo, setUndo] = useState(null);   // { text, restore, n } — останнє видалене (задача, звичка…) і як його повернути
   const enter = useRef(true);               // картки «виростають» по черзі лише при першому відкритті
   const scroll = useRef();
@@ -208,7 +215,8 @@ export function App() {
       if (localStorage.getItem('tracker-reminded') === d || !dayEmpty(cur.current.days[d])) return;
       localStorage.setItem('tracker-reminded', d);
       const reg = await navigator.serviceWorker?.getRegistration(), o = { body: t('remind_text'), icon: './icon-192.png', tag: 'evening' };
-      reg ? reg.showNotification(t('remind_title'), o) : new Notification(t('remind_title'), o);
+      if (reg) return reg.showNotification(t('remind_title'), o);
+      const nt = new Notification(t('remind_title'), o); nt.onclick = () => { focus(); openAssist(); };
     }, ms);
     return () => clearTimeout(tm);
   }, [s.settings.remind, s.settings.remindAt]);

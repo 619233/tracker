@@ -31,6 +31,7 @@ export function clean(r, ctx) {
 
 // Зміни трекера від ШІ — лише відомі дії, тексти до 200 знаків, id — лише наявні, дата — ±1 рік від дня, не більше 10 змін.
 const SCOPES = ['week', 'month', 'year'];
+const NORMS = { sleep: [5, 10, 0.5], water: [0.5, 4, 0.25], stress: [1, 10, 1] };   // межі — як повзунки норм у «Профілі»
 const up = t => t[0].toUpperCase() + t.slice(1);   // ШІ часто пише «біг» — у трекері назви з великої
 const txt = x => (typeof x === 'string' && x.trim() ? up(x.trim().slice(0, 200)) : null);
 export function cleanOps(ops, ctx) {
@@ -49,6 +50,11 @@ export function cleanOps(ops, ctx) {
     else if (o.op === 'del_habit' && has(ctx.habits, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'add_regular' && t && Number.isInteger(o.wd) && o.wd >= 0 && o.wd <= 6) out.push({ op: o.op, wd: o.wd, text: t });
     else if (o.op === 'del_regular' && has(ctx.regular, o.id)) out.push({ op: o.op, id: o.id });
+    else if (o.op === 'move_task' && has(ctx.tasks, o.id) && near(o.date) && o.date !== ctx.date) out.push({ op: o.op, id: o.id, date: o.date });
+    else if (o.op === 'habit_done' && has(ctx.habits, o.id) && near(o.date)) out.push({ op: o.op, id: o.id, date: o.date });
+    else if (o.op === 'set_norm' && NORMS[o.key] && typeof o.value === 'number' && isFinite(o.value)) {
+      const [a, b, st] = NORMS[o.key]; out.push({ op: o.op, key: o.key, value: clamp(Math.round(o.value / st) * st, a, b) });
+    }
   }
   return out.slice(0, 10);
 }
@@ -72,6 +78,12 @@ export function applyOps(n, ops, date, mkId) {
     else if (o.op === 'del_habit') n.settings.habits = n.settings.habits.filter(h => h.id !== o.id);   // відмітки в днях лишаються, як у «Профілі»
     else if (o.op === 'add_regular') n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
     else if (o.op === 'del_regular') n.settings.regular = n.settings.regular.filter(r => r.id !== o.id);
+    else if (o.op === 'move_task') {
+      const from = n.days[date]?.tasks || [], i = from.findIndex(x => x.id === o.id); if (i < 0) continue;
+      const [tk] = from.splice(i, 1); ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ ...tk, done: false });
+    }
+    else if (o.op === 'habit_done') ((n.days[o.date] ??= { tasks: [] }).habits ??= {})[o.id] = true;
+    else if (o.op === 'set_norm') n.settings.norm[o.key] = o.value;
   }
 }
 
@@ -86,17 +98,51 @@ export function applyDay(d, r) {
   return got;
 }
 
-// ШІ, а якщо не вийшло — правила. why: null (ШІ) | 'off' (немає входу) | 'limit' | 'error'
+// Скільки викликів ШІ лишилось сьогодні (каже сервер у кожній відповіді); null — ще не знаємо
+const LEFT = 'tracker-ai-left';
+export const aiLeft = today => { try { const v = JSON.parse(localStorage.getItem(LEFT)); return v?.day === today ? v.left : null; } catch { return null; } };
+const noteLeft = left => typeof left === 'number' && localStorage.setItem(LEFT, JSON.stringify({ day: new Date().toLocaleDateString('sv'), left }));
+
+// виклик функції; why: null (вийшло) | 'off' (немає входу) | 'limit' | 'error'
+async function callAI(body) {
+  if (!sb || !(await sb.auth.getSession()).data.session) return { why: 'off' };
+  try {
+    const { data, error } = await sb.functions.invoke(FN, { body, timeout: 25000 });
+    if (!error && data?.result) { noteLeft(data.left); return { res: data.result, why: null }; }
+    if (error?.context?.status === 429) { noteLeft(0); return { why: 'limit' }; }
+  } catch {}
+  return { why: 'error' };
+}
+
+// ШІ, а якщо не вийшло — правила
 export async function understand(text, lang, ctx) {
-  let why = 'off';
-  if (sb && (await sb.auth.getSession()).data.session) {
-    try {
-      const { data, error } = await sb.functions.invoke(FN, { body: { text, lang, ...ctx }, timeout: 25000 });
-      if (!error && data?.result) return { r: clean(data.result, ctx), why: null };
-      why = error?.context?.status === 429 ? 'limit' : 'error';
-    } catch { why = 'error'; }
+  const { res, why } = await callAI({ text, lang, ...ctx });
+  return { r: clean(why ? parseRules(text, ctx) : res, ctx), why };
+}
+
+// Підсумок тижня від ШІ: days — дні цього й минулого тижня (див. Week.jsx → AiWeek). Текст до 900 знаків.
+export async function weekAdvice(days, lang) {
+  const { res, why } = await callAI({ mode: 'week', lang, days });
+  return { text: typeof res?.text === 'string' ? res.text.trim().slice(0, 900) : null, why: why || (res?.text ? null : 'error') };
+}
+
+// Відповідь на «ще бракує: стрес, енергія…»: якщо прості правила знайшли ВСІ ці поля — ШІ не потрібен (економимо ліміт)
+export function rulesCover(keys, text, ctx) {
+  const r = clean(parseRules(text, ctx), ctx);
+  return keys.every(k => r[k] != null) ? r : null;
+}
+
+// Коротка відповідь на питання асистента («сім», «так собі») — розбираємо самі, без ШІ (економимо ліміт).
+// Слово поля додаємо спереду, щоб спрацювали звичайні правила. null — не вийшло, тоді йде в ШІ.
+const ASK_WORD = { sleep: 'сон', water: 'вода', stress: 'стрес', energy: 'енергія', mood: 'настрій', well: 'самопочуття' };
+export function quickAnswer(key, text, ctx) {
+  if (key === 'thought') {   // «насправді сон 8» у відповідь на «яка думка?» — це виправлення, не думка
+    const p = parseRules(text, ctx);
+    return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null) ? null : clean({ thought: text.trim().slice(0, 500) }, ctx);
   }
-  return { r: clean(parseRules(text, ctx), ctx), why };
+  if (text.trim().split(/\s+/).length > 4) return null;   // довга відповідь — це вже розповідь
+  const r = clean(parseRules(`${ASK_WORD[key]} ${text}`, ctx), ctx);
+  return r[key] != null ? r : null;
 }
 
 // Текст з усіх шматків розпізнавання (SpeechRecognitionResultList або [[{transcript}]]).

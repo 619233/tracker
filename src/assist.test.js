@@ -1,7 +1,7 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps } from './assist.js';
+import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover } from './assist.js';
 
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
@@ -108,4 +108,44 @@ describe('асистент: зміни трекера (ops)', () => {
     expect(n.settings.regular).toEqual([{ id: 'n5', wd: 4, text: 'Спортзал' }]);
     expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'n6', text: 'Т', done: true }]);
   });
+});
+
+describe('асистент: нові дії (перенести, звичка за інший день, норма)', () => {
+  it('cleanOps пропускає лише правильні', () => {
+    expect(cleanOps([
+      { op: 'move_task', id: 't2', date: '2026-12-17' }, { op: 'move_task', id: 'нема', date: '2026-12-17' }, { op: 'move_task', id: 't1', date: '2026-12-16' },
+      { op: 'habit_done', id: 'h2', date: '2026-12-15' }, { op: 'habit_done', id: 'h2', date: '2031-01-01' },
+      { op: 'set_norm', key: 'sleep', value: 7.3 }, { op: 'set_norm', key: 'water', value: 9 }, { op: 'set_norm', key: 'mood', value: 2 },
+    ], ctx)).toEqual([
+      { op: 'move_task', id: 't2', date: '2026-12-17' }, { op: 'habit_done', id: 'h2', date: '2026-12-15' },
+      { op: 'set_norm', key: 'sleep', value: 7.5 }, { op: 'set_norm', key: 'water', value: 4 },
+    ]);
+  });
+  it('applyOps переносить задачу, відмічає звичку, змінює норму', () => {
+    const n = { days: { '2026-12-16': { tasks: [{ id: 't2', text: 'Мамі', done: true }] } }, weeks: {}, settings: { habits: [], regular: [], norm: { sleep: 8, water: 2, stress: 5 } } };
+    applyOps(n, [{ op: 'move_task', id: 't2', date: '2026-12-17' }, { op: 'habit_done', id: 'h2', date: '2026-12-15' }, { op: 'set_norm', key: 'sleep', value: 7 }], '2026-12-16', () => 'x');
+    expect(n.days['2026-12-16'].tasks).toEqual([]);
+    expect(n.days['2026-12-17'].tasks).toEqual([{ id: 't2', text: 'Мамі', done: false }]);
+    expect(n.days['2026-12-15'].habits).toEqual({ h2: true });
+    expect(n.settings.norm.sleep).toBe(7);
+  });
+});
+
+describe('асистент: коротка відповідь на питання (без ШІ)', () => {
+  it.each([
+    ['sleep', 'сім', { sleep: 7 }], ['sleep', '6,5', { sleep: 6.5 }], ['water', 'півтора', { water: 1.5 }], ['stress', 'три', { stress: 3 }],
+    ['energy', '4', { energy: 4 }], ['mood', 'так собі', { mood: 2 }], ['mood', 'чудово', { mood: 0 }], ['well', 'нездужаю', { well: 3 }],
+    ['thought', 'Головне — висипатись', { thought: 'Головне — висипатись' }],
+  ])('%s ← «%s»', (k, txt, want) => expect(quickAnswer(k, txt, ctx)).toMatchObject(want));
+  it('незрозуміле або довге — до ШІ', () => {
+    expect(quickAnswer('energy', 'так собі', ctx)).toBeNull();
+    expect(quickAnswer('thought', 'насправді сон 8', ctx)).toBeNull();
+    expect(quickAnswer('sleep', 'спав погано, бо сусіди шуміли всю ніч', ctx)).toBeNull();
+  });
+});
+
+describe('асистент: відповідь на «ще бракує…» одним повідомленням', () => {
+  it('правила знайшли все — без ШІ', () => expect(rulesCover(['stress', 'energy', 'well', 'thought'], 'стрес 3, енергія 4, самопочуття добре, думка — менше екрана', ctx))
+    .toMatchObject({ stress: 3, energy: 4, well: 1, thought: 'менше екрана' }));
+  it('чогось бракує — до ШІ', () => expect(rulesCover(['stress', 'mood'], 'стрес 3, а загалом було якось дивно', ctx)).toBeNull());
 });

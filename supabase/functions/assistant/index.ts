@@ -32,7 +32,21 @@ Return ONLY a JSON object with exactly these keys. Use null (or [] for lists) fo
   {"op":"del_habit","id":"<id from habits>"}
   {"op":"add_regular","wd":0-6,"text":"..."}   a task repeating every week; wd 0 = Monday … 6 = Sunday
   {"op":"del_regular","id":"<id from regular>"}
+  {"op":"move_task","id":"<id from tasks>","date":"YYYY-MM-DD"}   move a task of "date" to another day ("перенеси на завтра")
+  {"op":"habit_done","id":"<id from habits>","date":"YYYY-MM-DD"}   mark a habit done on ANOTHER day ("yesterday I also read")
+  {"op":"set_norm","key":"sleep"|"water"|"stress","value":number}   change the daily target (sleep hours 5–10, water litres 0.5–4, stress threshold 1–10)
   Write texts in the user's language, short, capitalized. Today's tasks done/habits done go to "tasks"/"habits", not to ops.`;
+
+// Висновок про тиждень: дані 14 днів → кілька речень мовою користувача
+const WEEK_PROMPT = `You are a calm, practical habit coach inside a personal tracker. You get JSON: the user's habits, daily targets ("norm") and up to 14 days
+("week": "last" or "this") with sleep hours, water litres, stress 1–10, energy 1–5, mood and well (0 best … 4 worst), emotions, habits done, tasks done/total.
+Write 3–4 short sentences in the language "lang" (uk = Ukrainian, ru = Russian, en = English, it = Italian), addressing the user as "ти"/"you", gender-neutral:
+1) one pattern you really see in THIS data (e.g. "on days with a walk stress was lower", "after < 6 h of sleep mood was worse"), with numbers;
+2) how this week compares with last week (if there is data for both);
+3) one small, concrete thing to try next week.
+No medical advice, no generic tips, no streaks or games. If there are fewer than 3 filled days, say briefly that there is not enough data yet.
+Return ONLY JSON: {"text": "..."}`;
+const LIMIT = 30;   // викликів ШІ на користувача за день
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -42,11 +56,18 @@ Deno.serve(async req => {
   const { data: { user } } = await sb.auth.getUser(auth.replace(/^Bearer /, ''));
   if (!user) return out({ error: 'auth' }, 401);
   // 2) денний ліміт: лічильник у базі рахує сам сервер (assist_hit), користувач його не скине
-  const { data: ok, error } = await sb.rpc('assist_hit');
+  // assist_hit повертає номер виклику сьогодні (стара версія SQL — true/false; тоді лічильник не показуємо)
+  const { data: hit, error } = await sb.rpc('assist_hit');
   if (error) return out({ error: 'limit_check' }, 500);
-  if (!ok) return out({ error: 'limit' }, 429);
+  const left = typeof hit === 'number' ? LIMIT - hit : null;
+  if (hit === false || (left !== null && left < 0)) return out({ error: 'limit' }, 429);
   // 3) вхід: обрізаємо розміри, щоб ніхто не надіслав роман за наш ліміт токенів
   const b = await req.json().catch(() => ({}));
+  if (b.mode === 'week') {   // висновок про тиждень: дані лише обрізаємо за розміром
+    const d = b.days ?? {}, days = Array.isArray(d.days) ? d.days.slice(0, 14) : [];
+    const msg = JSON.stringify({ lang: String(b.lang).slice(0, 5), habits: (d.habits ?? []).slice(0, 30), norm: d.norm, days }).slice(0, 12000);
+    return ai(msg, WEEK_PROMPT, b.only, left);
+  }
   const text = typeof b.text === 'string' ? b.text.trim().slice(0, 2000) : '';
   if (!text) return out({ error: 'empty' }, 400);
   const list = (l: unknown, f: string) => (Array.isArray(l) ? l.slice(0, 50).map(x => ({ id: String(x?.id).slice(0, 64), name: String(x?.[f] ?? '').slice(0, 200) })) : []);
@@ -55,34 +76,37 @@ Deno.serve(async req => {
     tasks: list(b.tasks, 'text'), habits: list(b.habits, 'n'),
     goals: { week: list(g.week, 'text'), month: list(g.month, 'text'), year: list(g.year, 'text') },
     regular: Array.isArray(b.regular) ? list(b.regular, 'text').map((x, i) => ({ ...x, wd: Number(b.regular[i]?.wd) })) : [], story: text };
-  // 4) ШІ (кожен не довше 10 с): спершу Groq, а якщо він не відповів (ліміт, збій, немає ключа) — Gemini. Обидва ключі необовʼязкові, потрібен хоча б один.
-  const msg = JSON.stringify(input);
+  return ai(JSON.stringify(input), PROMPT, b.only, left);
+});
+
+// 4) ШІ (кожен не довше 10 с): спершу Groq, а якщо він не відповів (ліміт, збій, немає ключа) — Gemini. Обидва ключі необовʼязкові, потрібен хоча б один.
+// only: 'gemini' — перевірити запасний ШІ, не вимикаючи Groq
+async function ai(msg: string, prompt: string, only: unknown, left: number | null) {
   const why: string[] = [];   // чому не вийшло — у відповідь і в Logs (без ключів)
-  // { only: 'gemini' } — перевірити запасний ШІ, не вимикаючи Groq
-  for (const ask of b.only === 'gemini' ? [gemini] : [groq, gemini]) {
-    const txt = await ask(msg).catch(e => `!${ask.name}: ${e}`);
+  for (const ask of only === 'gemini' ? [gemini] : [groq, gemini]) {
+    const txt = await ask(msg, prompt).catch(e => `!${ask.name}: ${e}`);
     if (txt.startsWith('!')) { why.push(txt.slice(1)); continue; }
-    try { return out({ result: JSON.parse(txt) }); } catch { why.push(`${ask.name}: bad json`); }
+    try { return out({ result: JSON.parse(txt), left }); } catch { why.push(`${ask.name}: bad json`); }
   }
   console.error('assistant: AI failed', why);
   return out({ error: 'ai', why }, 502);
-});
+}
 
 // Groq (безкоштовний рівень, режим JSON); рядок з «!» — причина невдачі
-async function groq(msg: string) {
+async function groq(msg: string, prompt: string) {
   const key = Deno.env.get('GROQ_API_KEY'); if (!key) return '!groq: no key';
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
     body: JSON.stringify({ model: Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b', temperature: 0, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: msg }] }),
+      messages: [{ role: 'system', content: prompt }, { role: 'user', content: msg }] }),
   });
   if (!r.ok) return `!groq: ${r.status} ${(await r.text()).slice(0, 200)}`;
   return (await r.json()).choices?.[0]?.message?.content ?? '!groq: empty';
 }
 
 // Gemini (безкоштовний рівень, відповідь одразу JSON); запасний, бо безкоштовно Google може використовувати тексти для навчання
-async function gemini(msg: string) {
+async function gemini(msg: string, prompt: string) {
   const key = Deno.env.get('GEMINI_API_KEY'); if (!key) return '!gemini: no key';
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest';   // «latest» — Google сам веде на чинну модель, не зникне, як llama у Groq
   let r: Response | undefined;
@@ -91,7 +115,7 @@ async function gemini(msg: string) {
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: PROMPT }] }, contents: [{ role: 'user', parts: [{ text: msg }] }],
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt }] }, contents: [{ role: 'user', parts: [{ text: msg }] }],
         generationConfig: { temperature: 0, responseMimeType: 'application/json', ...thinking } }),
     });
     if (r.status !== 400) break;
