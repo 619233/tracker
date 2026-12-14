@@ -8,7 +8,7 @@ import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
-const SILENCE = 3500;   // скільки мовчання (мс) після слів означає «договорив»
+const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і надсилаємо самі; звичайно людина натискає мікрофон
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
 
 // текст рядка «що записано» поточною мовою
@@ -34,7 +34,7 @@ export function Assist({ s, date, day, editDay, onClose }) {
   const [busy, setBusy] = useState(false);
   const [rec, setRec] = useState(false);
   const [mute, setMute] = useState(false);
-  const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0);
+  const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0), done = useRef(true);
   const say = m => setMsgs(l => [...l, m]);
 
   // озвучення голосом мови інтерфейсу; немає такого голосу на пристрої — лише текст
@@ -46,7 +46,7 @@ export function Assist({ s, date, day, editDay, onClose }) {
   };
   const bot = txt => { say({ bot: txt }); speak(txt); };
 
-  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { window.speechSynthesis?.cancel(); sr.current?.abort(); }; }, []);
+  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { done.current = true; window.speechSynthesis?.cancel(); sr.current?.abort(); }; }, []);
   useEffect(() => { chat.current.scrollTop = chat.current.scrollHeight; }, [msgs, busy]);
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
 
@@ -64,19 +64,32 @@ export function Assist({ s, date, day, editDay, onClose }) {
     bot(t(saved.current++ ? 'as_ok' : 'as_saved'));   // довга підказка про виправлення — лише вперше
   };
 
-  // голос мовою інтерфейсу: слухаємо, поки людина говорить (текст видно в полі),
-  // надсилаємо, коли вона натисне мікрофон ще раз або помовчить SILENCE мс; після тапу на рядок — дописується до «Сон: »
+  // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).
+  // Chrome (особливо на Android) сам вимикає мікрофон на паузі — тоді одразу вмикаємо знову й дописуємо далі.
+  // Запобіжник: SILENCE мс тиші — вважаємо, що договорив. Після тапу на рядок текст дописується до «Сон: ».
   const listen = () => {
-    if (rec) return sr.current?.stop();
+    if (rec) { done.current = true; return sr.current?.stop(); }
     window.speechSynthesis?.cancel();
-    const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
-    const pre = text ? text + ' ' : '';
-    let heard = '', quiet;
-    const wait = (ms = SILENCE) => { clearTimeout(quiet); quiet = setTimeout(() => r.stop(), ms); };
-    r.onresult = e => { heard = joinSpeech(e.results); setText(pre + heard); wait(); };
-    r.onerror = e => { if (e.error === 'not-allowed') say({ bot: t('as_mic_denied') }); else if (e.error === 'no-speech' && !heard) say({ bot: t('as_nospeech') }); };
-    r.onend = () => { clearTimeout(quiet); setRec(false); if (heard.trim()) send(pre + heard); };
-    setRec(true); r.start(); wait(8000);   // перед першим словом — більше часу подумати
+    done.current = false;
+    let pre = text ? text + ' ' : '', heard = '', any = false, quiet;
+    const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { done.current = true; sr.current?.stop(); }, SILENCE); };
+    const start = () => {
+      const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
+      r.onresult = e => { heard = joinSpeech(e.results); any = true; setText(pre + heard); wait(); };
+      r.onerror = e => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;   // пауза — не помилка, слухаємо далі
+        done.current = true; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say({ bot: t('as_mic_denied') });
+      };
+      r.onend = () => {
+        if (r.ended) return; r.ended = true;   // одна сесія — один кінець (захист від подвійного надсилання)
+        if (heard) { pre += heard + ' '; heard = ''; }
+        if (!done.current) return start();
+        clearTimeout(quiet); setRec(false);
+        if (any) send(pre); else say({ bot: t('as_nospeech') });
+      };
+      r.start();
+    };
+    setRec(true); start(); wait();
   };
   const fix = k => { setText(t(k) + ': '); inp.current.focus(); };
 
