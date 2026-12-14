@@ -25,6 +25,7 @@
 | heartbeat.mp3 | 384662 | Heartbeat.wav |
 | boo.mp3 | 570467 | Best Boo.wav |
 | creak.mp3 | 590171 | Creaking in Room 8.wav |
+| rut.mp3 | 653533 | Deer rut - Brame Cerf 02.wav (осінній олень, грає з 2,4 с) |
 
 ## Друга частина — mixkit.co (14.12.2026)
 Ліцензія **Mixkit Sound Effects Free License** (https://mixkit.co/license/#sfxFree): безкоштовно в застосунках, згадка автора не потрібна.
@@ -38,6 +39,7 @@
 | teddy.mp3 | 1968 | Small monster growl | ведмедик 🧸 |
 | bird.mp3 | 2432 | Bird singing and flapping wings | пташка (весна) |
 | deerN.mp3 | 584 | Sleigh Bells | олень (Новий рік) |
+| snort.mp3 | 80 | Hard big horse snort | олень (зима) |
 | bat.mp3 | 314 | Little bat squeak | кажан |
 | ghost.mp3 | 1340 | Ghost fire swoosh | привид |
 | mulled.mp3 | 2836 | Glasses clinking | глінтвейн |

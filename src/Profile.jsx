@@ -213,14 +213,13 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
             : install.prompt ? <button class="primary" onClick={install.run}>{t('install')}</button>
             : <p class="note">{t('install_hint')}</p>}
           <p class="note">{t('offline')}</p>
+          {/* повтор знайомства — лише перші 14 днів після нього, далі він уже не потрібен */}
+          {!(Date.now() - Date.parse(st.touredAt) > 14 * 864e5) && <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>}
         </section>
-        {/* чесно про те, куди йдуть дані */}
-        <section class="card priv"><h2>🔒 {t('privacy')}</h2>
+        {/* чесно про те, куди йдуть дані; згорнуто — лише заголовок і один рядок */}
+        <details class="card priv"><summary><h2>🔒 {t('privacy')}</h2><small>{t('priv_short')}</small></summary>
           {[1, 2, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}
-        </section>
-        <section class="card"><h2>{t('tour_again_h')}</h2>
-          <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>
-        </section>
+        </details>
       </div></div>
     </div>
   );

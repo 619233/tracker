@@ -42,6 +42,7 @@ export const DECO = {
   autumn: { fall: 'leaf', pile: 'leaves', branch: 'maple', family: 'autumn', scene: 'autumn', find: '🍄', figs: [
     F('🦔', 'Їжачок|Ёжик|Hedgehog|Riccio', 'p-sniff', ['Пф-пф 🍎|Пф-пф 🍎|Sniff-sniff 🍎|Snif-snif 🍎', 'Шурх-шурх 🍂|Шурх-шурх 🍂|Rustle-rustle 🍂|Fruscio-fruscio 🍂', 'Я колючий!|Я колючий!|I’m prickly!|Sono pungente!'], { k: 'roll', bits: ['leaf', '🍎', '🍄'], snd: 'sniff' }),
     F('🦉', 'Сова|Сова|Owl|Gufo', 'p-nod', ['Угу! 🌙|Угу! 🌙|Hoot! 🌙|Uh-uh! 🌙', 'Угу-угу…|Угу-угу…|Hoo-hoo…|Uh-uh…', 'Хто тут?|Кто тут?|Who’s there?|Chi c’è?'], { k: 'fly', bits: ['feather', 'leaf'], snd: 'hoot' }),
+    F('🦌', 'Олень|Олень|Deer|Cervo', 'p-nod', ['Осінній ліс 🍂|Осенний лес 🍂|Autumn forest 🍂|Bosco d’autunno 🍂', 'Мої роги — найкращі! 🦌|Мои рога — лучшие! 🦌|My antlers are the best! 🦌|Le mie corna sono le più belle! 🦌'], { k: 'walk', bits: ['leaf', '🌰'] }),
     F('🐿️', 'Білочка|Белочка|Squirrel|Scoiattolo', 'p-jump', ['Горішок! 🌰|Орешек! 🌰|A nut! 🌰|Una nocciola! 🌰', 'Запаси на зиму!|Запасы на зиму!|Stocking up for winter!|Faccio scorte per l’inverno!', 'Цок-цок|Цок-цок|Chitter-chatter|Chiacchiera-chiacchiera'], { k: 'walk', bits: ['🌰', 'leaf'], snd: 'squeak' }),
     F('🍄', 'Грибочок|Грибочек|Mushroom|Funghetto', 'p-swing', ['|||'], { sway: 1, bits: ['spore', 'spore', 'leaf'], snd: 'pop' }),
     F('☕', 'Кава|Кофе|Coffee|Caffè', 'p-sip', ['Тепла кава ☕|Тёплый кофе ☕|Warm coffee ☕|Caffè caldo ☕', 'Тепло і затишно ☕|Тепло и уютно ☕|Warm and cosy ☕|Caldo e accogliente ☕'], { hot: 1, bits: ['✨', 'leaf'] }),
@@ -155,10 +156,10 @@ export const DECO = {
 // Звуки фігурок (14.12): справжні записи з freesound.org (CC0) і mixkit.co (Mixkit License), вибрані користувачем на слух; список — public/snd/README.md.
 // Фігурка без свого запису — мовчить (синтез звучав ненатурально). Ключ — тема → емодзі фігурки.
 const VOICE = {
-  winter: { '☃️': 'snow', '🐧': 'penguin', '🐁': 'mouse', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
+  winter: { '☃️': 'snow', '🦌': 'snort', '🐧': 'penguin', '🐁': 'mouse', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
   spring: { '🐝': 'buzz', '🐦': 'bird', '🦌': 'branch', '🍯': 'honey', '🍵': 'teaS' },
   summer: { '🦋': 'flutter', '🐚': 'shell', '🦀': 'click', '🍹': 'lemon' },
-  autumn: { '🦔': 'sniff', '🦉': 'hoot', '🐿️': 'squirrel', '🍄': 'mush', '☕': 'coffee', '🍎': 'crunch' },
+  autumn: { '🦔': 'sniff', '🦌': 'rut', '🦉': 'hoot', '🐿️': 'squirrel', '🍄': 'mush', '☕': 'coffee', '🍎': 'crunch' },
   mykolai: { '🎁': 'paper', '🍭': 'lolly', '☃️': 'snow', '🍪': 'ginger', '🥛': 'milk' },
   christmas: { '🌟': 'star', '🔔': 'bell', '🕯️': 'candle', '🐑': 'bleat', '🐐': 'goat', '🫖': 'kettle' },
   newyear: { '🎄': 'tree', '🎁': 'paper', '🧸': 'teddy', '🍾': 'pop', '🦌': 'deerN', '☕': 'cocoa' },
@@ -243,19 +244,21 @@ const SND = {
 // записи: вантажаться при першому тапі, далі з памʼяті; тихо, не довше 2,6 с, з плавним згасанням
 const FILES = new Set(['bleat', 'goat', 'hoot', 'coo', 'meow', 'chirp', 'sniff', 'click', 'crunch', 'snow', 'flutter', 'buzz', 'bell', 'pop', 'paper', 'kettle', 'twang', 'heartbeat', 'boo', 'creak',
   'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'mouse', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
-  'santa', 'magic', 'harp', 'coin', 'hat', 'frog', 'fiddle', 'eagle', 'sausage', 'melon', 'burger', 'turkey', 'oven', 'popcorn', 'cutting', 'syrup', 'hockey', 'leaves', 'fire', 'boom', 'sparkle', 'gallop', 'goose', 'chips', 'timber']);
+  'santa', 'magic', 'harp', 'coin', 'hat', 'frog', 'fiddle', 'eagle', 'sausage', 'melon', 'burger', 'turkey', 'oven', 'popcorn', 'cutting', 'syrup', 'hockey', 'leaves', 'fire', 'boom', 'sparkle', 'gallop', 'goose', 'chips', 'timber', 'snort', 'rut']);
 // вирівнювання гучності (14.12): множник під гучність найгучніших 50-мс шматків кожного запису (90-й перцентиль), щоб усі звучали однаково;
 // пік не вище 0,95. Їжачок (sniff) і зайчик/кролик (sniff2) — без змін, так попросив користувач.
 // гучність кожного файлу: однаковий рівень у найгучніших 0,4 с, але пік не вище 0,95 (вимірено 14.12 у браузері). sniff/sniff2 — свідомо як є
-const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mouse: 1.63, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11};
+const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mouse: 1.63, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
+// з якої секунди грати запис (найвиразніший шматок не на початку)
+const OFF = { rut: 2.4 };
 const BUF = {};
 function playFile(k) {
   const c = ac(), url = (import.meta.env?.BASE_URL ?? '/') + 'snd/' + k + '.mp3';
   (BUF[k] ||= fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))).then(buf => {
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, len = Math.min(buf.duration, 2.6);
+    const off = OFF[k] || 0, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, len = Math.min(buf.duration - off, 2.6);
     s.buffer = buf; const v = .45 * (LOUD[k] ?? 1);
     g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + len - .3); g.gain.linearRampToValueAtTime(0, t + len);
-    s.connect(g).connect(c.destination); s.start(t); s.stop(t + len + .02);
+    s.connect(g).connect(c.destination); s.start(t, off); s.stop(t + len + .02);
   }).catch(() => { delete BUF[k]; });
 }
 const play = k => { if (!cfg.sound || !k) return; try { if (FILES.has(k)) playFile(k); else SND[k]?.(); } catch {} };

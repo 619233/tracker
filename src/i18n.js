@@ -292,9 +292,9 @@ const D = {
   tour_next: ['Далі', 'Дальше', 'Next', 'Avanti'],
   tour_start: ['Почнімо', 'Поехали', 'Let’s go', 'Iniziamo'],
   tour_end: ['Зрозуміло, почати!', 'Понятно, начать!', 'Got it, let’s start!', 'Capito, iniziamo!'],
-  tour_again_h: ['Знайомство', 'Знакомство', 'Tour', 'Tour'],
   tour_again: ['Показати знайомство ще раз', 'Показать знакомство ещё раз', 'Show the tour again', 'Mostra di nuovo il tour'],
   // «Приватність» у профілі: питання — коротка відповідь, людською мовою
+  priv_short: ['Бачиш їх лише ти. Розповіді асистенту читає ШІ. Тапни, щоб прочитати більше.', 'Видишь их только ты. Рассказы ассистенту читает ИИ. Тапни, чтобы прочитать больше.', 'Only you see it. An AI reads what you tell the assistant. Tap to read more.', 'Li vedi solo tu. Un’IA legge ciò che dici all’assistente. Tocca per saperne di più.'],
   privacy: ['Твої дані — твої', 'Твои данные — твои', 'Your data is yours', 'I tuoi dati sono tuoi'],
   pq1: ['Хто бачить мої записи?', 'Кто видит мои записи?', 'Who can see my entries?', 'Chi vede i miei dati?'],
   pa1: ['Тільки ти. Записи лежать на твоєму телефоні й у твоєму акаунті, і база нікого іншого туди не пускає — навіть інших людей із цим трекером.', 'Только ты. Записи лежат на твоём телефоне и в твоём аккаунте, и база никого другого туда не пускает — даже других людей с этим трекером.', 'Only you. Entries live on your phone and in your account, and the database lets no one else in — not even other people using this tracker.', 'Solo tu. I dati stanno sul tuo telefono e nel tuo account, e il database non fa entrare nessun altro — nemmeno altre persone con questo tracker.'],

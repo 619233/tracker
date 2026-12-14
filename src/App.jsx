@@ -283,7 +283,7 @@ export function App() {
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
-      {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={k => go(() => setTab(k), 0)} onDone={() => update(n => { n.settings.toured = true; n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
+      {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={k => go(() => setTab(k), 0)} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
