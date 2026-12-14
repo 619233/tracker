@@ -112,17 +112,36 @@ export function easterDate(y) {
   const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7, m = Math.floor((d + e + 114) / 31), day = (d + e + 114) % 31 + 1;
   return new Date(y, m - 1, day + 13);
 }
-// тема оформлення за датою 'YYYY-MM-DD'; birthday — 'MM-DD' з «Профілю» (має перевагу над усім)
-export function seasonKey(iso, birthday) {
+// католицький / протестантський Великдень (григоріанська пасхалія, алгоритм «анонімного григоріанського» обчислення)
+export function westEasterDate(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mon = Math.floor((h + l - 7 * m + 114) / 31), day = (h + l - 7 * m + 114) % 31 + 1;
+  return new Date(y, mon - 1, day);
+}
+// тема оформлення за датою 'YYYY-MM-DD'; birthday — 'MM-DD' з «Профілю» (має перевагу над усім);
+// country — чиї свята: ua (типово), pl, de (Німеччина, Австрія, Швейцарія), us, ca, gb (Британія, Ірландія), none (інша країна — лише спільні);
+// easter — для none: 'west' (типово) чи 'orth' (Молдова, Румунія, Греція…)
+export function seasonKey(iso, birthday, country = 'ua', easter = 'west') {
   if (birthday && iso.slice(5) === birthday) return 'birthday';
-  const d = parseIso(iso), m = d.getMonth(), md = m * 100 + d.getDate(), de = Math.round((d - easterDate(d.getFullYear())) / 864e5);
+  const d = parseIso(iso), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), md = m * 100 + day, c = country;
+  const orth = c === 'ua' || (c === 'none' && easter === 'orth');
+  const de = Math.round((d - (orth ? easterDate(y) : westEasterDate(y))) / 864e5);
   if (de >= -6 && de <= 1) return 'easter';   // Великодній тиждень
-  if (md >= 1105 && md <= 1106) return 'mykolai';
-  if (md >= 1123 && md <= 1126) return 'christmas';
+  if (['ua', 'pl', 'de'].includes(c) && md >= 1105 && md <= 1106) return 'mykolai';   // Миколай / Mikołajki / Nikolaus
+  if (md >= 1123 && md <= 1126) return c === 'ua' || c === 'pl' ? 'christmas' : 'xmas';   // з колядниками — Україна й Польща
   if (md >= 1127 || md <= 5) return 'newyear';
-  if (md === 6) return 'vodokhreshche';
+  if (c === 'ua' && md === 6) return 'vodokhreshche';
   if (md >= 113 && md <= 114) return 'valentine';
-  if (md >= 723 && md <= 724) return 'independence';
+  if (c === 'ua' && md >= 723 && md <= 724) return 'independence';
+  if ((c === 'us' || c === 'gb') && md >= 216 && md <= 217) return 'stpatrick';   // 16–17 березня
+  if (c === 'us' && md >= 603 && md <= 604) return 'july4';                     // 3–4 липня
+  if (c === 'ca' && (md === 530 || md === 601)) return 'canadaday';             // 30 червня – 1 липня
+  if (c === 'us') { const th = 22 + (11 - new Date(y, 10, 1).getDay()) % 7; if (m === 10 && (day === th || day === th + 1)) return 'thanksgiving'; }   // 4-й четвер листопада
+  if (c === 'ca') { const th = 8 + (8 - new Date(y, 9, 1).getDay()) % 7; if (m === 9 && (day === th || day === th - 1)) return 'thanksgiving'; }        // 2-й понеділок жовтня
+  if (c === 'gb' && md >= 1004 && md <= 1005) return 'bonfire';    // Ніч Гая Фокса, 4–5 листопада
+  if (c === 'pl' && md >= 1010 && md <= 1011) return 'plindep';    // День Незалежності Польщі, 11 листопада
+  if (c === 'de' && md >= 1010 && md <= 1011) return 'martin';     // День святого Мартіна, 11 листопада
   if (md >= 929 && md <= 1001) return 'halloween';
   return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
 }

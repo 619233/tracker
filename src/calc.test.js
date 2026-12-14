@@ -151,7 +151,7 @@ describe('етап 3', () => {
 });
 
 // ── Етап 3, п. 7: сезони й свята ──
-import { easterDate, seasonKey } from './calc.js';
+import { easterDate, westEasterDate, seasonKey } from './calc.js';
 import { DECO } from './decor.js';
 
 describe('сезони й свята', () => {
@@ -169,12 +169,30 @@ describe('сезони й свята', () => {
     expect([k('2026-08-24'), k('2026-10-31'), k('2026-11-01'), k('2026-11-02')]).toEqual(['independence', 'halloween', 'halloween', 'autumn']);
     expect([k('2026-04-06'), k('2026-04-05'), k('2026-04-13'), k('2026-04-14')]).toEqual(['easter', 'spring', 'easter', 'spring']);
   });
+  it('країна: США й «без країни»', () => {
+    expect(['2024-03-31', '2025-04-20', '2026-04-05', '2027-03-28'].map(d => isoDate(westEasterDate(+d.slice(0, 4))))).toEqual(['2024-03-31', '2025-04-20', '2026-04-05', '2027-03-28']);
+    const us = d => seasonKey(d, '', 'us'), no = d => seasonKey(d, '', 'none');
+    expect([us('2026-03-17'), us('2026-07-04'), us('2026-11-26'), us('2026-11-27'), us('2026-11-25'), us('2025-11-27')])
+      .toEqual(['stpatrick', 'july4', 'thanksgiving', 'thanksgiving', 'autumn', 'thanksgiving']);
+    expect([us('2026-12-25'), us('2026-12-06'), us('2027-01-06'), us('2026-08-24'), us('2026-04-05'), us('2026-04-12')])
+      .toEqual(['xmas', 'winter', 'winter', 'summer', 'easter', 'spring']);
+    expect([no('2026-03-17'), no('2026-07-04'), no('2026-11-26'), no('2026-12-25'), no('2026-10-31'), no('2027-02-14')])
+      .toEqual(['spring', 'summer', 'autumn', 'xmas', 'halloween', 'valentine']);
+  });
+  it('Польща, Німеччина, Канада, Британія, інша країна', () => {
+    const k = c => d => seasonKey(d, '', c), pl = k('pl'), de = k('de'), ca = k('ca'), gb = k('gb');
+    expect([pl('2026-12-06'), pl('2026-12-24'), pl('2026-11-11'), pl('2026-04-05'), pl('2026-08-24')]).toEqual(['mykolai', 'christmas', 'plindep', 'easter', 'summer']);
+    expect([de('2026-12-06'), de('2026-12-25'), de('2026-11-11'), de('2027-01-06')]).toEqual(['mykolai', 'xmas', 'martin', 'winter']);
+    expect([ca('2026-07-01'), ca('2026-10-12'), ca('2026-10-11'), ca('2026-10-13'), ca('2026-11-26'), ca('2025-10-13')]).toEqual(['canadaday', 'thanksgiving', 'thanksgiving', 'autumn', 'autumn', 'thanksgiving']);
+    expect([gb('2026-11-05'), gb('2026-03-17'), gb('2026-07-04')]).toEqual(['bonfire', 'stpatrick', 'summer']);
+    expect([seasonKey('2026-04-12', '', 'none', 'orth'), seasonKey('2026-04-12', '', 'none'), seasonKey('2026-04-05', '', 'none', 'orth')]).toEqual(['easter', 'spring', 'spring']);
+  });
   it('день народження — над усім', () => {
     expect(seasonKey('2026-12-25', '12-25')).toBe('birthday');
     expect(seasonKey('2026-12-26', '12-25')).toBe('christmas');
   });
   it('у кожної теми є дані, фігурки й репліки 3 мовами', () => {
-    ['winter', 'spring', 'summer', 'autumn', 'mykolai', 'christmas', 'newyear', 'vodokhreshche', 'valentine', 'easter', 'independence', 'halloween', 'birthday']
+    ['winter', 'spring', 'summer', 'autumn', 'mykolai', 'christmas', 'newyear', 'vodokhreshche', 'valentine', 'easter', 'independence', 'halloween', 'birthday', 'xmas', 'stpatrick', 'july4', 'thanksgiving', 'canadaday', 'bonfire', 'plindep', 'martin']
       .forEach(k => {
         expect(DECO[k], k).toBeTruthy();
         DECO[k].figs.forEach(f => {

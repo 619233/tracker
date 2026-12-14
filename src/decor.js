@@ -93,6 +93,57 @@ export const DECO = {
     F('🦇', 'Кажан|Летучая мышь|Bat', 'p-nod', ['Ій-ій!|Ий-ий!|Eek-eek!'], { k: 'fly', bits: ['🦇'] }),
     F('👻', 'Привид|Привидение|Ghost', 'p-float', ['Бу! 👻|Бу! 👻|Boo! 👻', 'У-у-у…|У-у-у…|Ooo-ooo…'], { bits: ['mist', 'mist'], snd: 'whoo' }),
     F('🪦', 'Надгробок|Надгробие|Tombstone', 'p-wiggle', ['Тут спочиває вчорашня лінь 💤|Здесь покоится вчерашняя лень 💤|Here lies yesterday’s laziness 💤'], { k: 'grave', bits: ['🦴', '🌫️'], snd: 'creak' })] },
+  // ── США (вибір країни в «Профілі», 14.12) ──
+  xmas: { ...WIN, garland: 1, stockings: 1, scene: 'fir', find: '🌟', figs: [
+    F('🎅', 'Санта|Санта|Santa', 'p-jump', ['Хо-хо-хо! 🎁|Хо-хо-хо! 🎁|Ho-ho-ho! 🎁', 'Ти був слухняним? 😉|Ты был послушным? 😉|Have you been good? 😉', 'Сани готові 🛷|Сани готовы 🛷|Sleigh is ready 🛷'], { k: 'walk', svg: 'santa', bits: ['🎁', 'flake'] }),
+    F('🥛', 'Молоко й печиво для Санти|Молоко и печенье для Санты|Milk and cookies for Santa', 'p-sip', ['Санта любить молоко 🥛|Санта любит молоко 🥛|Santa loves milk 🥛', 'І печиво! 🍪|И печенье! 🍪|And cookies! 🍪'], { svg: 'milk', bits: ['drop', 'crumb', 'crumb'] }),
+    F('☃️', 'Сніговик|Снеговик|Snowman', 'p-jump', ['Веселого Різдва! 🎄|Весёлого Рождества! 🎄|Merry Christmas! 🎄', 'Де моя морква? 🥕|Где моя морковка? 🥕|Where’s my carrot? 🥕'], { bits: ['snowball', 'flake', '🥕'] }),
+    F('🦌', 'Рудольф|Рудольф|Rudolph', 'p-nod', ['Мій ніс світиться! ✨|Мой нос светится! ✨|My nose glows! ✨', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔'], { k: 'walk', bits: ['flake', '✨'] }),
+    F('🔔', 'Дзвоник|Колокольчик|Bell', 'p-ring', ['Дзінь-дзінь! 🔔|Дзинь-дзинь! 🔔|Ding-dong! 🔔'], { bits: ['note', '✨'] })] },
+  stpatrick: { fall: 'clover', family: 'stpatrick', scene: 'spring', find: '🍀', figs: [
+    F('☘️', 'Конюшина|Клевер|Shamrock', 'p-swing', ['На щастя! ☘️|На удачу! ☘️|For luck! ☘️', 'Зелений день 💚|Зелёный день 💚|A green day 💚'], { sway: 1, bits: ['leaf', '✨'] }),
+    F('🌈', 'Веселка|Радуга|Rainbow', 'p-rainbow', ['А в кінці — золото! 🪙|А в конце — золото! 🪙|Gold at the end! 🪙'], { sway: 1, bits: ['✨', '✨'] }),
+    F('🪙', 'Монетка|Монетка|Gold coin', 'p-hop', ['Дзень! ✨|Дзинь! ✨|Clink! ✨', 'Золото лепрекона|Золото лепрекона|Leprechaun’s gold'], { k: 'roll', bits: ['✨', '✨'] }),
+    F('🎩', 'Капелюх|Шляпа|Top hat', 'p-tip', ['Святковий капелюх 🎩|Праздничная шляпа 🎩|Party hat 🎩'], { bits: ['☘️', '✨'] }),
+    F('🐸', 'Жабка|Лягушка|Frog', 'p-frog', ['Ква! 💚|Ква! 💚|Ribbit! 💚', 'Я теж зелена!|Я тоже зелёная!|I’m green too!'], { k: 'walk', svg: 'frog', bits: ['drop', 'leaf'] }),
+    F('🎻', 'Скрипка|Скрипка|Fiddle', 'p-dance', ['Ірландська мелодія 🎶|Ирландская мелодия 🎶|An Irish tune 🎶', 'Танцюймо! 💚|Танцуем! 💚|Let’s dance! 💚'], { sway: 1, bits: ['note', 'note'] })] },
+  july4: { fall: 'ribbon', rc: ['#b22234', '#ffffff', '#3c3b6e'], family: 'july4', scene: 'summer', find: '🎆', figs: [
+    F('🇺🇸', 'Прапор|Флаг|Flag', 'p-wave', ['З Днем незалежності! 🎆|С Днём независимости! 🎆|Happy Fourth of July! 🎆'], { sway: 1, bits: ['✨', '⭐'] }),
+    F('🦅', 'Орел|Орёл|Eagle', 'p-nod', ['Свобода! 🦅|Свобода! 🦅|Freedom! 🦅', 'Лечу високо ☁️|Лечу высоко ☁️|Flying high ☁️'], { k: 'fly', bits: ['feather', 'feather'] }),
+    F('🌭', 'Хот-дог|Хот-дог|Hot dog', 'p-wiggle', ['Пікнік! 🧺|Пикник! 🧺|Picnic! 🧺', 'З гірчицею 😋|С горчицей 😋|With mustard 😋'], { bits: ['crumb', 'crumb'] }),
+    F('🍉', 'Кавун|Арбуз|Watermelon', 'p-squash', ['Соковитий! 🍉|Сочный! 🍉|So juicy! 🍉'], { bits: ['drop', 'seed'] }),
+    F('🍔', 'Бургер|Бургер|Burger', 'p-squash', ['З гриля! 🔥|С гриля! 🔥|Off the grill! 🔥'], { bits: ['crumb', 'crumb'] })] },
+  thanksgiving: { fall: 'leaf', pile: 'leaves', branch: 'maple', family: 'thanksgiving', scene: 'autumn', find: '🌽', figs: [
+    F('🦃', 'Індичка|Индейка|Turkey', 'p-waddle', ['Гул-гул! 🍂|Гулы-гулы! 🍂|Gobble-gobble! 🍂', 'Дякую за все! 🙏|Спасибо за всё! 🙏|Thankful for everything! 🙏'], { k: 'walk', bits: ['feather', 'feather', 'leaf'] }),
+    F('🥧', 'Гарбузовий пиріг|Тыквенный пирог|Pumpkin pie', 'p-squash', ['Ще шматочок? 😋|Ещё кусочек? 😋|One more slice? 😋'], { goo: '#e9a04a', bits: ['🥧', 'crumb', 'crumb'] }),
+    F('🌽', 'Кукурудза|Кукуруза|Corn', 'p-wiggle', ['Урожай! 🌾|Урожай! 🌾|Harvest! 🌾'], { bits: ['grain', 'grain'] }),
+    F('🍠', 'Батат|Батат|Sweet potato', 'p-squash', ['Запечений 🔥|Запечённый 🔥|Roasted 🔥'], { bits: ['crumb'] }),
+    F('🍎', 'Яблучко|Яблочко|Apple', 'p-squash', ['||'], { bits: ['seed', 'drop'] })] },
+  // ── Канада, Британія, Польща, Німеччина (14.12) ──
+  canadaday: { fall: 'leaf', family: 'canadaday', scene: 'summer', find: '🍁', figs: [
+    F('🇨🇦', 'Прапор|Флаг|Flag', 'p-wave', ['З Днем Канади! 🍁|С Днём Канады! 🍁|Happy Canada Day! 🍁'], { sway: 1, bits: ['✨', '🍁'] }),
+    F('🦫', 'Бобер|Бобр|Beaver', 'p-waddle', ['Будую греблю 🪵|Строю плотину 🪵|Building a dam 🪵', 'Хрусь-хрусь!|Хрусь-хрусь!|Gnaw-gnaw!'], { k: 'walk', bits: ['leaf', 'crumb'] }),
+    F('🥞', 'Млинці з кленовим сиропом|Блины с кленовым сиропом|Pancakes with maple syrup', 'p-squash', ['Кленовий сироп! 🍁|Кленовый сироп! 🍁|Maple syrup! 🍁'], { goo: '#c98a2e', bits: ['🥞', 'drop'] }),
+    F('🏒', 'Хокейна ключка|Хоккейная клюшка|Hockey stick', 'p-swing', ['Гол! 🥅|Гол! 🥅|Goal! 🥅'], { sway: 1, bits: ['✨', '✨'] }),
+    F('🍁', 'Кленовий лист|Кленовый лист|Maple leaf', 'p-swing', ['||'], { sway: 1, bits: ['leaf', 'leaf'] })] },
+  bonfire: { fall: 'firefly', family: 'bonfire', scene: 'autumn', find: '🎇', figs: [
+    F('🔥', 'Багаття|Костёр|Bonfire', 'p-flicker', ['Remember, remember… 🎆|Remember, remember… 🎆|Remember, remember… 🎆', 'Тепло 🔥|Тепло 🔥|So warm 🔥'], { candle: 1, bits: ['ember', 'ember'] }),
+    F('🎆', 'Феєрверк|Фейерверк|Fireworks', 'p-shine', ['Бум! ✨|Бум! ✨|Boom! ✨'], { sway: 1, bits: ['✨', '⭐', 'confetti'] }),
+    F('🎇', 'Бенгальський вогник|Бенгальский огонь|Sparkler', 'p-swing', ['Ш-ш-ш ✨|Ш-ш-ш ✨|Fizz ✨'], { sway: 1, bits: ['ember', '✨'] }),
+    F('🍎', 'Яблуко в карамелі|Яблоко в карамели|Toffee apple', 'p-squash', ['Солодке! 🍬|Сладкое! 🍬|So sweet! 🍬'], { bits: ['seed', 'drop'] }),
+    F('🦉', 'Сова|Сова|Owl', 'p-nod', ['Угу! 🌙|Угу! 🌙|Hoo-hoo! 🌙'], { k: 'fly', bits: ['feather', 'feather'] })] },
+  plindep: { fall: 'ribbon', rc: ['#ffffff', '#dc143c'], family: 'plindep', scene: 'autumn', find: '🌹', figs: [
+    F('🇵🇱', 'Прапор|Флаг|Flag', 'p-wave', ['Свято Незалежності! 🎆|Праздник Независимости! 🎆|Independence Day! 🎆'], { sway: 1, bits: ['✨', '🌹'] }),
+    F('🦅', 'Орел|Орёл|Eagle', 'p-nod', ['Білий орел 🦅|Белый орёл 🦅|The White Eagle 🦅'], { k: 'fly', bits: ['feather', 'feather'] }),
+    F('🥐', 'Рогалик святого Мартіна|Рогалик святого Мартина|St. Martin’s croissant', 'p-wiggle', ['З маком! 😋|С маком! 😋|With poppy seeds! 😋'], { bits: ['crumb', 'crumb'] }),
+    F('🌹', 'Троянда|Роза|Rose', 'p-swing', ['||'], { sway: 1, bits: ['petal', 'petal'] }),
+    F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Памʼятаємо 🕯️|Помним 🕯️|We remember 🕯️'], { candle: 1, bits: ['ember', '✨'] })] },
+  martin: { fall: 'leaf', pile: 'leaves', branch: 'maple', family: 'martin', scene: 'autumn', find: '🏮', figs: [
+    F('🏮', 'Ліхтарик|Фонарик|Lantern', 'p-lamp', ['||'], { sway: 1, bits: ['✨', 'ember'] }),
+    F('🐎', 'Кінь святого Мартіна|Конь святого Мартина|St. Martin’s horse', 'p-nod', ['І-го-го! 🍂|И-го-го! 🍂|Neigh! 🍂'], { k: 'walk', bits: ['leaf', 'leaf'] }),
+    F('🪿', 'Гуска|Гусь|Goose', 'p-waddle', ['Га-га-га!|Га-га-га!|Honk-honk!'], { k: 'walk', bits: ['feather', 'feather'] }),
+    F('🥨', 'Брецель|Брецель|Pretzel', 'p-wiggle', ['Солоний 🧂|Солёный 🧂|Salty 🧂'], { bits: ['crumb', 'crumb'] }),
+    F('🕯️', 'Свічка|Свеча|Candle', 'p-flicker', ['Тепле світло 🕯️|Тёплый свет 🕯️|Warm light 🕯️'], { candle: 1, bits: ['ember', '✨'] })] },
   birthday: { fall: 'balloon', family: 'birthday', scene: 'cake', find: '🎁', figs: [
     F('🎂', 'Торт|Торт|Cake', 'p-dance', ['З днем народження! 🎉|С днём рождения! 🎉|Happy birthday! 🎉', 'Загадай бажання 🕯️|Загадай желание 🕯️|Make a wish 🕯️'], { goo: '#fde7ef', bits: ['🍰', '🍓', '🍒', '🕯️'], snd: 'party' }),
     F('🥳', 'Святкуємо|Празднуем|Party', 'p-dance', ['Ура! 🥳|Ура! 🥳|Hooray! 🥳'], { bits: ['confetti', '🎉'], snd: 'party' }),
@@ -113,6 +164,8 @@ const VOICE = {
   valentine: { '💝': 'heartbeat', '👼': 'twang', '🧸': 'teddy', '🍫': 'choc' },
   easter: { '🐇': 'sniff2' }, independence: { '🕊️': 'coo', '🌾': 'flag', '🇺🇦': 'flag' },
   halloween: { '🎃': 'boo', '🐈‍⬛': 'meow', '🦇': 'bat', '👻': 'ghost', '🪦': 'creak' },
+  xmas: { '🍪': 'ginger', '🥛': 'milk', '🦌': 'deerN', '🔔': 'bell' }, thanksgiving: { '🍎': 'crunch' },
+  bonfire: { '🦉': 'hoot', '🍎': 'crunch' }, plindep: { '🕯️': 'candle' }, martin: { '🕯️': 'candle' },
   birthday: { '🎂': 'cake', '🥳': 'party', '🎁': 'paper', '🧁': 'cupcake' },
 };
 for (const [k, v] of Object.entries(DECO)) v.figs.forEach(f => { f.snd = VOICE[k]?.[f.e]; });
@@ -206,6 +259,9 @@ const LEAF = ['M10 1l2 4 4-1-2 4 4 2-4 1 1 4-4-2-1 4-1-4-4 2 1-4-4-1 4-2-2-4 4 1
   'M10 2c3 1 2 3 4 4s2 3 1 4 1 3-1 4-1 3-4 4c-3-1-2-3-4-4s-2-3-1-4-1-3 1-4 2-3 4-4z', 'M10 3c6 2 7 10 0 15-7-5-6-13 0-15z'];
 const LEAFC = ['#e07a2c', '#c8452c', '#e9b53a', '#9b5a2a', '#d65f3a', '#b8862f', '#8f9a3a'];
 const leafSvg = (R, c) => `<svg viewBox="0 0 20 20" width="100%" height="100%"><path d="${pick(R, LEAF)}" fill="${c || pick(R, LEAFC)}"/><path d="M10 4v14" stroke="#0003" stroke-width=".8"/></svg>`;
+// трилиста конюшина (День святого Патрика): три серця навколо центру + стебло
+const CLOVER = R => { const c = pick(R, ['#4caf50', '#5fb56a', '#3f9a52', '#7cc576']), h = 'M10 10C7 7 3 7.5 3.5 4.5 4 2 7.5 2 10 5 12.5 2 16 2 16.5 4.5 17 7.5 13 7 10 10Z';
+  return `<svg viewBox="0 0 20 20" width="100%" height="100%">${[0, 120, 240].map(a => `<path d="${h}" transform="rotate(${a} 10 10) translate(0 -1.5)" fill="${c}"/>`).join('')}<path d="M10 10q1 5 4 8" stroke="${c}" stroke-width="1.3" fill="none"/><circle cx="10" cy="10" r="1.2" fill="#0002"/></svg>`; };
 const PETALC = ['#f8c8d6', '#f3a5bd', '#fbe0e8', '#f7b4c8', '#fff4f7', '#eea0b9'];
 const dot = (d, bg, extra = '') => mkEl('i', '', `width:${d}px;height:${d}px;border-radius:50%;background:${bg};${extra}`);
 const R0 = Math.random;
@@ -243,16 +299,17 @@ function spawn(t, R = Math.random, first) {   // одна частинка; firs
   let css = `left:${R() * 96}%;--s:${s};--sw:${(R() - .5) * 80}px;--z:${(.03 + R() * .15).toFixed(2)};--rot:${(R() < .5 ? -1 : 1) * (300 + R() * 400)}deg`;
   if (t === 'flake') { p.className = 'p-flake'; p.innerHTML = FLAKE[Math.floor(R() * 3)]; css += `;--d:${9 + R() * 8}s`; }
   else if (t === 'dot') { p.className = 'p-dot'; css += `;--d:${7 + R() * 7}s`; }
-  else if (t === 'petal') { p.className = 'p-petal'; css += `;--pc:${pick(R, PETALC)};--d:${9 + R() * 8}s;border-radius:${R() < .5 ? '80% 0 80% 0' : '60% 10% 60% 50%'}`; }
+  else if (t === 'petal') { p.className = 'p-petal'; css += `;--pc:${pick(R, DECO[decoKey()]?.pc || PETALC)};--d:${9 + R() * 8}s;border-radius:${R() < .5 ? '80% 0 80% 0' : '60% 10% 60% 50%'}`; }
+  else if (t === 'clover') { p.className = 'p-leaf tap'; p.dataset.act = 'ptap'; p.innerHTML = CLOVER(R); css += `;--d:${9 + R() * 8}s`; }
   else if (t === 'leaf') { p.className = 'p-leaf tap'; p.dataset.act = 'ptap'; p.innerHTML = leafSvg(R); css += `;--d:${9 + R() * 8}s`; }
   else if (t === 'firefly') { p.className = 'p-firefly'; css += `;top:${20 + R() * 70}%;--d:${3 + R() * 4}s`; }
   else if (t === 'balloon') { p.className = 'p-rise p-balloon tap'; p.dataset.act = 'ptap'; css += `;--pc:${pick(R, ['#e5737f', '#7cc4e8', '#f4c542', '#9ad18b', '#c79be8', '#f39bc2'])};--d:${14 + R() * 8}s`; }
   else if (t === 'heart') { p.className = 'p-rise tap'; p.dataset.act = 'ptap'; p.innerHTML = pic(pick(R, ['💗', '💕', '❤️', '💖'])); css += `;--d:${13 + R() * 8}s`; }
-  else if (t === 'ribbon') { p.className = 'p-ribbon'; css += `;--pc:${R() < .5 ? '#0057b7' : '#ffd500'};--d:${9 + R() * 7}s`; }
+  else if (t === 'ribbon') { p.className = 'p-ribbon'; css += `;--pc:${pick(R, DECO[decoKey()]?.rc || ['#0057b7', '#ffd500'])};--d:${9 + R() * 7}s`; }
   else if (t === 'bat') { p.className = 'p-bat tap'; p.dataset.act = 'ptap'; p.innerHTML = batHTML(); css += `;top:${10 + R() * 50}%;--d:${12 + R() * 6}s`; }
   p.style.cssText = css + delay; p.dataset.t = t; return p;
 }
-const FALL = { snow: [['flake', 20], ['dot', 26]], petal: [['petal', 22]], leaf: [['leaf', 22]], firefly: [['firefly', 16]], heart: [['heart', 8], ['petal', 8]],
+const FALL = { clover: [['clover', 20]], snow: [['flake', 20], ['dot', 26]], petal: [['petal', 22]], leaf: [['leaf', 22]], firefly: [['firefly', 16]], heart: [['heart', 8], ['petal', 8]],
   balloon: [['balloon', 7]], ribbon: [['ribbon', 18]], spooky: [['leaf', 12], ['bat', 3]] };
 let decoNow;
 export function applyDeco() {   // фонові частинки створюємо лише при зміні теми, а не при кожному перемальовуванні
@@ -333,7 +390,9 @@ function garland(card, R) {
   // дзвоник на нитці — висить у провисі гірлянди ближче до середини картки (там зазвичай вільно від тексту)
   const mid = Math.min(n - 1, Math.max(0, Math.floor(n / 2) + (R() < .5 ? -1 : 0))), bx = w * (mid + .5) / n;
   const bell = `<span class="bell" data-act="bell" role="button" aria-label="Дзвоник — подзвонити" style="left:${bx}px;animation-delay:-${(R() * 3).toFixed(2)}s">${pic('🔔')}</span>`;
-  g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}${bell}`;
+  // шкарпетки з подарунками (Різдво США) — висять у сусідніх провисах гірлянди, по боках від дзвоника
+  const sock = DECO[decoKey()]?.stockings ? [mid - 1, mid + 1].filter(j => j >= 0 && j < n).map(j => `<span class="bell sock" data-act="sock" role="button" aria-label="Шкарпетка з подарунками" style="left:${w * (j + .5) / n}px;animation-delay:-${(R() * 3).toFixed(2)}s">${pic('🧦')}</span>`).join('') : '';
+  g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}${bell}${sock}`;
   card.append(g);
 }
 /* гілки на кутку картки: лежать на краю, тап — трясуться й осипаються (чим частіше тиснеш, тим більше) */
@@ -404,6 +463,39 @@ function seat(R, cards, avoid = [], only) {   // only — сісти саме н
 const JAR = `<svg viewBox="0 0 24 30" width="26" height="30"><rect x="6" y="1" width="12" height="4" rx="1.5" fill="#b08a5a"/><path d="M5 6h14q2 0 2 3v16q0 4-4 4H7q-4 0-4-4V9q0-3 2-3z" fill="#ffffff2e" stroke="var(--sub)" stroke-width="1"/>
   <g class="jf"><circle cx="9" cy="14" r="1.6"/><circle cx="15" cy="20" r="1.6"/><circle cx="12" cy="24" r="1.4"/><circle cx="16" cy="12" r="1.3"/></g></svg>`;
 // Глінтвейн у скляному келиху з ручкою на короткій ніжці: гарячий червоний напій, апельсин на краю, кориця й аніс
+// Санта на весь зріст (у Fluent лише голова): шуба, пояс, чоботи, борода, шапка з помпоном
+const SANTA = `<svg class="fe" viewBox="0 0 40 50" width="34" height="42" aria-hidden="true"><defs>
+  <radialGradient id="sr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".6" stop-color="#e23b3b"/><stop offset="1" stop-color="#a51f2a"/></radialGradient>
+  <radialGradient id="sk" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe2cc"/><stop offset="1" stop-color="#f2b896"/></radialGradient>
+  <linearGradient id="sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe6ee"/></linearGradient></defs>
+  <ellipse cx="20" cy="48.3" rx="11" ry="1.6" fill="#0002"/>
+  <rect x="12.5" y="41" width="6.5" height="6.5" rx="2.5" fill="#2b2b33"/><rect x="21" y="41" width="6.5" height="6.5" rx="2.5" fill="#2b2b33"/>
+  <path d="M9 25Q20 19 31 25L33 41Q20 44 7 41Z" fill="url(#sr)"/>
+  <path d="M7 39.5Q20 43 33 39.5L33.4 43Q20 46.5 6.6 43Z" fill="url(#sw)"/><rect x="18.4" y="24" width="3.2" height="17" rx="1.5" fill="url(#sw)"/>
+  <rect x="8.2" y="32" width="23.6" height="3.4" rx="1.2" fill="#2b2b33"/><rect x="17.4" y="31.4" width="5.2" height="4.6" rx="1" fill="none" stroke="#f4c542" stroke-width="1.3"/>
+  <path d="M9.5 26Q4 30 5.5 36" stroke="url(#sr)" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M30.5 26Q36 30 34.5 36" stroke="url(#sr)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="5.6" cy="37" r="2.6" fill="#2b2b33"/><circle cx="34.4" cy="37" r="2.6" fill="#2b2b33"/>
+  <circle cx="20" cy="15" r="6.6" fill="url(#sk)"/>
+  <path d="M12.6 15Q12 25 20 28.5 28 25 27.4 15Q25 19.5 20 18.8 15 19.5 12.6 15Z" fill="url(#sw)"/>
+  <path d="M15.6 18.4Q18 16.3 20 17.6 22 16.3 24.4 18.4 22 19.6 20 18.6 18 19.6 15.6 18.4Z" fill="#fff" stroke="#d9e0e8" stroke-width=".4"/>
+  <circle cx="20" cy="16.4" r="1.5" fill="#f0908a"/><circle cx="17.3" cy="13.6" r=".9" fill="#3a2a2a"/><circle cx="22.7" cy="13.6" r=".9" fill="#3a2a2a"/>
+  <path d="M13 11Q14 2.5 21 3.4 27 4 30.5 9.5L27 10.6Q20 8.6 13 11Z" fill="url(#sr)"/><circle cx="31" cy="10.4" r="2.6" fill="url(#sw)"/>
+  <rect x="12" y="9.8" width="16.4" height="3.6" rx="1.8" fill="url(#sw)"/></svg>`;
+// жабка на весь зріст (у Fluent лише голова): сидить, великі очі, лапки
+const FROG = `<svg class="fe" viewBox="0 0 44 40" width="36" height="33" aria-hidden="true"><defs>
+  <radialGradient id="fg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#9be27f"/><stop offset=".55" stop-color="#5cbf4c"/><stop offset="1" stop-color="#2f8a3a"/></radialGradient>
+  <radialGradient id="fb" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#f4f9c8"/><stop offset="1" stop-color="#cfe39a"/></radialGradient></defs>
+  <ellipse cx="22" cy="38.4" rx="15" ry="1.6" fill="#0002"/>
+  <ellipse cx="9" cy="31" rx="7" ry="5.5" fill="url(#fg)"/><ellipse cx="35" cy="31" rx="7" ry="5.5" fill="url(#fg)"/>
+  <ellipse cx="22" cy="25" rx="12.5" ry="11" fill="url(#fg)"/><ellipse cx="22" cy="28" rx="7.5" ry="7" fill="url(#fb)"/>
+  <path d="M4 37.5q2-3 5-1.5 2-2 4 .5 2.5-1 3.5 1.5Z" fill="#4fae45"/><path d="M27.5 37.5q1-2.5 3.5-1.5 2-2.5 4-.5 3-1.5 5 2Z" fill="#4fae45"/>
+  <path d="M15.5 36.6q1-3 2.6-2.4 1.6-1.6 2.6.6Z" fill="#62c457"/><path d="M23.4 36.8q1-2.2 2.6-.6 1.6-.6 2.6 2.4Z" fill="#62c457"/>
+  <ellipse cx="22" cy="16" rx="13" ry="8.5" fill="url(#fg)"/>
+  <circle cx="13.5" cy="10" r="5.2" fill="url(#fg)"/><circle cx="30.5" cy="10" r="5.2" fill="url(#fg)"/>
+  <circle cx="13.5" cy="9.6" r="3.6" fill="#fff"/><circle cx="30.5" cy="9.6" r="3.6" fill="#fff"/>
+  <circle cx="14.2" cy="10" r="2" fill="#1d2a1d"/><circle cx="29.8" cy="10" r="2" fill="#1d2a1d"/><circle cx="14.9" cy="9.2" r=".7" fill="#fff"/><circle cx="30.5" cy="9.2" r=".7" fill="#fff"/>
+  <path d="M15.5 18.5Q22 23 28.5 18.5" stroke="#2c6b2f" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="12.4" cy="17.6" rx="1.8" ry="1.1" fill="#f59c9c" opacity=".7"/><ellipse cx="31.6" cy="17.6" rx="1.8" ry="1.1" fill="#f59c9c" opacity=".7"/></svg>`;
 const MULLED = `<svg viewBox="-4 0 44 44" width="37" height="37" aria-hidden="true"><defs>
 <linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3263a"/><stop offset="1" stop-color="#5e0f1e"/></linearGradient>
 <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient></defs>
@@ -421,7 +513,8 @@ const MULLED = `<svg viewBox="-4 0 44 44" width="37" height="37" aria-hidden="tr
 const batHTML = () => { const u = picUrl('🦇'); return u ? `<span class="batw"><img class="fl l" src="${u}" alt="" draggable="false"><img class="fl r" src="${u}" alt="" draggable="false"></span>` : '🦇'; };
 const WISP = '<svg viewBox="0 0 10 30"><path d="M5 29C1 23 9 18 5 12S8 4 5 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const STEAM = `<span class="steam">${WISP.repeat(3)}</span>`;   // казкова пара над гарячими напоями
-function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
+const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic('🍪')}</span></span>`;   // молоко, а біля нього печиво
+function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
 export function placeDeco() {
@@ -429,7 +522,7 @@ export function placeDeco() {
   const k = decoKey(); if (!k || !$('scroll')) return;
   // місця свої для кожної вкладки; знахідка — одна на день (day)
   const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, R = rng(id);
-  preload([T.find, '🐣', '🐥', '🪶', '🌸', '🍁', '🍂', '🌺', '🕷️', '🕸️', '💘', '💗', '💕', '💖', '❤️', '🦇', ...T.figs.flatMap(f => [f.e, ...(f.bits || []), ...(f.say.join(' ').match(EMO) || [])])]);   // і емодзі з реплік — щоб не зʼявлялись порожніми
+  preload([T.find, '🏅', '🎉', '⭐', ...(t('ach_' + T.family).match(EMO) || []), '🐣', '🐥', '🪶', '🌸', '🍁', '🍂', '🌺', '🕷️', '🕸️', '💘', '💗', '💕', '💖', '❤️', '🦇', ...T.figs.flatMap(f => [f.e, ...(f.bits || []), ...(f.say.join(' ').match(EMO) || [])])]);   // і емодзі з реплік — щоб не зʼявлялись порожніми
   if (DS.id !== id) DS = { id, day, figs: null, piles: null, gone: {}, hatch: 0 };
   const mic = document.querySelector('.tabs .mic');
   const cards = cardsNow();
@@ -742,7 +835,8 @@ const SCENE = {
 export const sceneOf = () => { const k = decoKey(); return k ? SCENE[DECO[k].scene] : null; };
 // один раз: градієнт снігу, обробники тапів, паралакс при прокрутці, перерахунок при зміні розміру; повертає «прибрати»
 const bellTap = b => { anim(b, 'ring'); play('bell'); buzz(); };   // дзвоник: дзеленчить і сильно розгойдується
-const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap, bell: bellTap };
+const sockTap = b => { anim(b, 'ring'); splash(b, ['🍬', '🎁', '✨'], 5, 40); buzz(); };   // шкарпетка: гойдається, з неї сиплються цукерки
+const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap, bell: bellTap, sock: sockTap };
 export function initDecor() {
   const app = $('app'), sc = $('scroll');
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');

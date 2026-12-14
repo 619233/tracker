@@ -37,6 +37,8 @@ export function migrate(s) {
   st.hint ??= 0;
   st.season ??= true;     // сезонне оформлення
   st.sound ??= true;      // звуки фігурок
+  st.country ??= 'ua';    // свята якої країни: ua | pl | de | us | ca | gb | none (інша — лише спільні)
+  st.easter ??= 'west';   // для «Інша країна»: західний чи православний Великдень
   st.birthday ??= '';     // 'MM-DD' — день народження для теми «День народження»
   st.welcomed ??= true;
   st.auto ??= false;      // тема «Авто» — як у системі телефона

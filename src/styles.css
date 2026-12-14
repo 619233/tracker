@@ -405,6 +405,13 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-spin{animation:fspin .8s ease}      @keyframes fspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.3)}}
 .fig.p-glow{animation:fglow .9s ease}      @keyframes fglow{35%{transform:scale(1.25);filter:drop-shadow(0 0 12px #ffd86b)}}
 .fig[class*=' p-']{animation-delay:0s!important}   /* тап-анімація з самого початку: інлайн-затримка (-1,3 с…) лише для погойдування */
+.fig.p-hop{animation:fhop .7s ease-in-out}  @keyframes fhop{35%{transform:translateY(-12px)}65%{transform:translateY(0) scale(1.06,.94)}}   /* монетка підстрибує, не крутиться */
+.fig.p-tip{animation:ftip 1.4s ease-in-out} @keyframes ftip{25%{transform:translateY(-8px) rotate(-12deg)}55%{transform:translateY(-8px) rotate(9deg)}80%{transform:translateY(-2px) rotate(-3deg)}}   /* капелюх плавно приподнімається */
+.fig.p-frog{animation:ffrog .9s cubic-bezier(.3,.6,.4,1)} @keyframes ffrog{18%{transform:scale(1.14,.8) translateY(3px)}45%{transform:translateY(-30px) scale(.9,1.14)}72%{transform:scale(1.18,.82)}86%{transform:scale(.96,1.04)}}   /* жабка: присіла — стрибок — приземлилась */
+.fig.p-rainbow .fe{animation:frain 2.2s ease-in-out} @keyframes frain{0%{clip-path:inset(0 0 0 0)}30%{clip-path:inset(0 0 0 100%)}31%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}   /* веселка зникає й знову тягнеться зліва направо */
+.fig.p-rainbow{animation:frainb 2.2s}  @keyframes frainb{to{opacity:1}}   /* щоб клас знявся після анімації */
+.fe.duo{position:relative;display:inline-block}.fe.duo .duo2{position:absolute;right:-.55em;bottom:-.05em;font-size:.62em}   /* печиво біля молока */
+.bell.sock{top:6px}.bell.sock .fl{width:22px;height:22px}
 .fig.p-lamp{animation:flamp 2.4s ease}     @keyframes flamp{15%,65%{filter:drop-shadow(0 0 6px #ffd56b) drop-shadow(0 0 16px #ffb733) brightness(1.15)}}   /* ліхтарик: тепле жовте світло */
 .fig.p-swing{animation:fswing 1.2s ease}   @keyframes fswing{20%{transform:rotate(16deg)}45%{transform:rotate(-12deg)}70%{transform:rotate(6deg)}}
 .fig.p-squash{animation:fsq .6s ease}      @keyframes fsq{30%{transform:scale(1.3,.7)}60%{transform:scale(.85,1.2) translateY(-8px)}}
