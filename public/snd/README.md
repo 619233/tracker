@@ -33,7 +33,7 @@
 
 | Файл | id | Назва на Mixkit | Хто звучить |
 |---|---|---|---|
-| dog.mp3 | 1 | Dog barking twice | старий Сірко (зима), грає повільніше й нижче (×0,66) |
+| dog.mp3 | старий Сірко (зима) | Freesound 625499 «Animal Dog Hound Howl 01» (CC0), грає нижче й повільніше (×0,68) |
 | penguin.mp3 | 27 | Tropical bird squeak | пінгвін |
 | squirrel.mp3 | 430 | Cartoon squirrel laugh | білочка |
 | teddy.mp3 | 1968 | Small monster growl | ведмедик 🧸 |
@@ -42,7 +42,7 @@
 | snort.mp3 | 80 | Hard big horse snort | олень (зима) |
 | bat.mp3 | 314 | Little bat squeak | кажан |
 | ghost.mp3 | 1340 | Ghost fire swoosh | привид |
-| mulled.mp3 | 2836 | Glasses clinking | глінтвейн |
+| mulled.mp3 | глінтвейн (зима) | Freesound 436770 «satisfying drink» (CC0) |
 | honey.mp3 | 1809 | Spice jar open | барильце меду |
 | teaS.mp3 | 1307 | Sip of water | чай (весна) |
 | teaV.mp3 | 2835 | Stirring cutlery in ceramic plate | чай (Водохреще) |
@@ -102,3 +102,9 @@ Mixkit — безкоштовна ліцензія Mixkit (Sound Effects Free Li
 | timber | 🦫 бобер (звалив дерево) | Freesound 515312 «timber tree falling 2», шматок 1,8–4,8 с (CC0) |
 Без звуку (вибір користувача): 🥐 рогалик, 🌹 троянда, 🏮 ліхтарик. ☃️ — snow, прапори — flag.
 | wolf.mp3 | вовк із казки (зима) | Freesound 399186 «wolf 2.wav» (CC0), у застосунку грає повільніше й нижче (×0,68); вибрав користувач |
+| duck.mp3 | качечка (весна) | Freesound 418509 «single quack from a duck» (CC0) |
+| chick.mp3 | курчатко (Великдень) | Freesound 200331 «Chick chirping» (CC0), з 10,8 с |
+| spider.mp3 | павучок (Гелловін) | Mixkit 37 «Cartoon insect running fast» |
+| cricket.mp3 | баночка світлячків (літо) | Freesound 561325 «Crickets at night (2)» (CC0), з 8 с |
+| egg.mp3 | писанка (Великдень) | Freesound 418514 «egg.wav» (CC0), з 2,6 с |
+| ice.mp3 | крижинка (Водохреще) | Freesound 329744 «Ice break» (CC0), з 8,3 с |

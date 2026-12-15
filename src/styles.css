@@ -474,14 +474,14 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .dog.trot .fe{animation:dbob .42s ease-in-out infinite}  @keyframes dbob{50%{transform:translateY(-1.5px)}}
 .wolf.trot .fe{animation:wsway .84s ease-in-out infinite}  @keyframes wsway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 :is(.trot,.p-wag) .tail{animation-duration:.7s}
-.p-wag .dh{animation:dnod 2.2s ease-in-out}  @keyframes dnod{25%,55%{transform:rotate(13deg)}80%{transform:rotate(-5deg)}}   /* старий, недочуває: повільно підводить голову й прислухається */
+.p-wag .dh{animation:dnod 3.9s ease-in-out}  @keyframes dnod{14%,82%{transform:rotate(24deg)}48%{transform:rotate(19deg)}}   /* старий: повільно задирає голову й підвиває, поки триває звук */
 /* спів триває стільки ж, скільки виття (4 с) */
 .fig.p-howl{animation:fhowl 3.9s ease-in-out}  @keyframes fhowl{8%{transform:scale(1.05,.94)}18%,85%{transform:scale(.97,1.04)}}
 .p-howl .wh{animation:whead 3.9s ease-in-out}  @keyframes whead{14%,86%{transform:rotate(34deg)}35%,65%{transform:rotate(41deg)}50%{transform:rotate(36deg)}}
 .p-howl .wj{animation:wjaw 3.9s ease-in-out}  @keyframes wjaw{0%,6%,96%,100%{transform:scaleY(.45)}15%,84%{transform:rotate(-26deg) scaleY(1.25)}35%,65%{transform:rotate(-19deg) scaleY(1.05)}50%{transform:rotate(-27deg) scaleY(1.3)}}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
-.fig.p-wag{animation:fwag 2.2s ease-in-out}  @keyframes fwag{30%,60%{transform:scale(1.02,.97)}}   /* Сірко старий: не стрибає, лише важко зітхає */
+.fig.p-wag{animation:fwag 3.9s ease-in-out}  @keyframes fwag{30%,60%{transform:scale(1.02,.97)}}   /* Сірко старий: не стрибає, лише важко зітхає */
 .fig.p-nod{animation:fnod .8s ease}        @keyframes fnod{30%{transform:translateY(2px) rotate(-8deg)}60%{transform:translateY(-3px) rotate(4deg)}}
 .fig.p-buzz{animation:fbz .7s linear}      @keyframes fbz{20%{transform:translate(-4px,-6px)}40%{transform:translate(4px,-10px)}60%{transform:translate(-3px,-5px)}80%{transform:translate(3px,-8px)}}
 .fig.p-flutter .fe{animation:flapbf .14s ease-in-out 5}
