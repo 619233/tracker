@@ -1,7 +1,7 @@
 // Service worker: робота без інтернету.
 // Сторінка — спершу мережа (щоб оновлення приходили одразу), без мережі — збережена копія.
 // Файли й шрифти — з кешу, а в фоні оновлюються (stale-while-revalidate). Нову версію кешу — зміною VER.
-const VER = 'tracker-v4', MSG = 'tracker-msg';   // MSG — текст нагадування від застосунку (src/push.js)
+const VER = 'tracker-v5', MSG = 'tracker-msg';   // MSG — текст нагадування від застосунку (src/push.js)
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));

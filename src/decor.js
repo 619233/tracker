@@ -256,7 +256,7 @@ const OFF = { rut: 2.4 };
 const BUF = {};
 const RATE = { wolf: .68, dog: .66 }; const long = {};   // вовк і старий Сірко звучать нижче й повільніше
 function playFile(k) {
-  const c = ac(), url = (import.meta.env?.BASE_URL ?? '/') + 'snd/' + k + '.mp3';
+  const c = ac(), url = (import.meta.env?.BASE_URL ?? '/') + 'snd/' + k + '.mp3?v=' + __SND__;
   (BUF[k] ||= fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))).then(buf => {
     const off = OFF[k] || 0, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, rate = RATE[k] || 1, len = Math.min((buf.duration - off) / rate, RATE[k] ? 4 : 2.6);
     s.buffer = buf; s.playbackRate.value = rate; if (RATE[k]) { try { long[k]?.stop(); } catch {} long[k] = s; }   // довге виття не накладається саме на себе
