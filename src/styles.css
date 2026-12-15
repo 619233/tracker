@@ -462,39 +462,23 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.flying,.fig.busy{animation:none}
 .fig.flying::before{opacity:0}
 .fig.rolling{transform-origin:50% 55%}
-/* собачка: одна картинка, шматочки вирізає clip-path; у спокої разом дають цілий малюнок */
-.dogw{display:inline-block;position:relative;width:1.3em;height:1.3em;vertical-align:-.25em;pointer-events:none}
-.dogw img{position:absolute;inset:0;width:100%;height:100%}
-.dogw .body{clip-path:polygon(0 0,58% 0,58% 34%,78% 36%,81% 42.3%,84.5% 48.5%,84.6% 67%,80% 70%,66% 70%,66% 68.8%,38% 68.8%,38% 70%,0 70%)}
-.dogw .tail{clip-path:polygon(57% 13%,96% 13%,96% 53%,84% 50%,79% 43%,77% 35%,57% 33%);transform-origin:84% 46%}
-.dogw .l1{clip-path:polygon(26% 60%,38.2% 60%,38.2% 78%,30% 86%,14% 86%,14% 70%,27% 69%);transform-origin:33% 65%}
-.dogw .l2{clip-path:polygon(39% 64%,52% 64%,55% 95%,41% 95%);transform-origin:45% 66%}
-.dogw .l3{clip-path:polygon(60% 66%,66% 67.5%,70% 75.5%,67% 95%,55% 95%);transform-origin:64% 67%}
-.dogw .l4{clip-path:polygon(66% 68%,69% 60%,84.5% 60%,92% 70%,92% 95%,80% 95%,80% 82%,69% 76%);transform-origin:77% 64%}
-.trot .fe{animation:dbob .21s ease-in-out infinite alternate}  @keyframes dbob{to{transform:translateY(-1.5px)}}
-.trot .l1{animation:dl1 .42s ease-in-out infinite}  @keyframes dl1{50%{transform:rotate(-42deg) translateY(5%)}}   /* піднята передня: опускає й відводить назад */
-.trot .l2{animation:dleg .42s ease-in-out infinite}  @keyframes dleg{25%{transform:rotate(19deg)}75%{transform:rotate(-13deg)}}
-.trot .l3{animation:dleg .42s ease-in-out infinite reverse}
-.trot .l4{animation:dl4 .42s ease-in-out infinite}  @keyframes dl4{25%{transform:rotate(16deg)}75%{transform:rotate(-16deg)}}
-.trot .tail,.p-wag .tail{animation:dtail .3s ease-in-out infinite alternate}  @keyframes dtail{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
-.fig.flying .fe{animation:flap .2s ease-in-out infinite}  @keyframes flap{50%{transform:scaleY(.72) translateY(2px)}}
-.batw{display:inline-block;position:relative;width:1.3em;height:1.3em;vertical-align:-.25em;pointer-events:none}
-.batw img{position:absolute;inset:0;width:100%;height:100%;vertical-align:0}
-.batw .l{clip-path:inset(0 50% 0 0);transform-origin:50% 45%;animation:wingL .5s ease-in-out infinite alternate}
-.batw .r{clip-path:inset(0 0 0 50%);transform-origin:50% 45%;animation:wingR .5s ease-in-out infinite alternate}
-@keyframes wingL{from{transform:rotate(14deg) scaleY(.85)}to{transform:rotate(-22deg) scaleY(1.05)}}
-@keyframes wingR{from{transform:rotate(-14deg) scaleY(.85)}to{transform:rotate(22deg) scaleY(1.05)}}
-.fig.flying .batw .l,.fig.flying .batw .r,.p-bat .batw .l,.p-bat .batw .r{animation-duration:.16s}   /* у польоті — часто */
-.fig.flying .fe:has(.batw){animation:none}
-/* вовк із казки: ходить на двох, співаючи задирає голову й відкриває пащу */
-.wolf .fe{display:block;overflow:visible}
-.wolf .w1{transform-origin:21px 41px}.wolf .w2{transform-origin:30px 41px}.wolf .wh{transform-origin:29px 21px}.wolf .wt{transform-origin:37px 38px}.wolf .wj{transform-origin:23px 18px;transform:scaleY(.5)}
-.wolf.trot .w1{animation:dleg .84s ease-in-out infinite}.wolf.trot .w2{animation:dleg .84s ease-in-out infinite reverse}
+/* улюбленці — вовк і Сірко (pals.js): ноги, голова й хвіст рухаються окремо */
+.fig.pal{z-index:6}   /* поверх кнопок сусідньої картки, щоб голова не ховалась */
+.pal .fe{display:block;overflow:visible}
+.ink{stroke:#2f2a30;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pal .w1{transform-origin:29px 46px}.pal .w2{transform-origin:41px 46px}.pal .wh{transform-origin:38px 24px}.pal .wt{transform-origin:47px 45px}.pal .wj{transform-origin:29px 21px;transform:scaleY(.45)}
+.pal .l1{transform-origin:23px 34px}.pal .l2{transform-origin:31px 37px}.pal .l3{transform-origin:44px 37px}.pal .l4{transform-origin:50px 34px}.pal .tail{transform-origin:49px 27px}.pal .dh{transform-origin:28px 22px}
+.pal :is(.wt,.tail){animation:ptail 1.5s ease-in-out infinite alternate}  @keyframes ptail{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
+.trot :is(.l1,.l3){animation:pleg .42s ease-in-out infinite}.trot :is(.l2,.l4){animation:pleg .42s ease-in-out infinite reverse}
+.trot .w1{animation:pleg .84s ease-in-out infinite}.trot .w2{animation:pleg .84s ease-in-out infinite reverse}  @keyframes pleg{25%{transform:rotate(18deg)}75%{transform:rotate(-15deg)}}
+.dog.trot .fe{animation:dbob .21s ease-in-out infinite alternate}  @keyframes dbob{to{transform:translateY(-1.5px)}}
 .wolf.trot .fe{animation:wsway .84s ease-in-out infinite}  @keyframes wsway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
-.wolf .wt{animation:wtail 1.6s ease-in-out infinite alternate}  @keyframes wtail{from{transform:rotate(-5deg)}to{transform:rotate(8deg)}}
-.fig.p-howl{animation:fhowl 1.9s ease-in-out}  @keyframes fhowl{15%{transform:scale(1.05,.94)}30%,80%{transform:scale(.97,1.05)}}
-.p-howl .wh{animation:whead 1.9s ease-in-out}  @keyframes whead{25%,78%{transform:rotate(38deg)}50%{transform:rotate(44deg)}}
-.p-howl .wj{animation:wjaw 1.9s ease-in-out}  @keyframes wjaw{0%,12%,90%,100%{transform:scaleY(.5)}26%,76%{transform:rotate(-24deg) scaleY(1.5)}50%{transform:rotate(-18deg) scaleY(1.25)}}
+:is(.trot,.p-wag) .tail{animation-duration:.22s}
+.p-wag .dh{animation:dnod .5s ease-in-out 2}  @keyframes dnod{50%{transform:rotate(12deg) translateY(-1px)}}
+/* спів триває стільки ж, скільки виття (4 с) */
+.fig.p-howl{animation:fhowl 3.9s ease-in-out}  @keyframes fhowl{8%{transform:scale(1.05,.94)}18%,85%{transform:scale(.97,1.04)}}
+.p-howl .wh{animation:whead 3.9s ease-in-out}  @keyframes whead{14%,86%{transform:rotate(34deg)}35%,65%{transform:rotate(41deg)}50%{transform:rotate(36deg)}}
+.p-howl .wj{animation:wjaw 3.9s ease-in-out}  @keyframes wjaw{0%,6%,96%,100%{transform:scaleY(.45)}15%,84%{transform:rotate(-26deg) scaleY(1.25)}35%,65%{transform:rotate(-19deg) scaleY(1.05)}50%{transform:rotate(-27deg) scaleY(1.3)}}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .fig.p-wag{animation:fwag 1s ease}         @keyframes fwag{12%,36%,60%{transform:rotate(-7deg) translateY(-2px)}24%,48%{transform:rotate(7deg)}76%{transform:translateY(-16px) rotate(-6deg)}90%{transform:scale(1.1,.9)}}   /* собачка крутить хвостиком і підстрибує */

@@ -34,7 +34,6 @@
 | Файл | id | Назва на Mixkit | Хто звучить |
 |---|---|---|---|
 | dog.mp3 | 741 | Happy puppy barks | собачка (зима) |
-| wolf.mp3 | 1774 | Cartoon wolf howling | вовк із казки (зима) |
 | penguin.mp3 | 27 | Tropical bird squeak | пінгвін |
 | squirrel.mp3 | 430 | Cartoon squirrel laugh | білочка |
 | teddy.mp3 | 1968 | Small monster growl | ведмедик 🧸 |
@@ -102,3 +101,4 @@ Mixkit — безкоштовна ліцензія Mixkit (Sound Effects Free Li
 | chips | 🥨 брецель | Mixkit 131 «Human eating a potato chip» |
 | timber | 🦫 бобер (звалив дерево) | Freesound 515312 «timber tree falling 2», шматок 1,8–4,8 с (CC0) |
 Без звуку (вибір користувача): 🥐 рогалик, 🌹 троянда, 🏮 ліхтарик. ☃️ — snow, прапори — flag.
+| wolf.mp3 | вовк із казки (зима) | Freesound 399186 «wolf 2.wav» (CC0), у застосунку грає повільніше й нижче (×0,68); вибрав користувач |
