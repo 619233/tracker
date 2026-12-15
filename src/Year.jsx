@@ -62,9 +62,10 @@ function AiYear({ s, y, update }) {
 }
 
 // 12 рядків-місяців по днях; насиченість кольору дня = % виконання дня.
-// Тап по назві місяця — під рядком розгортається цей місяць календарем із великими клітинками.
+// Тап по назві місяця — під рядком плавно розгортається цей місяць календарем із великими клітинками.
+// live — місяці, чиї клітинки намальовано: відкритий і ті, що ще згортаються.
 function YearMap({ s, y, today, openDay }) {
-  const H = s.settings.habits, [z, setZ] = useState(null), SHORT = tl('short');
+  const H = s.settings.habits, [z, setZ] = useState(null), [live, setLive] = useState([]), SHORT = tl('short');
   const cell = (d, cls = '', label) => {
     const rec = s.days[d], p = rec ? dayPct(fullDay(rec, H)) : 0;
     return <button key={d} class={`${cls} ${d === today ? 'now' : ''} ${d > today ? 'fut' : ''} ${p > 0.55 ? 'hi' : ''}`} onClick={() => openDay(d)}
@@ -76,13 +77,16 @@ function YearMap({ s, y, today, openDay }) {
       const n = new Date(y, m + 1, 0).getDate(), days = Array.from({ length: n }, (_, i) => isoDate(new Date(y, m, i + 1)));
       return [
         <div key={m} class="ym-row">
-          <button class={`ym-m ${z === m ? 'on' : ''}`} aria-expanded={z === m} aria-label={mName(y, m)} onClick={() => setZ(z === m ? null : m)}>{mName(y, m, 'short').slice(0, 3)}</button>
+          <button class={`ym-m ${z === m ? 'on' : ''}`} aria-expanded={z === m} aria-label={mName(y, m)} onClick={() => { setZ(z === m ? null : m); setLive(l => [...new Set([...l, m])]); }}>{mName(y, m, 'short').slice(0, 3)}</button>
           <div class="ym-cells">{days.map(d => cell(d))}</div>
         </div>,
-        z === m && <div key={'z' + m} class="ym-zoom">
-          {SHORT.map(w => <span key={w}>{w}</span>)}
-          {Array.from({ length: weekday(days[0]) }, (_, i) => <i key={'e' + i} />)}
-          {days.map((d, i) => cell(d, 'zd', i + 1))}
+        <div key={'z' + m} class={`ym-fold ${z === m ? 'on' : ''}`} inert={z !== m}
+          onTransitionEnd={e => e.target === e.currentTarget && z !== m && setLive(l => l.filter(x => x !== m))}>
+          <div>{live.includes(m) && <div class="ym-zoom">
+            {SHORT.map(w => <span key={w}>{w}</span>)}
+            {Array.from({ length: weekday(days[0]) }, (_, i) => <i key={'e' + i} />)}
+            {days.map((d, i) => cell(d, 'zd', i + 1))}
+          </div>}</div>
         </div>,
       ];
     })}</div>

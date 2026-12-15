@@ -330,7 +330,12 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .ym-m.on{background:var(--acc);color:#fff}
 .app.dark .ym-m.on{color:#14182B}
 .map-hint{display:block;margin:-8px 0 10px;font-size:12px;color:var(--sub)}
-.ym-zoom{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:6px 0 10px;animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+.ym-fold{display:grid;grid-template-rows:0fr;margin-top:-4px;transition:grid-template-rows .42s cubic-bezier(.4,0,.2,1)}   /* -4px — проміжок .ymap, щоб згорнутий місяць не займав місця */
+.ym-fold.on{grid-template-rows:1fr}
+.ym-fold > div{min-height:0;overflow:hidden;margin:0 -3px;padding:0 3px;opacity:0;transition:opacity .32s ease}   /* 3px — щоб не обрізало рамку сьогоднішнього дня */
+.ym-fold.on > div{opacity:1}
+@media (prefers-reduced-motion:reduce){.ym-fold,.ym-fold > div{transition:none}}
+.ym-zoom{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
 .ym-zoom span{font-size:10px;color:var(--sub);text-align:center}
 .ym-zoom button{aspect-ratio:1;border:0;padding:0;border-radius:10px;background:var(--ring);font:inherit;font-size:12px;color:var(--text);transition:transform .15s}
 .ym-zoom button:active{transform:scale(.94)}
