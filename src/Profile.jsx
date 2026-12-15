@@ -1,12 +1,13 @@
 // Екран «Профіль»: вигляд (тема, акцент, мова), норми, звички, регулярні задачі, нагадування, установка.
 // Також екран вітання при першому запуску.
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACCENTS } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { bump } from './fx.js';
+import { loadVoice, saveVoice, voices, voiceName, current, onVoices, onVoiceChange, speak, hush } from './voice.js';
 import { sendLink, verifyCode, signOut } from './sync.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
@@ -66,6 +67,27 @@ function Look({ st, update }) {
     <Pick label={t('s_theme')} items={[t('light'), t('dark'), t('auto')]} on={st.auto ? 2 : +st.dark} set={i => update(n => { n.settings.auto = i === 2; if (i < 2) n.settings.dark = !!i; })} />
     {/* яку тему зараз повідомляє браузер / телефон — щоб було видно, чому «Авто» світла чи темна */}
     {st.auto && <p class="note">{t('auto_now', t(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}</p>}
+  </>;
+}
+
+// голос асистента: тап — одразу чути приклад
+function Voice() {
+  const [v, setV] = useState(loadVoice), [list, setList] = useState(voices);
+  useEffect(() => { const f = () => setList(voices()), off = onVoices(f); f(); return () => { off(); hush(); }; }, [locale()]);
+  useEffect(() => onVoiceChange(() => setV(loadVoice())), []);
+  const set = p => { const n = { ...v, ...p }; saveVoice(n); hush(); speak(t('v_try'), n); };
+  const on = v.off ? list.length : list.indexOf(current(v, list));
+  if (!list.length) return <p class="note">{t('v_none')}</p>;
+  return <>
+    <Pick label={t('s_voice')} items={[...list.map(x => voiceName(x.name)), t('v_off')]} on={on}
+      set={i => set(i === list.length ? { off: true } : { off: false, by: { ...v.by, [locale()]: list[i].voiceURI } })} />
+    {!v.off && <>
+      <div class="sub-h">{t('v_pitch')}</div>
+      <Pick label={t('v_pitch')} items={tl('v_pitches')} on={v.pitch} set={pitch => set({ pitch })} />
+      <div class="sub-h">{t('v_rate')}</div>
+      <Pick label={t('v_rate')} items={tl('v_rates')} on={v.rate} set={rate => set({ rate })} />
+    </>}
+    <p class="note">{t('v_note')}</p>
   </>;
 }
 
@@ -164,6 +186,8 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
           </div>
           <Season st={st} update={update} />
         </section>
+
+        <section class="card"><h2>{t('s_voice')}</h2><Voice /></section>
 
         <section class="card"><h2>{t('norms')}</h2>
           <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />

@@ -196,6 +196,13 @@ const D = {
 
   // «Профіль»
   s_look: ['Вигляд', 'Внешний вид', 'Appearance', 'Aspetto'],
+  s_voice: ['Голос асистента', 'Голос ассистента', 'Assistant voice', 'Voce dell’assistente'],
+  v_off: ['Без голосу', 'Без голоса', 'No voice', 'Senza voce'],
+  v_pitch: ['Тон', 'Тон', 'Tone', 'Tono'],
+  v_rate: ['Швидкість', 'Скорость', 'Speed', 'Velocità'],
+  v_try: ['Привіт! Я твій асистент дня. Як минув день?', 'Привет! Я твой ассистент дня. Как прошёл день?', 'Hi! I’m your day assistant. How was your day?', 'Ciao! Sono il tuo assistente. Com’è andata la giornata?'],
+  v_note: ['Голоси дає твій телефон або браузер, тому на різних пристроях вони різні. Вибір діє лише на цьому пристрої.', 'Голоса даёт твой телефон или браузер, поэтому на разных устройствах они разные. Выбор действует только на этом устройстве.', 'Voices come from your phone or browser, so they differ between devices. The choice applies to this device only.', 'Le voci sono fornite dal telefono o dal browser e cambiano da un dispositivo all’altro. La scelta vale solo per questo dispositivo.'],
+  v_none: ['На цьому пристрої немає голосу цією мовою, тож асистент відповідає лише текстом. На комп’ютері голоси є в браузері Edge, на телефоні — у налаштуваннях синтезу мовлення.', 'На этом устройстве нет голоса на этом языке, поэтому ассистент отвечает только текстом. На компьютере голоса есть в браузере Edge, на телефоне — в настройках синтеза речи.', 'This device has no voice for this language, so the assistant replies in text only. On a computer, the Edge browser has voices; on a phone, see the text-to-speech settings.', 'Questo dispositivo non ha una voce per questa lingua, quindi l’assistente risponde solo con il testo. Sul computer le voci ci sono nel browser Edge; sul telefono, nelle impostazioni di sintesi vocale.'],
   s_theme: ['Тема', 'Тема', 'Theme', 'Tema'],
   light: ['☀️ Світла', '☀️ Светлая', '☀️ Light', '☀️ Chiaro'],
   dark: ['🌙 Темна', '🌙 Тёмная', '🌙 Dark', '🌙 Scuro'],
@@ -341,6 +348,8 @@ const D = {
 };
 
 const A = {
+  v_pitches: [['Глибший', 'Звичайний', 'Вищий'], ['Глубже', 'Обычный', 'Выше'], ['Deeper', 'Normal', 'Higher'], ['Più profondo', 'Normale', 'Più alto']],
+  v_rates: [['Повільно', 'Звичайно', 'Швидко'], ['Медленно', 'Обычно', 'Быстро'], ['Slow', 'Normal', 'Fast'], ['Lenta', 'Normale', 'Veloce']],
   days: [['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота', 'Неділя'],
     ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
     ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],

@@ -7,6 +7,7 @@ import { Icon } from './icons.jsx';
 import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
 import { newId } from './store.js';
+import { speak, hush, loadVoice, saveVoice } from './voice.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -57,22 +58,15 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [rec, setRec] = useState(false);
-  const [mute, setMute] = useState(false);
+  const [mute, setMute] = useState(() => loadVoice().off);   // голос, тон і швидкість — у «Профілі»
   const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0), done = useRef(true);
   const asking = useRef([]), skipped = useRef(false);   // чого бракує в дні (про це щойно спитали); «пропусти» — більше не питаємо
   const [left, setLeft] = useState(() => aiLeft(isoDate(new Date())));
   const say = m => setMsgs(l => [...l, m]);
 
-  // озвучення голосом мови інтерфейсу; немає такого голосу на пристрої — лише текст
-  const speak = txt => {
-    const syn = window.speechSynthesis; if (mute || !syn) return;
-    const lg = locale().slice(0, 2), v = syn.getVoices().find(x => x.lang.toLowerCase().startsWith(lg));
-    if (!v) return;
-    const u = new SpeechSynthesisUtterance(txt.replace(/[«»]/g, '')); u.lang = locale(); u.voice = v; syn.cancel(); syn.speak(u);
-  };
   const bot = txt => { say({ bot: txt }); speak(txt); };
 
-  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { done.current = true; window.speechSynthesis?.cancel(); sr.current?.abort(); }; }, []);
+  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { done.current = true; hush(); sr.current?.abort(); }; }, []);
   useEffect(() => { chat.current.scrollTop = chat.current.scrollHeight; }, [msgs, busy]);
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
 
@@ -137,7 +131,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
   // Запобіжник: SILENCE мс тиші — вважаємо, що договорив. Після тапу на рядок текст дописується до «Сон: ».
   const listen = () => {
     if (rec) { done.current = true; return sr.current?.stop(); }
-    window.speechSynthesis?.cancel();
+    hush();
     done.current = false;
     let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false;   // over — запис уже надіслано: пізні шматки ігноруємо
     const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { done.current = true; sr.current?.stop(); }, SILENCE); };
@@ -167,7 +161,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
         <header><Icon n="mic" /> {t('mic')}<span class="sp" />
           {left != null && <small class="left" title={t('as_left_t')}>{t('as_left', left)}</small>}
           <button class={mute ? 'off' : ''} aria-pressed={mute} aria-label={t(mute ? 'as_unmute' : 'as_mute')} title={t(mute ? 'as_unmute' : 'as_mute')}
-            onClick={() => { setMute(!mute); window.speechSynthesis?.cancel(); }}><Icon n={mute ? 'mute' : 'vol'} /></button>
+            onClick={() => { setMute(!mute); saveVoice({ ...loadVoice(), off: !mute }); hush(); }}><Icon n={mute ? 'mute' : 'vol'} /></button>
           <button aria-label={t('as_close')} title={t('as_close')} onClick={onClose}><Icon n="x" /></button>
         </header>
         <div class="chat" ref={chat} aria-live="polite">
