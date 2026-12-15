@@ -19,7 +19,7 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
 - water: litres of water drunk, 0..4, step 0.25 (a glass or cup of water ≈ 0.25, a small bottle ≈ 0.5). Coffee, tea, juice, beer are NOT water
 - If a value changed during the day ("енергія зранку на нулі, ввечері нормально" = 1 and 3), use the average (2). Words next to one field ("нормально" about energy) never fill another field such as mood.
 - stress: 1..10 (words: low≈2, medium≈5, high≈8)
-- energy: 1..5 (very low 1, low 2, medium 3, high 4, very high 5)
+- energy: 1..5 (very low 1, low 2, medium 3, high 4, very high 5). Idioms for no energy at all ("енергія на нулі", "сил нет", "energia a terra", "running on empty") = 1
 - mood: integer 0 great, 1 good, 2 okay / so-so, 3 bad, 4 very bad
 - emo: emotions the user says they feel now (not negated), subset of ["спокій","радість","вдячність","натхнення","втома","тривога","стрес","сум","злість","самотність"] = calm, joy, gratitude, inspiration, tiredness, anxiety, stress, sadness, anger, loneliness
   "на нервах / нервую / хвилююсь / переживаю" = "тривога"
