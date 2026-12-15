@@ -42,7 +42,8 @@ let meta, snap, getS, setS, inform = () => {}, uid = null, email = '', busy = fa
 const readMeta = () => { try { return JSON.parse(localStorage.getItem(MK)) || {}; } catch { return {}; } };
 const writeMeta = () => { try { localStorage.setItem(MK, JSON.stringify(meta)); } catch {} };
 const nextN = () => (meta.n = (meta.n || 0) + 1);
-const report = st => inform({ st: navigator.onLine === false && st !== 'out' ? 'offline' : st, email, unsent: Object.keys(meta.dirty).length });
+const report = st => inform({ st: navigator.onLine === false && st !== 'out' ? 'offline' : st, email, unsent: Object.keys(meta.dirty).length,
+  member: !!(email || meta.uid) });   // meta.uid — тут уже входили: без інтернету токен може не оновитись, але людину не замикаємо
 
 // після кожної правки (App.update): позначити змінені частини й відправити за 1,5 с
 export function track(s) {
@@ -100,7 +101,7 @@ export async function run() {
   }
 }
 
-// getState/setState — з App; onInfo({st:'out'|'sync'|'ok'|'err'|'offline', email, unsent}) — для «Профілю»
+// getState/setState — з App; onInfo({st:'out'|'sync'|'ok'|'err'|'offline', email, unsent, member}) — для «Профілю»
 export function startSync(getState, setState, onInfo) {
   if (!sb) return;
   getS = getState; setS = setState; inform = onInfo;

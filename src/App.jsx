@@ -6,7 +6,9 @@ import { Icon } from './icons.jsx';
 import { load, save, newId } from './store.js';
 import { t, setLang } from './i18n.js';
 import { sb, startSync, track } from './sync.js';
-import { pushOn, pushText } from './push.js';
+import { pushOn, pushTexts } from './push.js';
+import { NOTIFY } from './notify.js';
+import { Ask } from './Ask.jsx';
 import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
@@ -50,6 +52,11 @@ export function App() {
   // синхронізація з Supabase: дані з хмари приходять сюди (уже збережені в localStorage)
   const [sync, setSync] = useState({ st: 'off' });
   useEffect(() => startSync(() => cur.current, n => { cur.current = n; setS(n); }, setSync), []);
+
+  // без входу закрито асистента й більшість «Профілю»: замість дії — віконце «увійди» (ask = 'lock').
+  // Записи гостя це не чіпає. Без налаштованого Supabase (st = 'off') входу немає — тож і замків немає.
+  const member = sync.st === 'off' || sync.member;
+  const [ask, setAsk] = useState(null);   // null | 'lock' | 'notify'
 
   // перехід між днями/вкладками (View Transitions: екран перетікає; у старих браузерах — без анімації)
   const go = (fn, dir) => {
@@ -212,25 +219,33 @@ export function App() {
     pushOn(sb).catch(e => (console.warn('push', e), false)).then(ok => live && setPushed(ok));
     return () => { live = false; };
   }, [sync.email, s.settings.remind, perm]);
-  useEffect(() => { pushText(t('remind_title'), t('remind_text')); }, [s.settings.lang]);
+  useEffect(() => { pushTexts(NOTIFY[s.settings.lang]); }, [s.settings.lang]);
+  // після входу один раз на пристрій питаємо про нагадування — своїм віконцем, бо запит браузера має йти після дотику
+  useEffect(() => {
+    const { remind, welcomed, toured } = s.settings;
+    if (!sync.email || sync.st !== 'ok' || !welcomed || !toured || voice || ask || localStorage.getItem('tracker-asked')) return;
+    if (perm === 'default' ? remind !== false : perm === 'granted' && remind == null) setAsk('notify');
+  }, [sync.st, s.settings.welcomed, s.settings.toured, voice, ask]);
+  const answer = yes => {
+    localStorage.setItem('tracker-asked', '1'); setAsk(null);
+    if (yes) setRemind(true); else if (cur.current.settings.remind == null) setRemind(false);   // «ні» тут не вимикає нагадувань на інших пристроях
+  };
   const setRemind = async on => {
     if (on && perm !== 'granted' && (await globalThis.Notification?.requestPermission()) !== 'granted') return update(() => {});   // лише перемалювати: на інших пристроях нагадування лишається
     update(n => { n.settings.remind = on; });
   };
   useEffect(() => {
-    const { remind, remindAt } = s.settings; if (!remind || perm !== 'granted' || pushed) return;
+    const { remind, remindAt } = s.settings; if (!member || !remind || perm !== 'granted' || pushed) return;
     const [h, m] = remindAt.split(':').map(Number), at = new Date(); at.setHours(h, m, 0, 0);
     const ms = at - Date.now(); if (ms <= 0) return;   // час уже минув — людина й так у застосунку
     const tm = setTimeout(async () => {
       const d = isoDate(new Date());
       if (localStorage.getItem('tracker-reminded') === d || !dayEmpty(cur.current.days[d])) return;
       localStorage.setItem('tracker-reminded', d);
-      const reg = await navigator.serviceWorker?.getRegistration(), o = { body: t('remind_text'), icon: './icon-192.png', tag: 'evening' };
-      if (reg) return reg.showNotification(t('remind_title'), o);
-      const nt = new Notification(t('remind_title'), o); nt.onclick = () => { focus(); openAssist(); };
+      (await navigator.serviceWorker?.getRegistration())?.active?.postMessage({ remind: true });   // текст вибирає й показує sw.js
     }, ms);
     return () => clearTimeout(tm);
-  }, [s.settings.remind, s.settings.remindAt, perm, pushed]);
+  }, [member, s.settings.remind, s.settings.remindAt, perm, pushed]);
 
   // підказка плавно згортається, потім зберігаємо, що її закрили
   const fadeOut = (e, fn) => { e.currentTarget.parentElement.classList.add('out'); setTimeout(() => update(fn), 420); };
@@ -275,11 +290,11 @@ export function App() {
         : tab === 'today' ? (
           <Today s={v} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
             toggleTheme={toggleTheme} onHabit={onHabit} goToday={goToday}
-            editHabits={() => { go(() => setTab('set'), 0); setTimeout(() => document.getElementById('habits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }} />
+            editHabits={() => { if (!member) return setAsk('lock'); go(() => setTab('set'), 0); setTimeout(() => document.getElementById('habits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }} />
         ) : tab === 'week' ? (
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
         ) : tab === 'set' ? (
-          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind}
+          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind} locked={!member} onLock={() => setAsk('lock')}
             replayTour={() => update(n => { n.settings.toured = false; })} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
@@ -289,12 +304,15 @@ export function App() {
       {welcomed && <nav class="tabs" aria-label={t('sections')}>
         <div class="brand">{t('brand')}</div>
         {tabBtn('today', t('tab_today'))}{tabBtn('week', t('tab_week'))}
-        <button class="mic" aria-label={t('mic')} title={t('mic')} onClick={() => setVoice(true)}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
+        <button class="mic" aria-label={t('mic')} title={t('mic')} onClick={() => (member ? setVoice(true) : setAsk('lock'))}><Icon n="mic" /><span class="lbl">{t('mic')}</span></button>
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
       {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
-      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} onClose={() => setVoice(false)} />}
+      {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
+        onYes={() => { setAsk(null); go(() => setTab('set'), 0); setTimeout(() => document.querySelector('#account input')?.focus(), 450); }} />}
+      {ask === 'notify' && <Ask title={t('ask_nt')} text={t('ask_n')} yes={t('allow')} no={t('deny')} onYes={() => answer(true)} onNo={() => answer(false)} />}
+      {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
           <span>{shown.current.text}</span>

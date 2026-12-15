@@ -25,6 +25,6 @@ export async function pushOff(sb) {
   } catch (e) { console.warn('push', e); }
 }
 
-// текст нагадування мовою інтерфейсу — для service worker (словника й localStorage він не бачить)
-export const pushText = (title, body) => globalThis.caches?.open('tracker-msg')
-  .then(c => c.put('./remind', new Response(JSON.stringify({ title, body })))).catch(() => {});
+// тексти сповіщень мовою інтерфейсу — для service worker (словника й localStorage він не бачить)
+export const pushTexts = list => globalThis.caches?.open('tracker-msg')
+  .then(c => c.put('./remind', new Response(JSON.stringify(list)))).catch(() => {});

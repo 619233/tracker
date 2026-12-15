@@ -1,6 +1,8 @@
 // Етап 7: сервер нагадувань — підпис VAPID, що робимо з відповідями сервісів сповіщень; service worker показує текст
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { NOTIFY } from './notify.js';
+import { LANGS } from './i18n.js';
 
 const env = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' };
 let handle, vapid, pub;
@@ -48,17 +50,27 @@ describe('remind', () => {
 });
 
 describe('sw.js', () => {
-  const run = async saved => {
-    const on = {}, shown = [];
+  const run = async (texts, times = 1) => {
+    const on = {}, shown = [], store = { './remind': texts };
     const self = { addEventListener: (k, f) => { on[k] = f; }, registration: { showNotification: (...a) => shown.push(a) } };
-    const caches = { open: async () => ({ match: async () => saved }) };
+    const caches = { open: async () => ({ match: async k => (store[k] == null ? undefined : new Response(store[k])), put: async (k, r) => { store[k] = await r.text(); } }) };
     new Function('self', 'caches', readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'))(self, caches);
-    let p; on.push({ waitUntil: x => { p = x; } }); await p;
+    for (let i = 0; i < times; i++) { let p; on.push({ waitUntil: x => { p = x; } }); await p; }
     return shown;
   };
-  it('push показує збережений текст, а без нього — хоч щось', async () => {
-    expect((await run(Response.json({ title: 'Трекер', body: 'Розкажи' })))[0]).toMatchObject(['Трекер', { body: 'Розкажи', tag: 'evening' }]);
-    expect(await run(undefined)).toHaveLength(1);
-    expect(await run(new Response('не json'))).toHaveLength(1);
+  it('тексти не повторюються, доки не покажуться всі', async () => {
+    const shown = await run(JSON.stringify(NOTIFY.uk), NOTIFY.uk.length + 1);
+    expect(new Set(shown.slice(0, -1).map(x => x[0])).size).toBe(NOTIFY.uk.length);
+    expect(shown.at(-1)[1]).toMatchObject({ tag: 'evening' });   // коло почалось знову
+  });
+  it('без текстів чи із зіпсованими — все одно показує (вимога браузерів)', async () => {
+    for (const x of [null, 'не json', '[]']) expect((await run(x))[0][0]).toBe('Tracker');
+  });
+  it('список текстів: 4 мови, «заголовок|текст», без повторів', () => {
+    expect(Object.keys(NOTIFY)).toEqual(LANGS);
+    for (const l of LANGS) {
+      for (const x of NOTIFY[l]) expect(x).toMatch(/^[^|]+\|[^|]+$/);
+      expect(new Set(NOTIFY[l]).size).toBe(NOTIFY[l].length);
+    }
   });
 });

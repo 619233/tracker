@@ -27,11 +27,23 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// нагадування від сервера (порожній push): текст мовою інтерфейсу зберіг застосунок. Показати треба обовʼязково — вимога браузерів
-self.addEventListener('push', e => {
-  e.waitUntil(caches.open(MSG).then(c => c.match('./remind')).then(r => r?.json()).catch(() => null)
-    .then(m => self.registration.showNotification(m?.title || 'Tracker', { body: m?.body || '', icon: './icon-192.png', tag: 'evening' })));
-});
+// Вечірнє сповіщення. Тексти мовою інтерфейсу зберіг застосунок ('./remind' — список «заголовок|текст»).
+// './left' — номери ще не показаних: беремо випадковий, а коли скінчаться — починаємо коло знову. Тож повторів немає, доки не покажуться всі.
+async function remind() {
+  let text = 'Tracker|';   // показати треба обовʼязково (вимога браузерів), навіть якщо текстів немає
+  try {
+    const c = await caches.open(MSG), read = async k => (await c.match(k))?.json().catch(() => null);
+    const list = await read('./remind');
+    let left = ((await read('./left')) || []).filter(i => i < list.length);
+    if (!left.length) left = list.map((_, i) => i);
+    text = list[left.splice(Math.floor(Math.random() * left.length), 1)[0]] ?? text;
+    await c.put('./left', new Response(JSON.stringify(left)));
+  } catch {}
+  const [title, body] = text.split('|');
+  return self.registration.showNotification(title, { body, icon: './icon-192.png', tag: 'evening' });
+}
+self.addEventListener('push', e => e.waitUntil(remind()));                                  // від сервера (порожній push)
+self.addEventListener('message', e => { if (e.data?.remind) e.waitUntil(remind()); });   // від таймера у відкритому трекері
 
 // тап по нагадуванню відкриває застосунок — одразу з асистентом дня
 self.addEventListener('notificationclick', e => {

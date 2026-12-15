@@ -676,3 +676,22 @@ button.msg.saved:hover{background:var(--soft)}
 .card.priv[open] summary::after{transform:rotate(-135deg);top:10px}
 .card.priv[open] summary small{display:none}
 .card.priv[open] summary{margin-bottom:10px}
+
+/* закриті для гостя розділи «Профілю»: розмито, зверху — кнопка «Увійди, щоб відкрити» */
+.lock{position:relative}
+.lock-in{filter:blur(3px);opacity:.55;user-select:none}
+.lock-over{position:absolute;inset:0;z-index:6}
+.lock-over button{width:100%;height:100%;border:0;background:none;display:grid;place-items:center;font:inherit;color:var(--text);cursor:pointer;border-radius:16px}
+.lock-over span{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:14px;background:var(--soft);box-shadow:0 2px 12px #0003;font-size:13px;font-weight:600}
+.lock-over .ic{width:15px;height:15px}
+/* приклад сповіщення */
+.note-ex{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:13px;line-height:1.4}
+.note-ex small{display:block;color:var(--sub);font-size:11px;margin-bottom:3px}
+.note-ex b,.note-ex span{display:block}
+/* віконце посередині екрана */
+.ask{border:0;padding:0;border-radius:24px;background:var(--card);color:var(--text);width:min(340px,calc(100vw - 40px));box-shadow:0 12px 40px #0006;animation:asUp .25s ease}
+.ask::backdrop{background:#0007}
+.ask-in{padding:22px 20px 20px}
+.ask h2{margin:0 0 8px;font-size:18px}
+.ask p{margin:0;font-size:14px;line-height:1.5;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){.ask{animation:none}}
