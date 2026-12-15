@@ -592,12 +592,14 @@ const dogHTML = () => `<span class="dogw">${['l2', 'l3', 'body', 'tail', 'l1', '
 const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic('🍪')}</span></span>`;   // молоко, а біля нього печиво
 function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : f.e === '🐕' ? dogHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
-const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
+// картки й кнопки, що зʼявляються не завжди (вхід, порада тижня), рахуємо останніми — щоб через них сніг і фігурки не переїжджали на сусідні
+const steady = q => { const a = [...$('scroll').querySelectorAll(q)], odd = e => !!e.closest('#account,.ai-week'); return [...a.filter(e => !odd(e)), ...a.filter(odd)]; };
+const cardsNow = () => steady('.card:not(.wrap)');
 // сніг: мікрофон (однаковий на всіх вкладках), частина карток і кілька кнопок — завжди ті самі
 function placeSnow() {
   const mic = document.querySelector('.tabs .mic'), on = (key, p) => rng('where' + key)() < p;
   if (mic) btnCap(mic, 9, 'mic');
-  for (const [p, q] of [['a', '.add button'], ['h', 'header .icon-btn']]) $('scroll').querySelectorAll(q).forEach((b, j) => { const key = cfg.tab + p + j; if (on(key, .6)) btnCap(b, 5, key); });
+  for (const [p, q] of [['a', '.add button'], ['h', 'header .icon-btn']]) steady(q).forEach((b, j) => { const key = cfg.tab + p + j; if (on(key, .6)) btnCap(b, 5, key); });
   cardsNow().forEach((c, i) => { const key = cfg.tab + 'c' + i; if (i === 0 || on(key, .5)) snowCap(c, 9 + rng(key)() * 5, key); });
 }
 export function placeDeco() {
@@ -751,7 +753,7 @@ function walk(b, o) {
   // нове місце: не ближче 20% до сусідів і без проходу крізь них; не знайшли — лишається на місці
   let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && (!dog || Math.abs(c - o.x) * w < 30000) && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
   if (nx === null) return anim(b, o.f.a);
-  const dx = (nx - o.x) / 100 * w, steps = Math.max(3, Math.round(Math.abs(dx) / 18));
+  const dx = (nx - o.x) / 100 * w, steps = 2 * Math.max(2, Math.round(Math.abs(dx) / 36));   // парне — останній крок закінчується на землі, а не в повітрі
   const dur = dog ? Math.max(2, Math.round(Math.abs(dx) / 24)) * STEP : Math.min(3000, 500 + Math.abs(dx) * 14);   // лапки не ковзають: ~24 px за крок
   const face = faceTo(o.f, dx > 0); if (dog && face !== (o.face || '')) b.querySelector('.fe').animate([{ transform: 'scaleX(-1)' }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' });   // розвертається, а не перекидається миттєво
   o.face = face; b.style.scale = face;
