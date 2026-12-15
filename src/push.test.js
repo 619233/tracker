@@ -70,7 +70,8 @@ describe('sw.js', () => {
     expect(Object.keys(NOTIFY)).toEqual(LANGS);
     for (const l of LANGS) {
       for (const x of NOTIFY[l]) expect(x).toMatch(/^[^|]+\|[^|]+$/);
-      expect(new Set(NOTIFY[l]).size).toBe(NOTIFY[l].length);
+      expect(new Set(NOTIFY[l]).size).toBe(200);
+      for (const x of NOTIFY[l]) expect(x).toMatch(/\p{Extended_Pictographic}|️⃣/u);   // смайлик є в кожному
     }
   });
 });

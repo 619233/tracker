@@ -9,9 +9,7 @@ import { fmt } from './State.jsx';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
 import { sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
-import { isoDate } from './calc.js';
 import { NOTIFY } from './notify.js';
-import { reportHtml } from './report.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
 // Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
@@ -52,26 +50,16 @@ function Account({ sync }) {
   </>;
 }
 
-// «Завантажити мої дані» (файл зі стану, працює й без входу) і «Видалити акаунт» (у два кроки, бо назавжди)
-function MyData({ s, email }) {
+// «Видалити акаунт» — у два кроки, бо назавжди
+function DeleteAccount({ email }) {
   const [ask, setAsk] = useState(false), [wait, setWait] = useState(false), [err, setErr] = useState(false);
-  const download = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([reportHtml(s)], { type: 'text/html' }));
-    a.download = `${t('rep_t')} ${isoDate(new Date())}.html`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  };
   const del = async () => { setWait(true); setErr(false); try { await deleteAccount(); } catch (e) { console.warn('delete', e); setErr(true); setWait(false); } };
-  return <>
-    <button class="ghost" onClick={download}>{t('my_data')}</button>
-    <p class="note">{t('my_data_note')}</p>
-    {email && (ask ? <div class="danger" role="alert">
+  return ask ? <div class="danger" role="alert">
       <p class="note"><b>{t('del_q', email)}</b> {t('del_note')}</p>
       <button class="ghost" disabled={wait} onClick={() => setAsk(false)}>{t('del_no')}</button>
       <button class="ghost bad" disabled={wait} onClick={del}>{t('del_yes')}</button>
       {err && <p class="note">{t('acc_err')}</p>}
-    </div> : <div class="quiet"><button onClick={() => setAsk(true)}>{t('del_acc')}</button></div>)}
-  </>;
+    </div> : <div class="quiet"><button onClick={() => setAsk(true)}>{t('del_acc')}</button></div>;
 }
 
 // закрите для гостя: вміст видно розмитим, натиснути не можна (inert), дотик відкриває віконце «увійди»
@@ -214,7 +202,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     <div>
       <header class="top"><div class="t"><h1>{t('tab_set')}</h1></div></header>
       <div class="grid"><div class="col">
-        {sync.st !== 'off' && <section class="card" id="account"><h2>{t('acc')}</h2><Account sync={sync} /><MyData s={s} email={sync.email} /></section>}
+        {sync.st !== 'off' && <section class="card" id="account"><h2>{t('acc')}</h2><Account sync={sync} />{sync.email && <DeleteAccount email={sync.email} />}</section>}
         <section class="card"><h2>{t('s_look')}</h2>
           <Look st={st} update={update} />
           <Lock on={locked} ask={onLock}>
