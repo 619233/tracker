@@ -473,6 +473,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.flying .fe:has(.batw){animation:none}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.fig.p-wag{animation:fwag 1s ease}         @keyframes fwag{12%,36%,60%{transform:rotate(-7deg) translateY(-2px)}24%,48%{transform:rotate(7deg)}76%{transform:translateY(-16px) rotate(-6deg)}90%{transform:scale(1.1,.9)}}   /* собачка крутить хвостиком і підстрибує */
 .fig.p-nod{animation:fnod .8s ease}        @keyframes fnod{30%{transform:translateY(2px) rotate(-8deg)}60%{transform:translateY(-3px) rotate(4deg)}}
 .fig.p-buzz{animation:fbz .7s linear}      @keyframes fbz{20%{transform:translate(-4px,-6px)}40%{transform:translate(4px,-10px)}60%{transform:translate(-3px,-5px)}80%{transform:translate(3px,-8px)}}
 .fig.p-flutter .fe{animation:flapbf .14s ease-in-out 5}

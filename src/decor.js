@@ -18,7 +18,7 @@ export const DECO = {
   winter: { ...WIN, scene: 'winter', find: '🎁', figs: [
     F('☃️', 'Сніговик|Снеговик|Snowman|Pupazzo di neve', 'p-jump', ['Брр! ❄️|Брр! ❄️|Brrr! ❄️|Brrr! ❄️', 'Де моя морква? 🥕|Где моя морковка? 🥕|Where’s my carrot? 🥕|Dov’è la mia carota? 🥕', 'Холодно, але весело!|Холодно, но весело!|Cold but fun!|Freddo ma divertente!'], { bits: ['snowball', 'snowball', '🥕', '🎩', 'flake'], snd: 'puff' }),
     F('🐧', 'Пінгвін|Пингвин|Penguin|Pinguino', 'p-waddle', ['Ковзаю! ⛸️|Скольжу! ⛸️|Sliding! ⛸️|Scivolo! ⛸️', 'Тут як удома 🧊|Тут как дома 🧊|Feels like home 🧊|Mi sento a casa 🧊', 'Лап-лап|Шлёп-шлёп|Waddle-waddle|Dondola-dondola'], { k: 'walk', bits: ['flake', '🐟', 'snowball'], snd: 'squeak' }),
-    F('🐁', 'Мишка|Мышка|Mouse|Topolino', 'p-nod', ['Пі-пі! ❄️|Пи-пи! ❄️|Squeak! ❄️|Squit! ❄️', 'Шукаю зернятко 🌾|Ищу зёрнышко 🌾|Looking for a seed 🌾|Cerco un semino 🌾', 'Тссс… 🤫|Тссс… 🤫|Shhh… 🤫|Shhh… 🤫'], { k: 'walk', bits: ['flake', '🌾'] }),
+    F('🐕', 'Собачка|Собачка|Dog|Cagnolino', 'p-wag', ['Гав-гав! ❄️|Гав-гав! ❄️|Woof-woof! ❄️|Bau-bau! ❄️', 'Гуляти? Гуляти! 🐾|Гулять? Гулять! 🐾|Walk? Walk! 🐾|Passeggiata? Passeggiata! 🐾', 'Кинь сніжку! ❄️|Брось снежок! ❄️|Throw a snowball! ❄️|Lancia una palla di neve! ❄️', 'А де моя кісточка? 🦴|А где моя косточка? 🦴|Where’s my bone? 🦴|Dov’è il mio osso? 🦴', 'Ти вдома! Ура! 💛|Ты дома! Ура! 💛|You’re home! Yay! 💛|Sei a casa! Evviva! 💛'], { k: 'walk', bits: ['🐾', '🦴', 'flake', 'snowball'] }),
     F('🐦', 'Снігурик|Снегирь|Bullfinch|Ciuffolotto', 'p-jump', ['Цвірінь!|Чирик!|Tweet!|Cip!', 'Зернятко? 🌾|Зёрнышко? 🌾|A seed? 🌾|Un semino? 🌾', 'Тьох!|Фьюить!|Chirp!|Cip-cip!'], { k: 'fly', bits: ['feather', 'flake'], snd: 'chirp' }),
     F('🐇', 'Зайчик|Зайчик|Bunny|Coniglietto', 'p-jump', ['Стриб-стриб!|Прыг-скок!|Hop-hop!|Hop-hop!', 'Сліди на снігу 🐾|Следы на снегу 🐾|Tracks in the snow 🐾|Impronte sulla neve 🐾'], { k: 'walk', bits: ['snowball', 'fluff'], snd: 'squeak' }),
     F('🦌', 'Олень|Олень|Deer|Cervo', 'p-nod', ['Тихий ліс 🌲|Тихий лес 🌲|Quiet forest 🌲|Bosco silenzioso 🌲', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔|Din-din 🔔'], { k: 'walk', bits: ['flake', '🌿'], snd: 'puff' }),
@@ -156,7 +156,7 @@ export const DECO = {
 // Звуки фігурок (14.12): справжні записи з freesound.org (CC0) і mixkit.co (Mixkit License), вибрані користувачем на слух; список — public/snd/README.md.
 // Фігурка без свого запису — мовчить (синтез звучав ненатурально). Ключ — тема → емодзі фігурки.
 const VOICE = {
-  winter: { '☃️': 'snow', '🦌': 'snort', '🐧': 'penguin', '🐁': 'mouse', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
+  winter: { '☃️': 'snow', '🦌': 'snort', '🐧': 'penguin', '🐕': 'dog', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
   spring: { '🐝': 'buzz', '🐦': 'bird', '🦌': 'branch', '🍯': 'honey', '🍵': 'teaS' },
   summer: { '🦋': 'flutter', '🐚': 'shell', '🦀': 'click', '🍹': 'lemon' },
   autumn: { '🦔': 'sniff', '🦌': 'rut', '🦉': 'hoot', '🐿️': 'squirrel', '🍄': 'mush', '☕': 'coffee', '🍎': 'crunch' },
@@ -243,12 +243,12 @@ const SND = {
 };
 // записи: вантажаться при першому тапі, далі з памʼяті; тихо, не довше 2,6 с, з плавним згасанням
 const FILES = new Set(['bleat', 'goat', 'hoot', 'coo', 'meow', 'chirp', 'sniff', 'click', 'crunch', 'snow', 'flutter', 'buzz', 'bell', 'pop', 'paper', 'kettle', 'twang', 'heartbeat', 'boo', 'creak',
-  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'mouse', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
+  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'dog', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
   'santa', 'magic', 'harp', 'coin', 'hat', 'frog', 'fiddle', 'eagle', 'sausage', 'melon', 'burger', 'turkey', 'oven', 'popcorn', 'cutting', 'syrup', 'hockey', 'leaves', 'fire', 'boom', 'sparkle', 'gallop', 'goose', 'chips', 'timber', 'snort', 'rut']);
 // вирівнювання гучності (14.12): множник під гучність найгучніших 50-мс шматків кожного запису (90-й перцентиль), щоб усі звучали однаково;
 // пік не вище 0,95. Їжачок (sniff) і зайчик/кролик (sniff2) — без змін, так попросив користувач.
 // гучність кожного файлу: однаковий рівень у найгучніших 0,4 с, але пік не вище 0,95 (вимірено 14.12 у браузері). sniff/sniff2 — свідомо як є
-const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mouse: 1.63, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
+const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, dog: 0.43, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
 // з якої секунди грати запис (найвиразніший шматок не на початку)
 const OFF = { rut: 2.4 };
 const BUF = {};
@@ -367,7 +367,13 @@ function shed(x, y, t, n) {
   }
 }
 // сніг, що лежить: контур верху елемента (заокруглені кути чи коло) + шар снігу, тонший до країв, з напливами донизу
-function snowCap(el, R, thick) {
+// Правило снігу: форма залежить лише від місця (key) і від того, скільки разів сніг тут струсили (capVer), —
+// не від вкладки, дати чи перемальовування. Якщо сніг уже лежить — лишаємо той самий елемент, тож анімації не обриваються.
+const SNOWKEY = 'tracker-snow'; let capVer = {}; try { capVer = JSON.parse(localStorage.getItem(SNOWKEY)) || {}; } catch {}
+function snowCap(el, thick, key) {
+  const sig = [key, capVer[key] || 0, el.offsetWidth].join(), old = [...el.children].find(c => c.dataset?.sig === sig);
+  if (old) { old.keep = true; return null; }
+  const R = rng('snow' + key + '#' + (capVer[key] || 0));
   const w = el.offsetWidth, h = el.offsetHeight, r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
   if (!w) return;
   const a0 = 200 * Math.PI / 180, a1 = 1.5 * Math.PI, arcL = r * (a1 - a0), lineL = Math.max(0, w - 2 * r), total = 2 * arcL + lineL, N = Math.max(20, Math.round(total / 5));
@@ -385,7 +391,7 @@ function snowCap(el, R, thick) {
     top.push([x + nx * t, y + ny * t]); bot.push([x - nx * dr, y - ny * dr]);
   }
   const P = a => a.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1));
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.setAttribute('aria-hidden', 'true');
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.setAttribute('aria-hidden', 'true'); svg.dataset.sig = sig; svg.keep = true;
   const pad = thick + 4; svg.setAttribute('viewBox', `0 ${-pad} ${w} ${pad + r + 8}`); svg.style.cssText = `top:${-pad}px;width:${w}px;height:${pad + r + 8}px`;
   let sp = ''; for (let i = 0; i < 3 + R() * 3; i++) { const [x, y] = top[Math.floor(R() * N)]; sp += `<path class="sp" style="animation-delay:-${(R() * 3).toFixed(1)}s" d="M${x} ${y + 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`; }
   svg.innerHTML = `<path d="M${P(top).join('L')}L${P(bot.reverse()).join('L')}Z" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/>${sp}`;
@@ -551,22 +557,24 @@ const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic(
 function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
+// сніг: мікрофон (однаковий на всіх вкладках), частина карток і кілька кнопок — завжди ті самі
+function placeSnow() {
+  const mic = document.querySelector('.tabs .mic'), on = (key, p) => rng('where' + key)() < p;
+  if (mic) btnCap(mic, 9, 'mic');
+  for (const [p, q] of [['a', '.add button'], ['h', 'header .icon-btn']]) $('scroll').querySelectorAll(q).forEach((b, j) => { const key = cfg.tab + p + j; if (on(key, .6)) btnCap(b, 5, key); });
+  cardsNow().forEach((c, i) => { const key = cfg.tab + 'c' + i; if (i === 0 || on(key, .5)) snowCap(c, 9 + rng(key)() * 5, key); });
+}
 export function placeDeco() {
-  document.querySelectorAll('.dz').forEach(e => e.remove());
-  const k = decoKey(); if (!k || !$('scroll')) return;
+  const k = decoKey(), caps = [...document.querySelectorAll('.cap.dz')];
+  document.querySelectorAll('.dz:not(.cap)').forEach(e => e.remove());
+  if (k && $('scroll') && DECO[k].caps) placeSnow();
+  caps.forEach(c => { if (!c.keep) c.remove(); }); document.querySelectorAll('.cap.dz').forEach(c => { c.keep = false; });   // зайвий сніг прибираємо, решту не чіпаємо
+  if (!k || !$('scroll')) return;
   // місця свої для кожної вкладки; знахідка — одна на день (day)
   const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, R = rng(id);
   preload([T.find, '🏅', '🎉', '⭐', ...(t('ach_' + T.family).match(EMO) || []), '🐣', '🐥', '🪶', '🌸', '🍁', '🍂', '🌺', '🕷️', '🕸️', '💘', '💗', '💕', '💖', '❤️', '🦇', ...T.figs.flatMap(f => [f.e, ...(f.bits || []), ...(f.say.join(' ').match(EMO) || [])])]);   // і емодзі з реплік — щоб не зʼявлялись порожніми
   if (DS.id !== id) DS = { id, day, figs: null, piles: null, gone: {}, hatch: 0 };
-  const mic = document.querySelector('.tabs .mic');
   const cards = cardsNow();
-  if (T.caps) {   // сніг: мікрофон, частина карток і кілька випадкових кнопок
-    // сніг на кнопках не залежить від дати: гортаєш дні — він лишається на тих самих кнопках, зникає лише з натиснутої
-    const RB = rng(k + cfg.tab + 'btn');
-    if (mic) btnCap(mic, RB, 9, 'mic');
-    [...$('scroll').querySelectorAll('.add button,header .icon-btn')].forEach((b, j) => { if (RB() < .6) btnCap(b, RB, 5, cfg.tab + j); });
-    cards.forEach((c, i) => { if (i === 0 || R() < .5) snowCap(c, R, 9 + R() * 5); });
-  }
   if (T.garland) cards.forEach((c, i) => { if (i === 0 || R() < .35) garland(c, R); });
   if (!cards.length) return;
   if (!DS.figs) {   // які фігурки сьогодні, де гілки, кучки й знахідка
@@ -768,20 +776,24 @@ function achieve(txt) {
   const a = mkEl('div', 'ach'); a.innerHTML = picText(txt); $('app').append(a); play('ach'); setTimeout(() => a.remove(), 3200);
   splash({ x: $('app').offsetWidth / 2, y: 70 }, ['confetti', 'confetti', '⭐'], 14, 90, false);
 }
-// Сніг на кнопці осипається, коли натискають саму кнопку (не сніг); за 10 с наростає знову.
+// Сніг на кнопці осипається, коли натискають саму кнопку (не сніг); за 10 с наростає знову, вже іншої форми.
 // Сніг на картках лежить завжди. capGone — поза DS, щоб пережити перемальовування й зміну дня.
-const capGone = {}, REGROW = 10000;
-function btnCap(el, R, thick, key) {
-  const n = snowCap(el, R, thick); if (!n) return;   // малюємо завжди — щоб не збити випадковість решти прикрас
-  n.dataset.ck = key; const g = capGone[key];
-  if (g && Date.now() - g < REGROW) n.remove();
-  else if (g) { delete capGone[key]; n.style.transformOrigin = '50% 100%'; n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 3000, easing: 'ease-out' }); }
+const capGone = {}, REGROW = 10000, GROW = 3000;
+function btnCap(el, thick, key) {
+  const grown = capGone[key] ? Date.now() - capGone[key] - REGROW : GROW;   // скільки мс уже наростає
+  if (grown < 0) return;
+  const n = snowCap(el, thick, key); if (!n) return;
+  n.dataset.ck = key;
+  if (grown >= GROW) return void delete capGone[key];
+  // вкладку змінили посеред наростання — продовжуємо з того ж місця
+  n.style.transformOrigin = '50% 100%'; n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: GROW, easing: 'ease-out' }).currentTime = grown;
 }
 function capFall(svg) {
   const a = $('app').getBoundingClientRect(), r = svg.getBoundingClientRect(), key = svg.dataset.ck;
-  capGone[key] = Date.now();   // без звуку
+  capGone[key] = Date.now(); capVer[key] = (capVer[key] || 0) + 1;   // без звуку; нова форма — лише після дотику
+  try { localStorage.setItem(SNOWKEY, JSON.stringify(capVer)); } catch {}
   // копія шапки поза кнопкою: перемальовування після натискання її не зітре
-  const c = svg.cloneNode(true); c.classList.remove('dz'); c.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:5`;
+  const c = svg.cloneNode(true); c.classList.remove('dz'); delete c.dataset.ck; c.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:5`;
   $('app').append(c); svg.remove();
   c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scaleY(.6)', opacity: 0 }], { duration: 1400, easing: 'ease-in' }).onfinish = () => c.remove();
   // кілька сніжинок падають недалеко й повільно
