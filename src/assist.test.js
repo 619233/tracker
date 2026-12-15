@@ -190,3 +190,12 @@ it('асистент: прибрати задачу дня', () => {
   applyOps(n, [{ op: 'del_task', id: 't2' }], ctx.date, () => 'x');
   expect(n.days[ctx.date].tasks.map(x => x.id)).toEqual(['t1']);
 });
+it('асистент: «резюме закінчив» — виконана ціль, а не нова задача', () => {
+  expect(cleanOps([{ op: 'add_task', date: ctx.date, text: 'резюме', done: true }], ctx)).toEqual([{ op: 'done_goal', scope: 'week', id: 'g1' }]);
+  expect(cleanOps([{ op: 'add_task', date: ctx.date, text: 'резюме', done: false }], ctx)[0].op).toBe('add_task');
+});
+it('асистент: виконана задача, що вже є в дні, — відмічається, без дубля', () => {
+  const n = { days: { [ctx.date]: { tasks: [{ id: 'a', text: 'Прибрати', done: false }] } }, weeks: {}, settings: {} };
+  applyOps(n, [{ op: 'add_task', date: ctx.date, text: 'прибрати', done: true }], ctx.date, () => 'x');
+  expect(n.days[ctx.date].tasks).toEqual([{ id: 'a', text: 'Прибрати', done: true }]);
+});

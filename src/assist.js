@@ -42,7 +42,10 @@ export function cleanOps(ops, ctx) {
   for (const o of ops.slice(0, 30)) {
     if (!o || typeof o !== 'object') continue;
     const t = txt(o.text);
-    if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t, done: o.done === true });
+    // «резюме закінчив», а «Резюме» — ціль: це виконана ціль, а не нова задача
+    const sc = o.op === 'add_task' && t && o.done === true && SCOPES.find(k => same(ctx.goals?.[k] || [], t));
+    if (sc) out.push({ op: 'done_goal', scope: sc, id: ctx.goals[sc].find(g => same([g], t)).id });
+    else if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t, done: o.done === true });
     else if (o.op === 'add_goal' && t && SCOPES.includes(o.scope)) out.push({ op: o.op, scope: o.scope, text: t });
     else if (o.op === 'done_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
     else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
@@ -70,7 +73,7 @@ export const goalSlot = (scope, date) => {
 const same = (l, text) => l.some(x => x.text.trim().toLowerCase() === text.toLowerCase());   // така сама вже є — не дублюємо
 export function applyOps(n, ops, date, mkId) {
   for (const o of ops) {
-    if (o.op === 'add_task') { const l = (n.days[o.date] ??= { tasks: [] }).tasks ??= []; if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: !!o.done }); }
+    if (o.op === 'add_task') { const l = (n.days[o.date] ??= { tasks: [] }).tasks ??= []; const x = l.find(x => same([x], o.text)); if (!x) l.push({ id: mkId(), text: o.text, done: !!o.done }); else if (o.done) x.done = true; }
     else if (o.op === 'add_goal' || o.op === 'done_goal') {
       const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
       if (o.op === 'add_goal') { if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: false }); }
