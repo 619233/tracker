@@ -1,0 +1,94 @@
+-- Етап 7: перевірка безпеки бази. SQL Editor → Run, скільки завгодно разів, після schema.sql, push.sql і account.sql.
+-- Двоє вигаданих людей (A і B) пишуть, читають і намагаються зламати чуже; наприкінці все відкочується — у базі нічого не лишається.
+-- Успіх — рядок «УСЕ ДОБРЕ»; інакше — помилка з назвою перевірки, що не пройшла.
+begin;
+do $$
+declare
+  a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); tb text; n int; ok boolean;
+  ts timestamp := now() at time zone 'UTC' - interval '5 minutes';   -- «час нагадування» був 5 хв тому
+  ea text := 'https://fcm.googleapis.com/fcm/send/check-' || a; eb text := 'https://fcm.googleapis.com/fcm/send/check-' || b;
+begin
+  insert into auth.users (id, email) values (a, a || '@check.test'), (b, b || '@check.test');
+
+  -- кожен пише своє
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  insert into public.settings (data) values (jsonb_build_object('remind', true, 'remindAt', to_char(ts, 'HH24:MI')));
+  insert into public.days (day, data) values (ts::date, '{"tasks":[{"done":false}],"habits":{"x":false}}');
+  insert into public.weeks (week, data) values (ts::date, '{}');
+  perform public.push_save(ea, 'UTC');
+  for i in 1..20 loop perform public.feedback_add('фраза', 'сон', 'uk'); end loop;
+  begin perform public.feedback_add('21-ша', '', 'uk'); ok := false; exception when others then ok := true; end;
+  assert ok, 'ліміт 20 фраз на день не працює';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  insert into public.settings (data) values (jsonb_build_object('remind', true, 'remindAt', to_char(ts, 'HH24:MI')));
+  perform public.push_save(eb, 'UTC');
+
+  -- B не бачить, не змінює, не видаляє й не підкидає рядків A
+  foreach tb in array array['settings', 'days', 'weeks', 'push_subs'] loop
+    execute format('select count(*) from public.%I where user_id = $1', tb) into n using a;
+    assert n = 0, tb || ': видно чужі рядки';
+    execute format('delete from public.%I where user_id = $1', tb) using a; get diagnostics n = row_count;
+    assert n = 0, tb || ': можна видалити чуже';
+    begin
+      execute format('update public.%I set user_id = user_id where user_id = $1', tb) using a; get diagnostics n = row_count;
+    exception when insufficient_privilege then n := 0; end;
+    assert n = 0, tb || ': можна змінити чуже';
+  end loop;
+  begin insert into public.days (user_id, day, data) values (a, '2000-01-01', '{}'); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'days: можна додати рядок від чужого імені';
+  begin insert into public.push_subs (endpoint, user_id, tz) values (eb || '2', b, 'no/zone'); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'push_subs: можна додати рядок в обхід push_save';
+  begin perform count(*) from public.feedback; ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'feedback: можна прочитати фрази';
+  begin perform count(*) from public.assist_calls; ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'assist_calls: видно лічильник';
+  begin perform public.remind_due(); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'remind_due: може викликати звичайний користувач';
+  begin perform public.remind_fix('{}', '{}'); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'remind_fix: може викликати звичайний користувач';
+  begin perform public.push_save(eb, 'no/zone'); ok := false; exception when others then ok := true; end;
+  assert ok, 'push_save: приймає неіснуючий часовий пояс';
+  begin perform public.push_save('https://evil.example/x', 'UTC'); ok := false; exception when check_violation then ok := true; end;
+  assert ok, 'push_save: приймає сторонню адресу';
+
+  -- анонім не бачить нічого й не може видаляти
+  perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  foreach tb in array array['settings', 'days', 'weeks', 'push_subs', 'feedback', 'assist_calls'] loop
+    begin execute format('select count(*) from public.%I', tb) into n; ok := false; exception when insufficient_privilege then ok := true; end;
+    assert ok, tb || ': анонім має доступ';
+  end loop;
+  begin perform public.delete_me(); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'delete_me: може викликати анонім';
+
+  -- нагадування: двом порожнім дням — по одному, повтор — нікому; заповнений день не турбуємо
+  perform set_config('role', 'service_role', true);
+  select count(*) into n from public.remind_due() e where e in (ea, eb);
+  assert n = 2, 'нагадати мали двом, а нагадано ' || n;
+  select count(*) into n from public.remind_due() e where e in (ea, eb);
+  assert n = 0, 'повторний виклик нагадує ще раз';
+  perform public.remind_fix(array[eb], array[ea]);
+  perform set_config('role', 'none', true);
+  select count(*) into n from public.push_subs where endpoint = eb;
+  assert n = 0, 'мертву підписку не видалено';
+  update public.days set data = '{"tasks":[],"habits":{"x":true}}' where user_id = a;
+  select count(*) into n from public.remind_due() e where e = ea;
+  assert n = 0, 'нагадує, хоча день заповнено';
+  update public.days set data = '"зіпсовано"' where user_id = a;   -- дивні дані однієї людини не ламають нагадування всім
+  select count(*) into n from public.remind_due() e where e = ea;
+  assert n = 1, 'після збою надсилання не пробує ще раз';
+
+  -- видалення акаунта: зникає все A і нічого від B
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform public.delete_me();
+  perform set_config('role', 'none', true);
+  select (select count(*) from auth.users where id = a) + (select count(*) from public.settings where user_id = a) + (select count(*) from public.days where user_id = a)
+    + (select count(*) from public.weeks where user_id = a) + (select count(*) from public.push_subs where user_id = a) + (select count(*) from public.feedback where user_id = a) into n;
+  assert n = 0, 'після видалення акаунта лишились рядки';
+  select count(*) into n from public.settings where user_id = b;
+  assert n = 1, 'видалення A зачепило B';
+end $$;
+rollback;
+select 'УСЕ ДОБРЕ: чужого не видно й не змінити, нагадування й видалення працюють' as "перевірка";

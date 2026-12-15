@@ -8,7 +8,8 @@ import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
-import { sendLink, verifyCode, signOut } from './sync.js';
+import { sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
+import { isoDate } from './calc.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
 // Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
@@ -46,6 +47,27 @@ function Account({ sync }) {
       <button class="primary" disabled={wait}>{t('acc_send')}</button>
     </form>
     {msg && <p class="note" role="alert">{msg}</p>}
+  </>;
+}
+
+// «Завантажити мої дані» (файл зі стану, працює й без входу) і «Видалити акаунт» (у два кроки, бо назавжди)
+function MyData({ s, email }) {
+  const [ask, setAsk] = useState(false), [wait, setWait] = useState(false), [err, setErr] = useState(false);
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
+    a.download = `tracker-${isoDate(new Date())}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  const del = async () => { setWait(true); setErr(false); try { await deleteAccount(); } catch (e) { console.warn('delete', e); setErr(true); setWait(false); } };
+  return <>
+    <button class="ghost" onClick={download}>{t('my_data')}</button>
+    {email && (ask ? <div class="danger" role="alert">
+      <p class="note"><b>{t('del_q', email)}</b> {t('del_note')}</p>
+      <button class="ghost" disabled={wait} onClick={() => setAsk(false)}>{t('del_no')}</button>
+      <button class="ghost bad" disabled={wait} onClick={del}>{t('del_yes')}</button>
+      {err && <p class="note">{t('acc_err')}</p>}
+    </div> : <div class="quiet"><button onClick={() => setAsk(true)}>{t('del_acc')}</button></div>)}
   </>;
 }
 
@@ -137,7 +159,7 @@ function Season({ st, update }) {
   </>;
 }
 
-export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRemind, replayTour }) {
+export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushed, setRemind, replayTour }) {
   const st = s.settings, dark = st.dark, SHORT = tl('short');
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
@@ -170,7 +192,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
     <div>
       <header class="top"><div class="t"><h1>{t('tab_set')}</h1></div></header>
       <div class="grid"><div class="col">
-        {sync.st !== 'off' && <section class="card"><h2>{t('acc')}</h2><Account sync={sync} /></section>}
+        {sync.st !== 'off' && <section class="card"><h2>{t('acc')}</h2><Account sync={sync} /><MyData s={s} email={sync.email} /></section>}
         <section class="card"><h2>{t('s_look')}</h2>
           <Look st={st} update={update} />
           <div class="sub-h">{t('s_accent')} · <b>{tl('accents')[st.acc]}</b></div>
@@ -191,10 +213,10 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
 
         <section class="card"><h2>{t('remind')}</h2>
           <label class="switch"><span>{t('remind_on')}</span>
-            <input type="checkbox" role="switch" checked={st.remind} onChange={e => setRemind(e.currentTarget.checked)} /></label>
+            <input type="checkbox" role="switch" checked={st.remind && notifyPerm === 'granted'} onChange={e => setRemind(e.currentTarget.checked)} /></label>
           {st.remind && <label class="switch"><span>{t('remind_at')}</span>
             <input type="time" value={st.remindAt} onChange={e => { const v = e.currentTarget.value; v && update(n => { n.settings.remindAt = v; }); }} /></label>}
-          <p class="note">{notifyPerm === 'denied' ? t('remind_off') : t('remind_note')}</p>
+          <p class="note">{t(notifyPerm === 'denied' ? 'remind_off' : notifyPerm === 'none' ? 'remind_ios' : !sync.email ? 'remind_local' : pushed === false ? 'remind_fail' : 'remind_note')}</p>
           <label class="switch"><span>{t('plan_on')}</span>
             <input type="checkbox" role="switch" checked={st.planRemind} onChange={e => { const v = e.currentTarget.checked; update(n => { n.settings.planRemind = v; }); }} /></label>
         </section>
@@ -236,7 +258,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, setRe
         </section>
         {/* чесно про те, куди йдуть дані; згорнуто — лише заголовок і один рядок */}
         <details class="card priv"><summary><h2>🔒 {t('privacy')}</h2><small>{t('priv_short')}</small></summary>
-          {[1, 2, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}
+          {[1, 2, 5, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}
         </details>
       </div></div>
     </div>

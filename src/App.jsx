@@ -5,7 +5,8 @@ import { themeVars } from './theme.js';
 import { Icon } from './icons.jsx';
 import { load, save, newId } from './store.js';
 import { t, setLang } from './i18n.js';
-import { startSync, track } from './sync.js';
+import { sb, startSync, track } from './sync.js';
+import { pushOn, pushText } from './push.js';
 import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
@@ -201,14 +202,23 @@ export function App() {
   const install = { prompt, installed, run: () => prompt.prompt().then(() => setPrompt(null)) };
 
   // Вечірнє нагадування: о settings.remindAt, якщо сьогодні нічого не заповнено (раз на день).
-  // shortcut: таймер живе, лише поки застосунок відкритий або згорнутий; надійні push навіть із закритим — етап 4 (Supabase + Web Push)
-  const perm = typeof Notification === 'undefined' ? 'denied' : Notification.permission;
+  // З акаунтом нагадує сервер (push, і при закритому трекері). Без акаунта або якщо підписатися не вдалося — таймер,
+  // що живе, лише поки застосунок відкритий або згорнутий.
+  const perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;   // none — iPhone, де трекер не додано на екран
+  const [pushed, setPushed] = useState(null);   // true — цей пристрій підписано, false — не вдалося
+  useEffect(() => {
+    if (!sync.email || !s.settings.remind || perm !== 'granted') return setPushed(null);
+    let live = true;
+    pushOn(sb).catch(e => (console.warn('push', e), false)).then(ok => live && setPushed(ok));
+    return () => { live = false; };
+  }, [sync.email, s.settings.remind, perm]);
+  useEffect(() => { pushText(t('remind_title'), t('remind_text')); }, [s.settings.lang]);
   const setRemind = async on => {
-    if (on && perm !== 'granted' && (await globalThis.Notification?.requestPermission()) !== 'granted') return update(n => { n.settings.remind = false; });
+    if (on && perm !== 'granted' && (await globalThis.Notification?.requestPermission()) !== 'granted') return update(() => {});   // лише перемалювати: на інших пристроях нагадування лишається
     update(n => { n.settings.remind = on; });
   };
   useEffect(() => {
-    const { remind, remindAt } = s.settings; if (!remind || perm !== 'granted') return;
+    const { remind, remindAt } = s.settings; if (!remind || perm !== 'granted' || pushed) return;
     const [h, m] = remindAt.split(':').map(Number), at = new Date(); at.setHours(h, m, 0, 0);
     const ms = at - Date.now(); if (ms <= 0) return;   // час уже минув — людина й так у застосунку
     const tm = setTimeout(async () => {
@@ -220,7 +230,7 @@ export function App() {
       const nt = new Notification(t('remind_title'), o); nt.onclick = () => { focus(); openAssist(); };
     }, ms);
     return () => clearTimeout(tm);
-  }, [s.settings.remind, s.settings.remindAt]);
+  }, [s.settings.remind, s.settings.remindAt, perm, pushed]);
 
   // підказка плавно згортається, потім зберігаємо, що її закрили
   const fadeOut = (e, fn) => { e.currentTarget.parentElement.classList.add('out'); setTimeout(() => update(fn), 420); };
@@ -269,7 +279,7 @@ export function App() {
         ) : tab === 'week' ? (
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
         ) : tab === 'set' ? (
-          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind}
+          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind}
             replayTour={() => update(n => { n.settings.toured = false; })} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
@@ -284,7 +294,7 @@ export function App() {
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
       {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
-      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} onClose={() => setVoice(false)} />}
+      {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
           <span>{shown.current.text}</span>

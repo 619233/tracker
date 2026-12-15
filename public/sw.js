@@ -1,13 +1,13 @@
 // Service worker: робота без інтернету.
 // Сторінка — спершу мережа (щоб оновлення приходили одразу), без мережі — збережена копія.
 // Файли й шрифти — з кешу, а в фоні оновлюються (stale-while-revalidate). Нову версію кешу — зміною VER.
-const VER = 'tracker-v4';
+const VER = 'tracker-v4', MSG = 'tracker-msg';   // MSG — текст нагадування від застосунку (src/push.js)
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER && k !== MSG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -25,6 +25,12 @@ self.addEventListener('fetch', e => {
     const net = fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }).catch(() => hit);
     return hit || net;
   }));
+});
+
+// нагадування від сервера (порожній push): текст мовою інтерфейсу зберіг застосунок. Показати треба обовʼязково — вимога браузерів
+self.addEventListener('push', e => {
+  e.waitUntil(caches.open(MSG).then(c => c.match('./remind')).then(r => r?.json()).catch(() => null)
+    .then(m => self.registration.showNotification(m?.title || 'Tracker', { body: m?.body || '', icon: './icon-192.png', tag: 'evening' })));
 });
 
 // тап по нагадуванню відкриває застосунок — одразу з асистентом дня

@@ -6,6 +6,7 @@
 // Перший вхід на пристрої: що вже є в хмарі — перемагає хмара; чого в хмарі немає — відправляємо.
 import { createClient } from '@supabase/supabase-js';
 import { load, migrate, save } from './store.js';
+import { pushOff } from './push.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY;   // лише Project URL і publishable/anon key
 export const sb = URL && KEY ? createClient(URL, KEY) : null;
@@ -105,7 +106,9 @@ export function startSync(getState, setState, onInfo) {
   getS = getState; setS = setState; inform = onInfo;
   meta = readMeta(); meta.dirty ??= {}; snap = split(getS());
   // у колбеку не можна чекати запитів до Supabase — тому setTimeout
-  sb.auth.onAuthStateChange((ev, session) => { uid = session?.user.id || null; email = session?.user.email || ''; setTimeout(run, 0); });
+  sb.auth.onAuthStateChange((ev, session) => { uid = session?.user.id || null; email = session?.user.email || ''; setTimeout(run, 0);
+    if (ev === 'SIGNED_OUT') setTimeout(() => pushOff(sb), 0);   // вийшли на іншому пристрої чи акаунт видалено — сюди більше не нагадуємо
+  });
   setInterval(() => document.visibilityState === 'visible' && run(), 10000);
   addEventListener('online', run);
   addEventListener('offline', () => report('offline'));
@@ -121,8 +124,22 @@ export const verifyCode = (mail, token) => sb.auth.verifyOtp({ email: mail, toke
 export async function signOut() {
   await run();
   if (Object.keys(meta.dirty).length) return false;
-  await sb.auth.signOut();
-  localStorage.removeItem('tracker-v1'); localStorage.removeItem(MK);
-  location.reload();
+  await pushOff(sb);
+  await leave();
   return true;
+}
+
+async function leave(scope) {
+  await sb.auth.signOut(scope);
+  // лише свої ключі: адреса github.io спільна для всіх сайтів акаунта
+  for (const k of Object.keys(localStorage)) if (k.startsWith('tracker')) localStorage.removeItem(k);
+  location.reload();
+}
+
+// видалення акаунта назавжди: спершу сервер (якщо не вийшло — нічого не змінюється), потім цей пристрій
+export async function deleteAccount() {
+  const { error } = await sb.rpc('delete_me');
+  if (error) throw error;
+  await pushOff(sb);
+  await leave({ scope: 'local' });
 }

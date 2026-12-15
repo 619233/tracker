@@ -8,6 +8,7 @@ import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rule
 import { parseIso, isoDate } from './calc.js';
 import { newId } from './store.js';
 import { speak, hush } from './voice.js';
+import { sb } from './sync.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -53,7 +54,7 @@ function opText(o, s, date) {
   }
 }
 
-export function Assist({ s, date, day, editDay, update, onClose }) {
+export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
   const [msgs, setMsgs] = useState(() => [{ bot: t('as_hello') }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -105,11 +106,15 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     // далі питаємо про те, чого ще бракує, — по одному полю
     const had = asking.current.length; asking.current = ask;
     const more = ask.length ? ' ' + askAll(ask) : had ? ' ' + t('as_all') : '', then = ask.length ? ['missing', ...ask, 'tell'] : had ? ['all'] : [];
-    if (!got.length && !r.ops.length) return bot(t('as_none') + more, 'none', ...then);
-    if (got.length) say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })), prev, keys: got, st: 'on' });
-    if (r.ops.length) { say({ ops: r.ops, lines: r.ops.map(o => opText(o, s, date)), st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
+    const rows = got.map(k => ({ k, t: row(k, r, day, s) })), lines = r.ops.map(o => opText(o, s, date));
+    // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
+    const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...lines].join('; ') || '—' });
+    if (!got.length && !r.ops.length) { bot(t('as_none') + more, 'none', ...then); return report(); }
+    if (got.length) say({ rows, prev, keys: got, st: 'on' });
+    if (r.ops.length) { say({ ops: r.ops, lines, st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
        bot(t('as_confirm') + more, ...then, 'confirm'); }
     else { const k = saved.current++ ? 'ok' : 'saved'; bot(t('as_' + k) + more, k, ...then); }   // довга підказка про виправлення — лише вперше
+    report();
   };
   // «Скасувати»: повертаємо поля дня, як були до цієї відповіді
   const revert = i => {
@@ -118,6 +123,15 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: 'off' } : x)));
     asking.current = []; bot(t('as_undone'), 'undone');
   };
+  // «Не так зрозуміла»: показуємо, що саме піде, і надсилаємо лише після згоди
+  const setFb = (i, fb) => setMsgs(l => l.map((x, j) => (j === i ? { ...x, fb } : x)));
+  const sendFb = async i => {
+    const m = msgs[i]; setFb(i, 'wait');
+    const { error } = await sb.rpc('feedback_add', { p_said: m.said, p_got: m.got, p_lang: s.settings.lang });
+    if (error) console.warn('feedback', error);
+    setFb(i, error ? 'err' : 'sent');
+  };
+  const lastFb = msgs.findLastIndex(m => m.fb);   // кнопка — лише під останньою відповіддю
   // «Так» / «Ні» на картці змін: картка лишається в чаті з позначкою, кнопки зникають
   const decide = (i, yes) => {
     const m = msgs[i]; if (m.st !== 'ask') return;
@@ -174,6 +188,14 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
                 {m.st === 'ask' ? <div class="acts"><button class="yes" onClick={() => decide(i, true)}>{t('as_yes')}</button>
                   <button onClick={() => decide(i, false)}>{t('as_no')}</button></div>
                   : <small>{t(m.st === 'yes' ? 'as_ops_done' : 'as_ops_no')}</small>}</div>
+            : m.fb === 'idle' ? i === lastFb && <button key={i} class="fbk" onClick={() => setFb(i, 'ask')}>{t('fb')}</button>
+            : m.fb ? <div key={i} class="msg ops fb">
+                {m.fb === 'sent' ? <small>{t('fb_sent')}</small> : <>
+                  <p>{t('fb_q')}</p>
+                  <ul><li>{t('fb_said', m.said)}</li><li>{t('fb_got', m.got)}</li></ul>
+                  {m.fb === 'err' && <p role="alert">{t('fb_err')}</p>}
+                  <div class="acts"><button class="yes" disabled={m.fb === 'wait'} onClick={() => sendFb(i)}>{t('fb_send')}</button>
+                    <button disabled={m.fb === 'wait'} onClick={() => setFb(i, 'idle')}>{t('fb_no')}</button></div></>}</div>
             : <div key={i} class={`msg ${m.bot ? 'bot' : 'me'}`}>{m.bot || m.me}</div>)}
           {busy && <div class="msg bot dots" aria-label={t('as_thinking')}><i /><i /><i /></div>}
         </div>
