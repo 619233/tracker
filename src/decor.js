@@ -19,7 +19,7 @@ export const DECO = {
   winter: { ...WIN, scene: 'winter', find: '🎁', figs: [
     F('☃️', 'Сніговик|Снеговик|Snowman|Pupazzo di neve', 'p-jump', ['Брр! ❄️|Брр! ❄️|Brrr! ❄️|Brrr! ❄️', 'Де моя морква? 🥕|Где моя морковка? 🥕|Where’s my carrot? 🥕|Dov’è la mia carota? 🥕', 'Холодно, але весело!|Холодно, но весело!|Cold but fun!|Freddo ma divertente!'], { bits: ['snowball', 'snowball', '🥕', '🎩', 'flake'], snd: 'puff' }),
     F('🐧', 'Пінгвін|Пингвин|Penguin|Pinguino', 'p-waddle', ['Ковзаю! ⛸️|Скольжу! ⛸️|Sliding! ⛸️|Scivolo! ⛸️', 'Тут як удома 🧊|Тут как дома 🧊|Feels like home 🧊|Mi sento a casa 🧊', 'Лап-лап|Шлёп-шлёп|Waddle-waddle|Dondola-dondola'], { k: 'walk', bits: ['flake', '🐟', 'snowball'], snd: 'squeak' }),
-    F('🐕', 'Сірко|Серко|Sirko the dog|Sirko il cane', 'p-wag', ['Гав-гав! ❄️|Гав-гав! ❄️|Woof-woof! ❄️|Bau-bau! ❄️', 'Гуляти? Гуляти! 🐾|Гулять? Гулять! 🐾|Walk? Walk! 🐾|Passeggiata? Passeggiata! 🐾', 'Кинь сніжку! ❄️|Брось снежок! ❄️|Throw a snowball! ❄️|Lancia una palla di neve! ❄️', 'А де моя кісточка? 🦴|А где моя косточка? 🦴|Where’s my bone? 🦴|Dov’è il mio osso? 🦴', 'Ти вдома! Ура! 💛|Ты дома! Ура! 💛|You’re home! Yay! 💛|Sei a casa! Evviva! 💛', 'Вовче, тільки не співай! 🙉|Волк, только не пой! 🙉|Wolf, please don’t sing! 🙉|Lupo, ti prego, non cantare! 🙉', 'Хату стережу. Усе спокійно 🏠|Дом стерегу. Всё спокойно 🏠|Guarding the house. All quiet 🏠|Faccio la guardia. Tutto tranquillo 🏠', 'Старий друг дорожчий за кісточку 🦴|Старый друг дороже косточки 🦴|An old friend beats any bone 🦴|Un vecchio amico vale più di un osso 🦴', 'То не я вив. То вовк 😏|Это не я выл. Это волк 😏|That howl wasn’t me. It was the wolf 😏|Non ero io a ululare. Era il lupo 😏', 'Заходь, вареників на всіх вистачить 🥟|Заходи, вареников на всех хватит 🥟|Come in, dumplings for everyone 🥟|Entra, ci sono ravioli per tutti 🥟'], { k: 'walk', svg: 'dog', cls: 'dog pal', bits: ['🐾', '🦴', 'flake', 'snowball'] }),
+    F('🐕', 'Сірко|Серко|Sirko the dog|Sirko il cane', 'p-wag', ['Га? Що кажеш? Не чую 👂|А? Что говоришь? Не слышу 👂|Eh? Speak up, I can’t hear 👂|Eh? Parla più forte, non sento 👂', 'Ох, старі мої лапи… 🐾|Ох, старые мои лапы… 🐾|Oh, my poor old paws… 🐾|Ahi, le mie vecchie zampe… 🐾', 'Гав… Ні, здалося 😌|Гав… Нет, показалось 😌|Woof… no, just imagined it 😌|Bau… no, mi era sembrato 😌', 'Сніжки? Я краще подрімаю 😴|Снежки? Я лучше подремлю 😴|Snowballs? I’d rather nap 😴|Palle di neve? Meglio un pisolino 😴', 'Ти вдома? От і добре 💛|Ты дома? Вот и хорошо 💛|You’re home? That’s good 💛|Sei a casa? Bene così 💛', 'Вовк співає? А я й не чую 🙉|Волк поёт? А я и не слышу 🙉|The wolf is singing? Can’t hear a thing 🙉|Il lupo canta? Non sento niente 🙉', 'Хату стережу. Одним оком 🏠|Дом стерегу. Одним глазом 🏠|Guarding the house. With one eye 🏠|Faccio la guardia. Con un occhio solo 🏠', 'Старий друг дорожчий за кісточку 🦴|Старый друг дороже косточки 🦴|An old friend beats any bone 🦴|Un vecchio amico vale più di un osso 🦴', 'То не я вив. То вовк 😏|Это не я выл. Это волк 😏|That howl wasn’t me. It was the wolf 😏|Non ero io a ululare. Era il lupo 😏', 'Заходь, вареників на всіх вистачить 🥟|Заходи, вареников на всех хватит 🥟|Come in, dumplings for everyone 🥟|Entra, ci sono ravioli per tutti 🥟'], { k: 'walk', svg: 'dog', cls: 'dog pal', bits: ['🐾', '🦴', 'flake', 'snowball'] }),
     F('🐺', 'Вовк із казки|Волк из сказки|Folktale wolf|Lupo della fiaba', 'p-howl', ['Ох і наївся… 🥟|Ох и наелся… 🥟|Oof, I’m so full… 🥟|Uff, sono pienissimo… 🥟', 'Тримайте мене, бо заспіваю! 🎶|Держите меня, а то запою! 🎶|Hold me back or I’ll sing! 🎶|Tenetemi, o mi metto a cantare! 🎶', 'Ау-у-у! Це я ще розспівуюсь 🎶|Ау-у-у! Это я ещё распеваюсь 🎶|Awooo! Just warming up 🎶|Auuu! Mi sto solo scaldando 🎶', 'Собачка? Ми з ним давні друзі 🐾|Пёсик? Мы с ним старые друзья 🐾|The dog? We go way back 🐾|Il cane? Siamo vecchi amici 🐾', 'Я тут тихенько, під столом 🤫|Я тут тихонько, под столом 🤫|I’ll just sit quietly under the table 🤫|Sto qui buono buono, sotto il tavolo 🤫', 'Ще один вареник — і додому|Ещё один вареник — и домой|One more dumpling, then home|Ancora un raviolo e poi a casa'], { k: 'walk', svg: 'wolf', cls: 'wolf pal', bits: ['🥟', '🎶', '🐾', 'fluff'] }),
     F('🐦', 'Снігурик|Снегирь|Bullfinch|Ciuffolotto', 'p-jump', ['Цвірінь!|Чирик!|Tweet!|Cip!', 'Зернятко? 🌾|Зёрнышко? 🌾|A seed? 🌾|Un semino? 🌾', 'Тьох!|Фьюить!|Chirp!|Cip-cip!'], { k: 'fly', bits: ['feather', 'flake'], snd: 'chirp' }),
     F('🐇', 'Зайчик|Зайчик|Bunny|Coniglietto', 'p-jump', ['Стриб-стриб!|Прыг-скок!|Hop-hop!|Hop-hop!', 'Сліди на снігу 🐾|Следы на снегу 🐾|Tracks in the snow 🐾|Impronte sulla neve 🐾'], { k: 'walk', bits: ['snowball', 'fluff'], snd: 'squeak' }),
@@ -250,16 +250,16 @@ const FILES = new Set(['bleat', 'goat', 'hoot', 'coo', 'meow', 'chirp', 'sniff',
 // вирівнювання гучності (14.12): множник під гучність найгучніших 50-мс шматків кожного запису (90-й перцентиль), щоб усі звучали однаково;
 // пік не вище 0,95. Їжачок (sniff) і зайчик/кролик (sniff2) — без змін, так попросив користувач.
 // гучність кожного файлу: однаковий рівень у найгучніших 0,4 с, але пік не вище 0,95 (вимірено 14.12 у браузері). sniff/sniff2 — свідомо як є
-const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, dog: 0.43, wolf: 0.41, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
+const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, dog: 0.46, wolf: 0.41, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
 // з якої секунди грати запис (найвиразніший шматок не на початку)
 const OFF = { rut: 2.4 };
 const BUF = {};
-const RATE = { wolf: .68 }; let long;   // вовк співає нижчим, хрипкішим голосом
+const RATE = { wolf: .68, dog: .66 }; const long = {};   // вовк і старий Сірко звучать нижче й повільніше
 function playFile(k) {
   const c = ac(), url = (import.meta.env?.BASE_URL ?? '/') + 'snd/' + k + '.mp3';
   (BUF[k] ||= fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))).then(buf => {
     const off = OFF[k] || 0, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, rate = RATE[k] || 1, len = Math.min((buf.duration - off) / rate, RATE[k] ? 4 : 2.6);
-    s.buffer = buf; s.playbackRate.value = rate; if (RATE[k]) { try { long?.stop(); } catch {} long = s; }   // довге виття не накладається саме на себе
+    s.buffer = buf; s.playbackRate.value = rate; if (RATE[k]) { try { long[k]?.stop(); } catch {} long[k] = s; }   // довге виття не накладається саме на себе
     const v = .45 * (LOUD[k] ?? 1);
     g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + len - .3); g.gain.linearRampToValueAtTime(0, t + len);
     s.connect(g).connect(c.destination); s.start(t, off); s.stop(t + len + .02);
@@ -683,14 +683,16 @@ function pileSvg(type, R) {
   return `<svg viewBox="0 0 64 24"><path d="${mound}" fill="#e9cf98"/><path d="M8 24C14 18 24 16 32 18 40 15 52 17 58 24Z" fill="#dcbd80"/>
     <text x="10" y="20" font-size="10">🐚</text><text x="30" y="16" font-size="9">⭐</text><text x="44" y="22" font-size="9">🐚</text></svg>`;
 }
+const UP = { 'p-jump': 26, 'p-frog': 36, 'p-sip': 16, 'p-hop': 14, 'p-twirl': 21, 'p-squash': 19, 'p-flare': 17, 'p-float': 14, 'p-boom': 14 };   // хто стрибає — тому репліка вище
 function bubble(b, txt) {
   if (!txt || !b.parentNode) return; b.parentNode.querySelectorAll('.bubble').forEach(e => e.remove());
-  const s = mkEl('span', 'bubble dz'); s.bub = DS.id; s.innerHTML = picText(txt); s.style.left = b.style.left;
-  if (b.classList.contains('find')) s.style.cssText = `left:50%;bottom:auto;top:${b.style.top}`;
+  const s = mkEl('span', 'bubble dz'); s.bub = DS.id; s.innerHTML = picText(txt); s.style.left = b.classList.contains('find') ? '50%' : b.style.left;
+  s.style.bottom = b.parentNode.clientHeight - b.offsetTop + (UP[DS.figs?.[b.dataset.i]?.f.a] || 10) + 'px';   // над верхівкою фігурки, щоб було видно і її, і слова
   b.parentNode.append(s); setTimeout(() => s.remove(), 1700);
   // довга репліка біля краю — зсуваємо всередину екрана
   const A = $('app').getBoundingClientRect(), r = s.getBoundingClientRect(), dx = Math.max(0, A.left + 6 - r.left) - Math.max(0, r.right - A.right + 6);
   if (dx) s.style.marginLeft = dx + 'px';
+  if (r.top < $('scroll').getBoundingClientRect().top + 4) { s.style.bottom = 'auto'; s.style.top = b.offsetTop + b.offsetHeight + 6 + 'px'; }   // угорі немає місця — під фігуркою
 }
 function anim(b, a) {
   if (a.startsWith('p-') && b.classList.contains(a)) return;   // ще грає — хай дограє, інакше фігурка смикається
@@ -754,10 +756,10 @@ const STEP = 420;
 function walk(b, o) {
   const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card), dog = !!o.f.cls?.includes('pal');   // ходять лапками
   // нове місце: не ближче 20% до сусідів і без проходу крізь них; не знайшли — лишається на місці
-  let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && (!dog || Math.abs(c - o.x) * w < 30000) && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
+  let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && (!dog || Math.abs(c - o.x) * w < (o.f.svg === 'dog' ? 15000 : 30000)) && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
   if (nx === null) return anim(b, o.f.a);
   const dx = (nx - o.x) / 100 * w, steps = 2 * Math.max(2, Math.round(Math.abs(dx) / 36));   // парне — останній крок закінчується на землі, а не в повітрі
-  const dur = dog ? Math.max(2, Math.round(Math.abs(dx) / 24)) * STEP : Math.min(3000, 500 + Math.abs(dx) * 14);   // лапки не ковзають: ~24 px за крок
+  const dur = dog ? Math.max(2, Math.round(Math.abs(dx) / (o.f.svg === 'dog' ? 14 : 24))) * STEP : Math.min(3000, 500 + Math.abs(dx) * 14);   // лапки не ковзають: ~24 px за крок, старий Сірко дріботить по 14
   const face = faceTo(o.f, dx > 0); if (dog && face !== (o.face || '')) b.querySelector('.fe').animate([{ transform: 'scaleX(-1)' }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' });   // розвертається, а не перекидається миттєво
   o.face = face; b.style.scale = face;
   if (o.web) placeDeco();
@@ -957,13 +959,16 @@ export const sceneOf = () => { const k = decoKey(); return k ? SCENE[DECO[k].sce
 const bellTap = b => { anim(b, 'ring'); play('bell'); buzz(); };   // дзвоник: дзеленчить і сильно розгойдується
 const sockTap = b => { anim(b, 'ring'); splash(b, ['🍬', '🎁', '✨'], 5, 40); buzz(); };   // шкарпетка: гойдається, з неї сиплються цукерки
 const ACTS = { fig: figTap, pile: scatter, find: findTap, garland: garTap, ptap, branch: branchTap, bell: bellTap, sock: sockTap };
+const TAPS = 'button,input,textarea,select,label,a,summary,.task,.dot,.short';   // усе, що натискається, важливіше за фігурки
 export function initDecor() {
   const app = $('app'), sc = $('scroll');
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
   const click = e => {
     const host = e.target.closest?.('button'), cap = host && [...host.children].find(c => c.dataset?.ck);
     if (cap) capFall(cap);   // кнопка працює як завжди, а сніг з неї осипається
-    const b = e.target.closest?.('[data-act]');
+    const free = sc.contains(e.target) && (!e.target.closest(TAPS) || e.target.closest('.dz'));
+    const at = q => free && [...app.querySelectorAll(q)].find(p => { const r = p.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    const b = at('.fig.pal:not(.gone)') || e.target.closest?.('[data-act]') || at('#decor>.tap');
     if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](b);   // тап по порожньому місцю нічого не робить
   };
   let stirT; const onScroll = () => {   // прокрутка: легкий паралакс фону, світлячки «збурюються»

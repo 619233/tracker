@@ -46,7 +46,7 @@ button{cursor:pointer}
 
 /* головна картка дня */
 .hero{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--day) 22%,var(--card)),var(--card) 70%)}
-.hero svg{width:104px;height:104px;flex:none}
+.hero svg:not(:where(.fig *)){width:104px;height:104px;flex:none}
 .hero .info{flex:1;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .hero .info b{font-size:15px}
 .hero .pill{display:flex;justify-content:space-between;color:var(--sub)}
@@ -343,7 +343,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .ym-zoom button.fut{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub)}
 .ym-zoom button.now{box-shadow:0 0 0 2px var(--acc)}
 /* підказка при першому відкритті вкладки */
-.tip{max-height:160px;overflow:hidden;display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border-radius:16px;font-size:12.5px;line-height:1.35;
+.tip{position:relative;z-index:5;max-height:160px;overflow:hidden;display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border-radius:16px;font-size:12.5px;line-height:1.35;
   background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:var(--shadow);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .tip span{flex:1}
 .tip.out{animation:tipOut .42s ease-in forwards;pointer-events:none}
@@ -366,13 +366,13 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 /* ══ Сезони і свята (з макета; код — src/decor.js) ══ */
 .scroll{position:relative;z-index:0}
 /* кнопки, поля й рядки — завжди поверх прикрас (фігурки 4, гілки й кучки 3): тап по кнопці — це кнопка, навіть на самому краю */
-#scroll :is(button,input,textarea,select,.task,.dot,.switch):not(.dz){position:relative;z-index:5}
+#scroll :is(button,input,textarea,select,a,summary,.task,.dot,.switch,.short):not(.dz){position:relative;z-index:5}
 #scroll .task.drag{z-index:6}   /* фігурки (z-index 4) лишаються під нижньою панеллю */
 .app{--snow:#fff;--snowEdge:#d4dfeb}
 .app:not(.dark){--snow:#a9bdd4;--snowEdge:#b2c3d6}                                 /* у світлій темі сніг блакитно-сірий — його видно */
 #decor{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 #decor>i{position:absolute;font-style:normal;will-change:transform;translate:0 calc(var(--scr,0)*var(--z,0)*-1px)}   /* паралакс при прокрутці */
-#decor>i.tap{pointer-events:auto;cursor:pointer}
+/* дотик крізь летючі прикраси йде кнопці; на вільному місці їх ловить click в initDecor */
 /* сніжинки: справжні шестипроменеві (SVG) + дрібний сніг на задньому плані */
 .p-flake{top:-20px;width:calc(14px*var(--s));height:calc(14px*var(--s));color:var(--snow);opacity:.9;animation:fallr var(--d) linear infinite}
 .p-flake svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 2px #fff6)}
@@ -463,25 +463,25 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.flying::before{opacity:0}
 .fig.rolling{transform-origin:50% 55%}
 /* улюбленці — вовк і Сірко (pals.js): ноги, голова й хвіст рухаються окремо */
-.fig.pal{z-index:6}   /* поверх кнопок сусідньої картки, щоб голова не ховалась */
+.fig.pal{z-index:6;pointer-events:none}   /* поверх кнопок сусідньої картки, щоб голова не ховалась */
 .pal .fe{display:block;overflow:visible}
 .ink{stroke:#2f2a30;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .pal .w1{transform-origin:29px 46px}.pal .w2{transform-origin:41px 46px}.pal .wh{transform-origin:38px 24px}.pal .wt{transform-origin:47px 45px}.pal .wj{transform-origin:29px 21px;transform:scaleY(.45)}
 .pal .l1{transform-origin:23px 34px}.pal .l2{transform-origin:31px 37px}.pal .l3{transform-origin:44px 37px}.pal .l4{transform-origin:50px 34px}.pal .tail{transform-origin:49px 27px}.pal .dh{transform-origin:28px 22px}
 .pal :is(.wt,.tail){animation:ptail 1.5s ease-in-out infinite alternate}  @keyframes ptail{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
-.trot :is(.l1,.l3){animation:pleg .42s ease-in-out infinite}.trot :is(.l2,.l4){animation:pleg .42s ease-in-out infinite reverse}
+.trot :is(.l1,.l3){animation:pleg .84s ease-in-out infinite}.trot :is(.l2,.l4){animation:pleg .84s ease-in-out infinite reverse}
 .trot .w1{animation:pleg .84s ease-in-out infinite}.trot .w2{animation:pleg .84s ease-in-out infinite reverse}  @keyframes pleg{25%{transform:rotate(18deg)}75%{transform:rotate(-15deg)}}
-.dog.trot .fe{animation:dbob .21s ease-in-out infinite alternate}  @keyframes dbob{to{transform:translateY(-1.5px)}}
+.dog.trot .fe{animation:dbob .42s ease-in-out infinite}  @keyframes dbob{50%{transform:translateY(-1.5px)}}
 .wolf.trot .fe{animation:wsway .84s ease-in-out infinite}  @keyframes wsway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
-:is(.trot,.p-wag) .tail{animation-duration:.22s}
-.p-wag .dh{animation:dnod .5s ease-in-out 2}  @keyframes dnod{50%{transform:rotate(12deg) translateY(-1px)}}
+:is(.trot,.p-wag) .tail{animation-duration:.7s}
+.p-wag .dh{animation:dnod 2.2s ease-in-out}  @keyframes dnod{25%,55%{transform:rotate(13deg)}80%{transform:rotate(-5deg)}}   /* старий, недочуває: повільно підводить голову й прислухається */
 /* спів триває стільки ж, скільки виття (4 с) */
 .fig.p-howl{animation:fhowl 3.9s ease-in-out}  @keyframes fhowl{8%{transform:scale(1.05,.94)}18%,85%{transform:scale(.97,1.04)}}
 .p-howl .wh{animation:whead 3.9s ease-in-out}  @keyframes whead{14%,86%{transform:rotate(34deg)}35%,65%{transform:rotate(41deg)}50%{transform:rotate(36deg)}}
 .p-howl .wj{animation:wjaw 3.9s ease-in-out}  @keyframes wjaw{0%,6%,96%,100%{transform:scaleY(.45)}15%,84%{transform:rotate(-26deg) scaleY(1.25)}35%,65%{transform:rotate(-19deg) scaleY(1.05)}50%{transform:rotate(-27deg) scaleY(1.3)}}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
-.fig.p-wag{animation:fwag 1s ease}         @keyframes fwag{12%,36%,60%{transform:rotate(-7deg) translateY(-2px)}24%,48%{transform:rotate(7deg)}76%{transform:translateY(-16px) rotate(-6deg)}90%{transform:scale(1.1,.9)}}   /* собачка крутить хвостиком і підстрибує */
+.fig.p-wag{animation:fwag 2.2s ease-in-out}  @keyframes fwag{30%,60%{transform:scale(1.02,.97)}}   /* Сірко старий: не стрибає, лише важко зітхає */
 .fig.p-nod{animation:fnod .8s ease}        @keyframes fnod{30%{transform:translateY(2px) rotate(-8deg)}60%{transform:translateY(-3px) rotate(4deg)}}
 .fig.p-buzz{animation:fbz .7s linear}      @keyframes fbz{20%{transform:translate(-4px,-6px)}40%{transform:translate(4px,-10px)}60%{transform:translate(-3px,-5px)}80%{transform:translate(3px,-8px)}}
 .fig.p-flutter .fe{animation:flapbf .14s ease-in-out 5}

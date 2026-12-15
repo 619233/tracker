@@ -33,7 +33,7 @@
 
 | Файл | id | Назва на Mixkit | Хто звучить |
 |---|---|---|---|
-| dog.mp3 | 741 | Happy puppy barks | собачка (зима) |
+| dog.mp3 | 1 | Dog barking twice | старий Сірко (зима), грає повільніше й нижче (×0,66) |
 | penguin.mp3 | 27 | Tropical bird squeak | пінгвін |
 | squirrel.mp3 | 430 | Cartoon squirrel laugh | білочка |
 | teddy.mp3 | 1968 | Small monster growl | ведмедик 🧸 |
