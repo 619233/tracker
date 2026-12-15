@@ -135,8 +135,8 @@ export function Welcome({ s, sync, update }) {
     <div class="welcome"><section class="card">
       <EmptyArt title={t('hello')} sub={t('hello_sub')} />
       <Look st={st} update={upd} />
-      <button class="primary" onClick={() => update(n => { n.settings.welcomed = true; })}>{t('start')}</button>
       {sync.st !== 'off' && <><div class="sub-h">{t('acc_have')}</div><Account sync={sync} /></>}
+      <button class={sync.st === 'off' || sync.email ? 'primary' : 'ghost'} onClick={() => update(n => { n.settings.welcomed = true; })}>{t(sync.st === 'off' || sync.email ? 'start' : 'start_no')}</button>
     </section></div>
   );
 }

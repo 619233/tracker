@@ -695,3 +695,9 @@ button.msg.saved:hover{background:var(--soft)}
 .ask h2{margin:0 0 8px;font-size:18px}
 .ask p{margin:0;font-size:14px;line-height:1.5;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){.ask{animation:none}}
+.ask p{white-space:pre-line}
+/* стрілка на значок біля адреси; у .still немає анімації, бо transform зсунув би position:fixed */
+.ask.still{animation:none}
+.ask-arrow{position:fixed;top:10px;left:clamp(36px,9vw,120px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--bg);font-size:26px;font-weight:700;animation:askUp 1s ease-in-out infinite alternate}
+@keyframes askUp{to{translate:0 8px}}
+@media (prefers-reduced-motion:reduce){.ask-arrow{animation:none}}

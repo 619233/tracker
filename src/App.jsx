@@ -56,7 +56,7 @@ export function App() {
   // без входу закрито асистента й більшість «Профілю»: замість дії — віконце «увійди» (ask = 'lock').
   // Записи гостя це не чіпає. Без налаштованого Supabase (st = 'off') входу немає — тож і замків немає.
   const member = sync.st === 'off' || sync.member;
-  const [ask, setAsk] = useState(null);   // null | 'lock' | 'notify'
+  const [ask, setAsk] = useState(null);   // null | 'lock' | 'blocked'
 
   // перехід між днями/вкладками (View Transitions: екран перетікає; у старих браузерах — без анімації)
   const go = (fn, dir) => {
@@ -220,20 +220,33 @@ export function App() {
     return () => { live = false; };
   }, [sync.email, s.settings.remind, perm]);
   useEffect(() => { pushTexts(NOTIFY[s.settings.lang]); }, [s.settings.lang]);
-  // після входу один раз на пристрій питаємо про нагадування — своїм віконцем, бо запит браузера має йти після дотику
+  // після входу один раз на пристрій — одразу запит браузера. Він дозволений лише після дотику:
+  // якщо «Увійти» натиснули щойно — питаємо зараз, інакше — з першим дотиком
   useEffect(() => {
     const { remind, welcomed, toured } = s.settings;
-    if (!sync.email || sync.st !== 'ok' || !welcomed || !toured || voice || ask || localStorage.getItem('tracker-asked')) return;
-    if (perm === 'default' ? remind !== false : perm === 'granted' && remind == null) setAsk('notify');
-  }, [sync.st, s.settings.welcomed, s.settings.toured, voice, ask]);
-  const answer = yes => {
-    localStorage.setItem('tracker-asked', '1'); setAsk(null);
-    if (yes) setRemind(true); else if (cur.current.settings.remind == null) setRemind(false);   // «ні» тут не вимикає нагадувань на інших пристроях
-  };
+    if (!sync.email || sync.st !== 'ok' || !welcomed || !toured || voice || perm === 'none' || localStorage.getItem('tracker-asked')) return;
+    if (perm === 'granted' ? remind != null : remind === false) return;
+    const req = () => { localStorage.setItem('tracker-asked', '1'); setRemind(true); };
+    if (navigator.userActivation?.isActive) return req();
+    addEventListener('click', req, { once: true });
+    return () => removeEventListener('click', req);
+  }, [sync.st, s.settings.welcomed, s.settings.toured, voice]);
   const setRemind = async on => {
-    if (on && perm !== 'granted' && (await globalThis.Notification?.requestPermission()) !== 'granted') return update(() => {});   // лише перемалювати: на інших пристроях нагадування лишається
+    if (on && perm !== 'granted' && perm !== 'none') {
+      // заборонено або браузер тихо сховав запит (відповіді немає) — показуємо, де дозволити
+      const slow = setTimeout(() => setAsk('blocked'), 6000), got = await Notification.requestPermission();
+      clearTimeout(slow);
+      if (got !== 'granted') return setAsk('blocked');   // налаштування не чіпаємо: на інших пристроях нагадування лишається
+      setAsk(null);
+    } else if (on && perm === 'none') return update(() => {});   // лише перемалювати
     update(n => { n.settings.remind = on; });
   };
+  // дозвіл змінили в налаштуваннях браузера — підхоплюємо одразу, без перезапуску
+  useEffect(() => {
+    let st; const on = () => { if (st.state === 'granted') { setAsk(null); update(n => { n.settings.remind = true; }); } else update(() => {}); };
+    navigator.permissions?.query({ name: 'notifications' }).then(x => { st = x; st.addEventListener('change', on); }).catch(() => {});
+    return () => st?.removeEventListener('change', on);
+  }, []);
   useEffect(() => {
     const { remind, remindAt } = s.settings; if (!member || !remind || perm !== 'granted' || pushed) return;
     const [h, m] = remindAt.split(':').map(Number), at = new Date(); at.setHours(h, m, 0, 0);
@@ -311,7 +324,7 @@ export function App() {
       {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
         onYes={() => { setAsk(null); go(() => setTab('set'), 0); setTimeout(() => document.querySelector('#account input')?.focus(), 450); }} />}
-      {ask === 'notify' && <Ask title={t('ask_nt')} text={t('ask_n')} yes={t('allow')} no={t('deny')} onYes={() => answer(true)} onNo={() => answer(false)} />}
+      {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}
       {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
