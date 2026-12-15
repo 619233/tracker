@@ -11,6 +11,7 @@ import { VOICES, speak, hush } from './voice.js';
 import { sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
 import { isoDate } from './calc.js';
 import { NOTIFY } from './notify.js';
+import { reportHtml } from './report.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
 // Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
@@ -56,13 +57,14 @@ function MyData({ s, email }) {
   const [ask, setAsk] = useState(false), [wait, setWait] = useState(false), [err, setErr] = useState(false);
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
-    a.download = `tracker-${isoDate(new Date())}.json`; a.click();
+    a.href = URL.createObjectURL(new Blob([reportHtml(s)], { type: 'text/html' }));
+    a.download = `${t('rep_t')} ${isoDate(new Date())}.html`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
   const del = async () => { setWait(true); setErr(false); try { await deleteAccount(); } catch (e) { console.warn('delete', e); setErr(true); setWait(false); } };
   return <>
     <button class="ghost" onClick={download}>{t('my_data')}</button>
+    <p class="note">{t('my_data_note')}</p>
     {email && (ask ? <div class="danger" role="alert">
       <p class="note"><b>{t('del_q', email)}</b> {t('del_note')}</p>
       <button class="ghost" disabled={wait} onClick={() => setAsk(false)}>{t('del_no')}</button>
