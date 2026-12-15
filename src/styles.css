@@ -26,8 +26,10 @@ button{cursor:pointer}
 
 /* смуга тижня */
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
-.strip button{border:0;background:none;padding:6px 0 8px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub);min-width:0}
-.strip button.on{background:var(--card);box-shadow:var(--shadow);color:var(--text);font-weight:700}
+.strip button{border:1px solid color-mix(in srgb,var(--text) 8%,transparent);
+  /* таке саме скло, як у головної панелі (.tabs): фігурка позаду не заважає читати день */
+  background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);padding:6px 0 8px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:color-mix(in srgb,var(--text) 75%,var(--sub));min-width:0}
+.strip button.on{background:color-mix(in srgb,var(--card) 88%,transparent);border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:var(--shadow);color:var(--text);font-weight:700}
 .strip svg{width:36px;height:36px}
 .strip .today::after{content:'';width:4px;height:4px;border-radius:50%;background:var(--acc)}
 

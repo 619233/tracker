@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
 import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday, isSkip } from './assist.js';
 
+import { setLang, tl } from './i18n.js';
+
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
   habits: [{ id: 'h1', n: 'Вода 2 л' }, { id: 'h2', n: 'Читання' }, { id: 'h3', n: '10 000 кроків' }, { id: 'h4', n: 'Медитація' }],
@@ -198,4 +200,21 @@ it('асистент: виконана задача, що вже є в дні, �
   const n = { days: { [ctx.date]: { tasks: [{ id: 'a', text: 'Прибрати', done: false }] } }, weeks: {}, settings: {} };
   applyOps(n, [{ op: 'add_task', date: ctx.date, text: 'прибрати', done: true }], ctx.date, () => 'x');
   expect(n.days[ctx.date].tasks).toEqual([{ id: 'a', text: 'Прибрати', done: true }]);
+});
+
+// 15.12: запасні правила — усі 4 мови інтерфейсу
+describe('асистент без ШІ: російська, італійська, англійська', () => {
+  it.each(['uk', 'ru', 'en', 'it'])('приклад із «ще бракує…» мовою %s розбирається без ШІ', l => {
+    setLang(l); const ex = tl('as_ex').join(', ').replace('…', 'x'); setLang('uk');
+    expect(rulesCover(['sleep', 'water', 'stress', 'energy', 'mood', 'well', 'thought'], ex, ctx))
+      .toMatchObject({ sleep: 7, water: 1.5, stress: 3, energy: 4, mood: 1, well: 2, thought: 'x' });
+  });
+  it.each([
+    ['спал семь с половиной часов, выпил два стакана воды, настроение так себе', { sleep: 7.5, water: 0.5, mood: 2 }],
+    ['не читал и хочу выпить два литра воды', {}], ['настроение не очень, тревожно', { mood: 3, emo: ['тривога'] }], ['вчера спал пять часов', {}],
+    ['ho dormito sette ore e mezza, ho bevuto un litro e mezzo, umore buono', { sleep: 7.5, water: 1.5, mood: 1 }],
+    ["ho bevuto due bicchieri d'acqua e due caffè", { water: 0.5 }], ['umore non male, sono stanco', { mood: 1, emo: ['втома'] }], ['ieri ho dormito cinque ore', {}],
+    ['ho mal di testa', { well: 3 }], ['slept seven and a half hours, two glasses of water, mood not great', { sleep: 7.5, water: 0.5, mood: 3 }],
+    ["I didn't sleep 8 hours", {}], ['two coffees', {}],
+  ])('«%s»', (txt, want) => expect(clean(parseRules(txt, ctx), ctx)).toEqual({ ...E, ...want }));
 });
