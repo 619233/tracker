@@ -486,6 +486,15 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 @keyframes wingR{from{transform:rotate(-14deg) scaleY(.85)}to{transform:rotate(22deg) scaleY(1.05)}}
 .fig.flying .batw .l,.fig.flying .batw .r,.p-bat .batw .l,.p-bat .batw .r{animation-duration:.16s}   /* у польоті — часто */
 .fig.flying .fe:has(.batw){animation:none}
+/* вовк із казки: ходить на двох, співаючи задирає голову й відкриває пащу */
+.wolf .fe{display:block;overflow:visible}
+.wolf .w1{transform-origin:21px 41px}.wolf .w2{transform-origin:30px 41px}.wolf .wh{transform-origin:29px 21px}.wolf .wt{transform-origin:37px 38px}.wolf .wj{transform-origin:23px 18px;transform:scaleY(.5)}
+.wolf.trot .w1{animation:dleg .84s ease-in-out infinite}.wolf.trot .w2{animation:dleg .84s ease-in-out infinite reverse}
+.wolf.trot .fe{animation:wsway .84s ease-in-out infinite}  @keyframes wsway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.wolf .wt{animation:wtail 1.6s ease-in-out infinite alternate}  @keyframes wtail{from{transform:rotate(-5deg)}to{transform:rotate(8deg)}}
+.fig.p-howl{animation:fhowl 1.9s ease-in-out}  @keyframes fhowl{15%{transform:scale(1.05,.94)}30%,80%{transform:scale(.97,1.05)}}
+.p-howl .wh{animation:whead 1.9s ease-in-out}  @keyframes whead{25%,78%{transform:rotate(38deg)}50%{transform:rotate(44deg)}}
+.p-howl .wj{animation:wjaw 1.9s ease-in-out}  @keyframes wjaw{0%,12%,90%,100%{transform:scaleY(.5)}26%,76%{transform:rotate(-24deg) scaleY(1.5)}50%{transform:rotate(-18deg) scaleY(1.25)}}
 .fig.flying.bf .fe{animation:flapbf .14s ease-in-out infinite}  @keyframes flapbf{50%{transform:scaleX(.3)}}
 .fig.p-waddle{animation:fwad .7s ease}     @keyframes fwad{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .fig.p-wag{animation:fwag 1s ease}         @keyframes fwag{12%,36%,60%{transform:rotate(-7deg) translateY(-2px)}24%,48%{transform:rotate(7deg)}76%{transform:translateY(-16px) rotate(-6deg)}90%{transform:scale(1.1,.9)}}   /* собачка крутить хвостиком і підстрибує */

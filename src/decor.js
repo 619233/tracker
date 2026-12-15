@@ -19,6 +19,7 @@ export const DECO = {
     F('☃️', 'Сніговик|Снеговик|Snowman|Pupazzo di neve', 'p-jump', ['Брр! ❄️|Брр! ❄️|Brrr! ❄️|Brrr! ❄️', 'Де моя морква? 🥕|Где моя морковка? 🥕|Where’s my carrot? 🥕|Dov’è la mia carota? 🥕', 'Холодно, але весело!|Холодно, но весело!|Cold but fun!|Freddo ma divertente!'], { bits: ['snowball', 'snowball', '🥕', '🎩', 'flake'], snd: 'puff' }),
     F('🐧', 'Пінгвін|Пингвин|Penguin|Pinguino', 'p-waddle', ['Ковзаю! ⛸️|Скольжу! ⛸️|Sliding! ⛸️|Scivolo! ⛸️', 'Тут як удома 🧊|Тут как дома 🧊|Feels like home 🧊|Mi sento a casa 🧊', 'Лап-лап|Шлёп-шлёп|Waddle-waddle|Dondola-dondola'], { k: 'walk', bits: ['flake', '🐟', 'snowball'], snd: 'squeak' }),
     F('🐕', 'Собачка|Собачка|Dog|Cagnolino', 'p-wag', ['Гав-гав! ❄️|Гав-гав! ❄️|Woof-woof! ❄️|Bau-bau! ❄️', 'Гуляти? Гуляти! 🐾|Гулять? Гулять! 🐾|Walk? Walk! 🐾|Passeggiata? Passeggiata! 🐾', 'Кинь сніжку! ❄️|Брось снежок! ❄️|Throw a snowball! ❄️|Lancia una palla di neve! ❄️', 'А де моя кісточка? 🦴|А где моя косточка? 🦴|Where’s my bone? 🦴|Dov’è il mio osso? 🦴', 'Ти вдома! Ура! 💛|Ты дома! Ура! 💛|You’re home! Yay! 💛|Sei a casa! Evviva! 💛'], { k: 'walk', bits: ['🐾', '🦴', 'flake', 'snowball'] }),
+    F('🐺', 'Вовк із казки|Волк из сказки|Folktale wolf|Lupo della fiaba', 'p-howl', ['Ох і наївся… 🥟|Ох и наелся… 🥟|Oof, I’m so full… 🥟|Uff, sono pienissimo… 🥟', 'Тримайте мене, бо заспіваю! 🎶|Держите меня, а то запою! 🎶|Hold me back or I’ll sing! 🎶|Tenetemi, o mi metto a cantare! 🎶', 'Ау-у-у! Це я ще розспівуюсь 🎶|Ау-у-у! Это я ещё распеваюсь 🎶|Awooo! Just warming up 🎶|Auuu! Mi sto solo scaldando 🎶', 'Собачка? Ми з ним давні друзі 🐾|Пёсик? Мы с ним старые друзья 🐾|The dog? We go way back 🐾|Il cane? Siamo vecchi amici 🐾', 'Я тут тихенько, під столом 🤫|Я тут тихонько, под столом 🤫|I’ll just sit quietly under the table 🤫|Sto qui buono buono, sotto il tavolo 🤫', 'Ще один вареник — і додому|Ещё один вареник — и домой|One more dumpling, then home|Ancora un raviolo e poi a casa'], { k: 'walk', svg: 'wolf', cls: 'wolf', bits: ['🥟', '🎶', '🐾', 'fluff'] }),
     F('🐦', 'Снігурик|Снегирь|Bullfinch|Ciuffolotto', 'p-jump', ['Цвірінь!|Чирик!|Tweet!|Cip!', 'Зернятко? 🌾|Зёрнышко? 🌾|A seed? 🌾|Un semino? 🌾', 'Тьох!|Фьюить!|Chirp!|Cip-cip!'], { k: 'fly', bits: ['feather', 'flake'], snd: 'chirp' }),
     F('🐇', 'Зайчик|Зайчик|Bunny|Coniglietto', 'p-jump', ['Стриб-стриб!|Прыг-скок!|Hop-hop!|Hop-hop!', 'Сліди на снігу 🐾|Следы на снегу 🐾|Tracks in the snow 🐾|Impronte sulla neve 🐾'], { k: 'walk', bits: ['snowball', 'fluff'], snd: 'squeak' }),
     F('🦌', 'Олень|Олень|Deer|Cervo', 'p-nod', ['Тихий ліс 🌲|Тихий лес 🌲|Quiet forest 🌲|Bosco silenzioso 🌲', 'Дзень-дзень 🔔|Дзинь-дзинь 🔔|Jingle-jingle 🔔|Din-din 🔔'], { k: 'walk', bits: ['flake', '🌿'], snd: 'puff' }),
@@ -156,7 +157,7 @@ export const DECO = {
 // Звуки фігурок (14.12): справжні записи з freesound.org (CC0) і mixkit.co (Mixkit License), вибрані користувачем на слух; список — public/snd/README.md.
 // Фігурка без свого запису — мовчить (синтез звучав ненатурально). Ключ — тема → емодзі фігурки.
 const VOICE = {
-  winter: { '☃️': 'snow', '🦌': 'snort', '🐧': 'penguin', '🐕': 'dog', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
+  winter: { '☃️': 'snow', '🦌': 'snort', '🐧': 'penguin', '🐕': 'dog', '🐺': 'wolf', '🐇': 'sniff2', '🐦': 'chirp', '🍷': 'mulled' },
   spring: { '🐝': 'buzz', '🐦': 'bird', '🦌': 'branch', '🍯': 'honey', '🍵': 'teaS' },
   summer: { '🦋': 'flutter', '🐚': 'shell', '🦀': 'click', '🍹': 'lemon' },
   autumn: { '🦔': 'sniff', '🦌': 'rut', '🦉': 'hoot', '🐿️': 'squirrel', '🍄': 'mush', '☕': 'coffee', '🍎': 'crunch' },
@@ -243,12 +244,12 @@ const SND = {
 };
 // записи: вантажаться при першому тапі, далі з памʼяті; тихо, не довше 2,6 с, з плавним згасанням
 const FILES = new Set(['bleat', 'goat', 'hoot', 'coo', 'meow', 'chirp', 'sniff', 'click', 'crunch', 'snow', 'flutter', 'buzz', 'bell', 'pop', 'paper', 'kettle', 'twang', 'heartbeat', 'boo', 'creak',
-  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'dog', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
+  'penguin', 'squirrel', 'teddy', 'ginger', 'shell', 'branch', 'cocoa', 'bat', 'ach', 'dog', 'wolf', 'deerN', 'bird', 'ghost', 'mulled', 'honey', 'teaS', 'lemon', 'mush', 'coffee', 'lolly', 'milk', 'star', 'candle', 'tree', 'teaV', 'choc', 'flag', 'cake', 'party', 'cupcake', 'pile', 'find', 'sniff2',
   'santa', 'magic', 'harp', 'coin', 'hat', 'frog', 'fiddle', 'eagle', 'sausage', 'melon', 'burger', 'turkey', 'oven', 'popcorn', 'cutting', 'syrup', 'hockey', 'leaves', 'fire', 'boom', 'sparkle', 'gallop', 'goose', 'chips', 'timber', 'snort', 'rut']);
 // вирівнювання гучності (14.12): множник під гучність найгучніших 50-мс шматків кожного запису (90-й перцентиль), щоб усі звучали однаково;
 // пік не вище 0,95. Їжачок (sniff) і зайчик/кролик (sniff2) — без змін, так попросив користувач.
 // гучність кожного файлу: однаковий рівень у найгучніших 0,4 с, але пік не вище 0,95 (вимірено 14.12 у браузері). sniff/sniff2 — свідомо як є
-const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, dog: 0.43, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
+const LOUD = {ach: 0.21, timber: 2.77, bat: 0.79, bell: 0.4, bird: 8.34, bleat: 0.77, boo: 0.1, boom: 0.36, branch: 1.88, burger: 0.63, buzz: 0.45, cake: 2.68, candle: 4.19, chips: 2.54, chirp: 0.29, choc: 2.49, click: 9.16, cocoa: 1.52, coffee: 0.56, coin: 0.41, coo: 1.04, creak: 3.53, crunch: 1.61, cupcake: 4.25, cutting: 1.99, deerN: 0.47, dog: 0.43, wolf: 0.22, eagle: 0.38, fiddle: 2.36, find: 0.35, fire: 58.97, flag: 0.84, flutter: 33.59, frog: 1.89, gallop: 1.35, ghost: 0.32, ginger: 1.45, goat: 3.08, goose: 5.31, harp: 0.34, hat: 0.52, heartbeat: 1.1, hockey: 0.23, honey: 4.44, hoot: 1, kettle: 0.76, leaves: 1.88, lemon: 0.32, lolly: 1.81, magic: 0.6, melon: 2.2, meow: 25.76, milk: 2.32, mulled: 0.69, mush: 1, oven: 1.08, paper: 0.53, party: 0.47, penguin: 0.57, pile: 2.06, pop: 0.99, popcorn: 0.63, santa: 0.55, sausage: 2.48, shell: 0.95, snow: 1.55, sparkle: 0.6, squirrel: 0.42, star: 0.41, syrup: 0.38, teaS: 1.86, teaV: 1.21, teddy: 0.82, tree: 0.6, turkey: 0.27, twang: 1.11, snort: 0.44, rut: 1.67};
 // з якої секунди грати запис (найвиразніший шматок не на початку)
 const OFF = { rut: 2.4 };
 const BUF = {};
@@ -587,10 +588,28 @@ const TOFFEE = `<svg class="fe" viewBox="0 0 40 44" width="32" height="35" aria-
 const SPARKLER = `<svg class="fe" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><radialGradient id="spg"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs>
 <path d="M6 38L13 29" stroke="#7a4a2a" stroke-width="3.4" stroke-linecap="round"/><path d="M13 29L25.5 14.5" stroke="#8d8d94" stroke-width="1.6" stroke-linecap="round"/><path d="M19 22L25.5 14.5" stroke="#3a3436" stroke-width="2.2" stroke-linecap="round"/>
 <g transform="translate(26.5 13.3)" stroke-linecap="round"><g class="spk" stroke="#ffd54a" stroke-width="1.1">${SPARKS}</g><g class="spk s2" stroke="#fff" stroke-width=".8" transform="rotate(22)">${SPARKS}</g><circle class="core" r="5.5" fill="url(#spg)"/></g></svg>`;
+// вовк із народної казки «Сірко» (свій малюнок): ситий, добродушний, після гостини хоче співати. Дивиться вліво, ноги й голова рухаються окремо (CSS .wolf)
+const WOLF = `<svg class="fe" viewBox="0 0 48 54" width="39" height="44" aria-hidden="true"><defs>
+  <linearGradient id="wf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9afbb"/><stop offset=".55" stop-color="#7d8492"/><stop offset="1" stop-color="#555c6b"/></linearGradient>
+  <radialGradient id="wb" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#f4efe6"/><stop offset="1" stop-color="#cfc8bd"/></radialGradient></defs>
+  <path class="wt" d="M36 40Q47 41 46 29 44.5 25 42 28.5 42 35 35 35Z" fill="url(#wf)"/>
+  <g class="w2"><path d="M27 41h7l.6 8.5h-8Z" fill="#5b6271"/><path d="M22.6 52.4Q22.6 48.6 28 48.6h5.2q2 0 2 3.8Z" fill="#666d7c"/></g>
+  <g class="w1"><path d="M17 41h7.4l.4 8.5h-8Z" fill="#757c8b"/><path d="M12.6 52.4Q12.6 48.6 18 48.6h5.4q2 0 2 3.8Z" fill="#868d9b"/></g>
+  <path d="M25 19Q38 20 38.5 34 38.5 46 25.5 46 13 46 13 35 13.5 21 25 19Z" fill="url(#wf)"/>
+  <ellipse cx="22.6" cy="36" rx="9" ry="9.2" fill="url(#wb)"/><path d="M22 39.6q1 .9 2 0" stroke="#a79c8c" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  <path class="wa" d="M34 27Q39.5 33 31 37.5" stroke="#6b7281" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path class="wa" d="M16 27Q10.5 32 17 36.5" stroke="#8d94a2" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <g class="wh"><path d="M21 8 20.4.8 27 5.4ZM29 5.6 34.6.6 34.4 9.4Z" fill="#6b7281"/><path d="M22.2 6.4 21.8 3 25 5.4ZM30.6 5.6 33.2 3.2 33 7Z" fill="#e3b5ab"/>
+    <path d="M27.4 4.4Q37 5 37 14 37 19 39 21.6 35.4 21.6 34.6 23.4 30 25.6 24 23.6 18.6 21.4 18.6 13 19.6 4.8 27.4 4.4Z" fill="url(#wf)"/>
+    <path class="wj" d="M9.8 18.2Q15 23.4 24 21.2L22.6 17Z" fill="#8a4a50"/><path class="wj" d="M10.4 19Q15 25 24.6 22.2L23.6 20.4Q15.6 21.4 10.4 19Z" fill="url(#wb)"/>
+    <path d="M22.6 11.6Q13 11.6 7.6 14.8 6 17.6 9.6 18.4 17 19.8 24.8 18.6 27.6 14.6 22.6 11.6Z" fill="url(#wb)"/><path d="M22.6 11.4Q13.4 11.4 8 14.4 14 15.2 22 14.6Z" fill="#8f96a4"/>
+    <ellipse cx="8" cy="14.8" rx="2.5" ry="2" fill="#2a2a32"/><ellipse cx="7.4" cy="14.2" rx=".7" ry=".5" fill="#8a8a98"/>
+    <ellipse cx="22" cy="10.2" rx="1.9" ry="2.1" fill="#fff"/><circle cx="21.5" cy="10.6" r="1.1" fill="#2a2a32"/><path d="M19.6 9.4Q22 7 24.4 9.2L24.2 10Q22 8.8 19.8 10.2Z" fill="#6b7281"/>
+    <path d="M19.6 7.2Q21.6 5.6 24.4 6.6" stroke="#4d5462" stroke-width="1.2" stroke-linecap="round" fill="none"/></g></svg>`;
 // собачка: та сама картинка, розрізана на тулуб, хвіст і 4 лапки — лапки переступають під час ходи (CSS .dogw)
 const dogHTML = () => `<span class="dogw">${['l2', 'l3', 'body', 'tail', 'l1', 'l4'].map(c => `<img class="${c}" src="${picUrl('🐕')}" alt="" draggable="false">`).join('')}</span>`;
 const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic('🍪')}</span></span>`;   // молоко, а біля нього печиво
-function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : f.e === '🐕' ? dogHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
+function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'wolf' ? WOLF : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : f.e === '🐕' ? dogHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 // картки й кнопки, що зʼявляються не завжди (вхід, порада тижня), рахуємо останніми — щоб через них сніг і фігурки не переїжджали на сусідні
 const steady = q => { const a = [...$('scroll').querySelectorAll(q)], odd = e => !!e.closest('#account,.ai-week'); return [...a.filter(e => !odd(e)), ...a.filter(odd)]; };
@@ -721,6 +740,7 @@ function figTap(b) {
   if (f.k === 'basket') splash(b, ['🥚', '🥚', '🌷'], 5, 40);
   if (f.k === 'grave') splash(b, ['👻'], 1, 40);
   if (f.k === 'cupid') arrow(b);
+  if (f.svg === 'wolf') splash(b, ['🎶', '🎵'], 4, 45);   // співає
   if (f.hot) splash(b, ['mist'], 2, 20);
   anim(b, f.a);
 }
@@ -749,7 +769,7 @@ function fly(b, o) {
 // хода: по тому ж краю картки, з кроками-підстрибами; собачка переступає лапками (крок 0,42 с — як у CSS)
 const STEP = 420;
 function walk(b, o) {
-  const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card), dog = o.f.e === '🐕';
+  const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card), dog = o.f.e === '🐕' || o.f.svg === 'wolf';   // ходять лапками
   // нове місце: не ближче 20% до сусідів і без проходу крізь них; не знайшли — лишається на місці
   let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && (!dog || Math.abs(c - o.x) * w < 30000) && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
   if (nx === null) return anim(b, o.f.a);
