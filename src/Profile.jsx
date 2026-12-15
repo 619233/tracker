@@ -9,7 +9,7 @@ import { fmt } from './State.jsx';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
 import { sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
-import { NOTIFY } from './notify.js';
+import { notifyTexts } from './notify.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
 // Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
@@ -70,7 +70,7 @@ const Lock = ({ on, ask, children }) => (on ? <div class="lock">
 
 // нагадування: дозволити / заборонити (саме на цьому пристрої видно те, що є насправді), час, стан і приклад
 function Remind({ st, update, email, perm, pushed, setRemind }) {
-  const on = !!st.remind && perm === 'granted', list = NOTIFY[st.lang];
+  const on = !!st.remind && perm === 'granted', list = notifyTexts(st.lang);
   const [n] = useState(Math.random), [title, body] = list[Math.floor(n * list.length)].split('|');
   return <>
     <Pick label={t('remind')} items={[t('allow'), t('deny')]} on={on ? 0 : 1} set={i => setRemind(!i)} />

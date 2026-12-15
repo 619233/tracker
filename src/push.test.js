@@ -1,7 +1,7 @@
 // Етап 7: сервер нагадувань — підпис VAPID, що робимо з відповідями сервісів сповіщень; service worker показує текст
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { NOTIFY } from './notify.js';
+import { NOTIFY, swapEmoji } from './notify.js';
 import { LANGS } from './i18n.js';
 
 const env = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' };
@@ -72,6 +72,13 @@ describe('sw.js', () => {
       for (const x of NOTIFY[l]) expect(x).toMatch(/^[^|]+\|[^|]+$/);
       expect(new Set(NOTIFY[l]).size).toBe(200);
       for (const x of NOTIFY[l]) expect(x).toMatch(/\p{Extended_Pictographic}|️⃣/u);   // смайлик є в кожному
+    }
+  });
+  it('старий телефон: нові смайлики замінено старими, решту не чіпаємо', () => {
+    const fresh = /[\u{1F900}-\u{1FAFF}\u{1F6D5}-\u{1F6DF}]|\u200D/u;   // Unicode 9+ і складені
+    for (const l of LANGS) for (const x of NOTIFY[l]) {
+      const y = swapEmoji(x, () => false); expect(y).not.toMatch(fresh); expect(y).toMatch(/\p{Extended_Pictographic}|️⃣/u);
+      expect(swapEmoji(x, () => true)).toBe(x);
     }
   });
 });

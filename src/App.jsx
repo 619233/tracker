@@ -7,7 +7,7 @@ import { load, save, newId } from './store.js';
 import { t, setLang } from './i18n.js';
 import { sb, startSync, track } from './sync.js';
 import { pushOn, pushTexts } from './push.js';
-import { NOTIFY } from './notify.js';
+import { notifyTexts } from './notify.js';
 import { Ask } from './Ask.jsx';
 import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
@@ -219,7 +219,7 @@ export function App() {
     pushOn(sb).catch(e => (console.warn('push', e), false)).then(ok => live && setPushed(ok));
     return () => { live = false; };
   }, [sync.email, s.settings.remind, perm]);
-  useEffect(() => { pushTexts(NOTIFY[s.settings.lang]); }, [s.settings.lang]);
+  useEffect(() => { pushTexts(notifyTexts(s.settings.lang)); }, [s.settings.lang]);
   // після входу один раз на пристрій — одразу запит браузера. Він дозволений лише після дотику:
   // якщо «Увійти» натиснули щойно — питаємо зараз, інакше — з першим дотиком
   useEffect(() => {

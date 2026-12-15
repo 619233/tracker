@@ -343,7 +343,11 @@ function ptap(p) {
 }
 
 /* ── прикраси на картках ── */
-let DS = {}, tapLog = {};
+// DS — сцена поточної вкладки й дня (фігурки, знахідка), GR — те, що лежить (гілки, кучки): від дня не залежить.
+// Обидві памʼятаються до перезапуску, тож після повернення на вкладку все там само, де було.
+const SCENES = {}, GROUND = {}; let DS = {}, GR = {};
+// прикраса зі сталим іменем: якщо вже стоїть — лишаємо той самий елемент, і перемальовування не обриває рух
+function put(p, key, make) { let e = [...p.children].find(c => c._k === key); if (!e) { e = make(); e._k = key; p.append(e); } e.keep = true; return e; }
 function boxIn(el) { const a = $('app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2 }; }
 // розлітання дрібничок з точки
 function splash(el, items, n = 9, dist = 50, up = true) {
@@ -379,7 +383,7 @@ function snowCap(el, thick, key) {
   const a0 = 200 * Math.PI / 180, a1 = 1.5 * Math.PI, arcL = r * (a1 - a0), lineL = Math.max(0, w - 2 * r), total = 2 * arcL + lineL, N = Math.max(20, Math.round(total / 5));
   const ph = [R() * 6, R() * 6, R() * 6], f = [2 + R() * 2, 5 + R() * 3, 11 + R() * 4].map(v => v * 2 * Math.PI / total);
   const drips = [...Array(1 + Math.floor(R() * 3))].map(() => [arcL + R() * lineL, 2.5 + R() * 3.5, 4 + R() * 6]);
-  const top = [], bot = [];
+  const pts = [];
   for (let j = 0; j <= N; j++) {
     const s = j / N * total; let x, y, nx, ny;
     if (s < arcL) { const a = a0 + s / (r || 1); x = r + r * Math.cos(a); y = r + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
@@ -387,14 +391,30 @@ function snowCap(el, thick, key) {
     else { const a = a1 + (s - arcL - lineL) / (r || 1); x = w - r + r * Math.cos(a); y = r + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
     const taper = Math.sin(Math.PI * s / total) ** .55;
     const t = thick * taper * (.72 + .2 * Math.sin(f[0] * s + ph[0]) + .1 * Math.sin(f[1] * s + ph[1]) + .06 * Math.sin(f[2] * s + ph[2]));
-    const dr = drips.reduce((m, [c, dp, wd]) => m + dp * Math.exp(-(((s - c) / wd) ** 2)), 0) * taper + 1;
-    top.push([x + nx * t, y + ny * t]); bot.push([x - nx * dr, y - ny * dr]);
+    const dr = drips.reduce((m, [c, dp, wd]) => m + dp * Math.exp(-(((s - c) / wd) ** 2)), 0) * taper;
+    pts.push([x, y, nx, ny, t, dr, .5 + .5 * Math.sin(f[1] * s + ph[2])]);   // останнє — де сніг починає лягати пізніше
   }
-  const P = a => a.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1));
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cap dz'); svg.setAttribute('aria-hidden', 'true'); svg.dataset.sig = sig; svg.keep = true;
   const pad = thick + 4; svg.setAttribute('viewBox', `0 ${-pad} ${w} ${pad + r + 8}`); svg.style.cssText = `top:${-pad}px;width:${w}px;height:${pad + r + 8}px`;
-  let sp = ''; for (let i = 0; i < 3 + R() * 3; i++) { const [x, y] = top[Math.floor(R() * N)]; sp += `<path class="sp" style="animation-delay:-${(R() * 3).toFixed(1)}s" d="M${x} ${y + 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`; }
-  svg.innerHTML = `<path d="M${P(top).join('L')}L${P(bot.reverse()).join('L')}Z" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/>${sp}`;
+  let sp = ''; for (let i = 0; i < 3 + R() * 3; i++) { const [x, y, nx, ny, t] = pts[Math.floor(R() * N)]; sp += `<path class="sp" style="animation-delay:-${(R() * 3).toFixed(1)}s" d="M${x + nx * t} ${y + ny * t + 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`; }
+  svg.innerHTML = `<path fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/><g>${sp}</g>`;
+  // g від 0 до 1: шар росте від самої поверхні вгору, спершу латками, напливи донизу — наприкінці
+  const P = a => a.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L'), [body, stars] = svg.children;
+  svg.paint = g => {
+    const top = [], bot = [], late = Math.max(0, (g - .6) / .4);
+    for (const [x, y, nx, ny, t, dr, d] of pts) {
+      const k = Math.min(1, Math.max(0, g * 1.6 - d * .6)), q = k * (2 - k), b = Math.min(1, q * 2) + dr * late;
+      top.push([x + nx * t * q, y + ny * t * q]); bot.push([x - nx * b, y - ny * b]);
+    }
+    body.setAttribute('d', `M${P(top)}L${P(bot.reverse())}Z`); body.style.strokeOpacity = Math.min(1, g * 3); stars.style.opacity = late;
+  };
+  // сніжинка, що падає точно на цю поверхню
+  svg.flake = () => {
+    const [x, y] = pts[Math.floor((.12 + R0() * .76) * N)], c = document.createElementNS(NS, 'circle'), sw = (R0() - .5) * 16;
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 1 + R0()); c.setAttribute('fill', '#fff'); c.setAttribute('stroke', 'var(--snowEdge)'); c.setAttribute('stroke-width', '.5'); svg.append(c);
+    c.animate([{ transform: `translate(${sw}px,-34px)`, opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translate(${-sw / 3}px,-14px)`, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 1300, easing: 'linear' }).onfinish = () => c.remove();
+  };
+  svg.paint(1);
   el.append(svg); return svg;
 }
 function garland(card, R) {
@@ -412,7 +432,7 @@ function garland(card, R) {
   // шкарпетки з подарунками (Різдво США) — висять у сусідніх провисах гірлянди, по боках від дзвоника
   const sock = DECO[decoKey()]?.stockings ? [mid - 1, mid + 1].filter(j => j >= 0 && j < n).map(j => `<span class="bell sock" data-act="sock" role="button" aria-label="Шкарпетка з подарунками" style="left:${w * (j + .5) / n}px;animation-delay:-${(R() * 3).toFixed(2)}s">${pic('🧦')}</span>`).join('') : '';
   g.innerHTML = `<svg viewBox="0 -2 ${w} 16" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--sub)" stroke-width="1" opacity=".6"/></svg>${L}${bell}${sock}`;
-  card.append(g);
+  return g;
 }
 /* гілки на кутку картки: лежать на краю, тап — трясуться й осипаються (чим частіше тиснеш, тим більше) */
 function blossom(x, y, r, c) {
@@ -429,7 +449,7 @@ function limb(p, w0, w1, n = 14) {   // кубічна крива → залит
   return { pts, d: 'M' + [...top, ...bot.reverse()].map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z' };
 }
 const img = (e, x, y, s, r = 0) => { const u = picUrl(e); return u ? `<image href="${u}" x="${(x - s / 2).toFixed(1)}" y="${(y - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" transform="rotate(${r.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>` : ''; };
-function branchSvg(type, R) {
+function branchSvg(type, R, S = R) {   // S — окремий рандом для снігу: новий сніг не міняє саму гілку
   const j = () => (R() - .5) * 6;   // кожна гілка трохи інша
   const main = limb([[-4, 10], [30, 4 + j()], [70, -10 + j()], [126, -16 + j()]], type === 'palm' ? 3.4 : 6.5, 1.2);
   const P = t => main.pts[Math.round(t * 14)];
@@ -446,8 +466,8 @@ function branchSvg(type, R) {
       for (let d = 0; d < seg; d += step) { const x = x0 + Math.cos(ang) * d, y = y0 + Math.sin(ang) * d, L = len * (.75 + R() * .4) * (1 - .35 * i / q.length);
         for (const sd of [-1, 1]) { const a2 = ang + sd * (.75 + R() * .3); back += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a2) * L).toFixed(1)} ${(Math.sin(a2) * L).toFixed(1)}" stroke="${pick(R, ['#24573c', '#2f6b4a', '#3d8a5c', '#4a9a68'])}" stroke-width="1.05" stroke-linecap="round"/>`; } } } };
     needles(main, 8, 1.6); twigs.forEach(l => needles(l, 6, 1.4));
-    front = [P(.3), P(.6), P(.88)].map(([x, y]) => { let g = `<ellipse cx="${x.toFixed(1)}" cy="${(y - 2).toFixed(1)}" rx="9" ry="2.6"/>`; for (let k = 0; k < 3; k++) g += `<circle cx="${(x - 4.5 + k * 4.5 + j() / 4).toFixed(1)}" cy="${(y - 3.4 - R()).toFixed(1)}" r="${(2.8 + R() * 1.2).toFixed(1)}"/>`;   // одна грудка
-      return `<g fill="#fff">${g}</g>`; }).join('');
+    front = [P(.3), P(.6), P(.88)].map(([x, y]) => { let g = `<ellipse cx="${x.toFixed(1)}" cy="${(y - 2).toFixed(1)}" rx="9" ry="2.6"/>`; for (let k = 0; k < 3; k++) g += `<circle cx="${(x - 4.5 + k * 4.5 + (S() - .5) * 1.5).toFixed(1)}" cy="${(y - 3.4 - S()).toFixed(1)}" r="${(2.6 + S() * 1.8).toFixed(1)}"/>`;   // одна грудка
+      return `<g class="bsn" fill="#fff">${g}</g>`; }).join('');
   }
   if (type === 'sakura') tips.forEach(([x, y], i) => { front += img('🌸', x + j() / 2, y + j() / 2, 10 + R() * 6, R() * 360); if (i % 2) front += `<ellipse cx="${x + 5}" cy="${y - 4}" rx="1.8" ry="2.6" fill="#f3a5bd"/>`; });
   if (type === 'maple') tips.forEach(([x, y], i) => { front += img(i % 2 ? '🍂' : '🍁', x, y - 3, 12 + R() * 7, (R() - .5) * 80); });
@@ -463,20 +483,34 @@ function branchSvg(type, R) {
   return `<svg viewBox="-4 -34 134 50">${defs}${back}${wood}${front}</svg>`;
 }
 const SHED = { sakura: 'petal', fir: 'snow', maple: 'leaf', palm: 'leafG', willow: 'petal', bare: 'leaf' };
-function branch(card, R, side, type) {
-  const b = mkEl('button', 'branch dz ' + side); b.dataset.act = 'branch'; b.dataset.t = type; b.setAttribute('aria-label', t('d_branch'));
-  b.innerHTML = branchSvg(type, R); card.append(b);
+function branch(card, key, side, type) {
+  const b = put(card, 'br' + key + li(), () => {
+    const e = mkEl('button', 'branch dz ' + side); e.dataset.act = 'branch'; e.dataset.t = type; e.dataset.gk = key; e.setAttribute('aria-label', t('d_branch'));
+    e.snow = -1; return e;
+  });
+  // сніг на гілці: за тим самим правилом, що й на кнопках; гілка лишається тією самою
+  const ver = capVer[key] || 0, grown = snowAge(key);
+  if (b.snow === ver && !b.bare) return;
+  if (b.snow !== ver && (grown >= 0 || !b.firstChild)) { b.innerHTML = branchSvg(type, rng(key), rng(key + '#' + ver)); b.snow = ver; }
+  b.bare = grown < 0;
+  b.querySelectorAll('.bsn').forEach(g => {
+    g.style.visibility = b.bare ? 'hidden' : '';
+    if (!b.bare && grown < GROW) g.animate([{ transform: 'scale(.3,0)' }, { transform: 'none' }], { duration: GROW, easing: 'ease-out' }).currentTime = grown;
+  });
 }
 let brLog = [];
 function branchTap(b) {
   const now = Date.now(); brLog = brLog.filter(x => now - x < 1500); brLog.push(now);
   b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); play('branch'); buzz();
   const { x, y } = boxIn(b); shed(x, y, SHED[b.dataset.t], Math.min(40, 4 + brLog.length * 5));
+  if (b.bare || !b.querySelector('.bsn')) return;
+  shaken(b.dataset.gk); b.bare = true;
+  b.querySelectorAll('.bsn').forEach(g => { g.getAnimations().forEach(a => a.cancel()); g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px) scale(.8,.6)', opacity: 0 }], { duration: 700, easing: 'ease-in' }).onfinish = () => { if (b.bare) g.style.visibility = 'hidden'; }; });
 }
 // куди сісти: спершу картки, які зараз видно на екрані (або задана), потім будь-які; не ближче 24% до сусідів
-function seat(R, cards, avoid = [], only) {   // only — сісти саме на цю картку
+function seat(R, cards, avoid = [], only, any) {   // only — сісти саме на цю картку; any — байдуже, що зараз на екрані
   const sc = $('scroll').getBoundingClientRect(), all = cards.map((c, i) => [c, i]), vis = all.filter(([c]) => { const r = c.getBoundingClientRect(); return r.top > sc.top + 20 && r.top < sc.bottom - 60; });
-  let ci, x; for (let k = 0; k < 24; k++) { ci = only ?? pick(R, k < 12 && vis.length ? vis : all)[1]; x = 12 + R() * 76; if (!avoid.some(a => a.card === ci && Math.abs(a.x - x) < 24)) break; }
+  let ci, x; for (let k = 0; k < 24; k++) { ci = only ?? pick(R, !any && k < 12 && vis.length ? vis : all)[1]; x = 12 + R() * 76; if (!avoid.some(a => a.card === ci && Math.abs(a.x - x) < 24)) break; }
   return { card: ci, x };
 }
 const JAR = `<svg viewBox="0 0 24 30" width="26" height="30"><rect x="6" y="1" width="12" height="4" rx="1.5" fill="#b08a5a"/><path d="M5 6h14q2 0 2 3v16q0 4-4 4H7q-4 0-4-4V9q0-3 2-3z" fill="#ffffff2e" stroke="var(--sub)" stroke-width="1"/>
@@ -553,8 +587,10 @@ const TOFFEE = `<svg class="fe" viewBox="0 0 40 44" width="32" height="35" aria-
 const SPARKLER = `<svg class="fe" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><radialGradient id="spg"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs>
 <path d="M6 38L13 29" stroke="#7a4a2a" stroke-width="3.4" stroke-linecap="round"/><path d="M13 29L25.5 14.5" stroke="#8d8d94" stroke-width="1.6" stroke-linecap="round"/><path d="M19 22L25.5 14.5" stroke="#3a3436" stroke-width="2.2" stroke-linecap="round"/>
 <g transform="translate(26.5 13.3)" stroke-linecap="round"><g class="spk" stroke="#ffd54a" stroke-width="1.1">${SPARKS}</g><g class="spk s2" stroke="#fff" stroke-width=".8" transform="rotate(22)">${SPARKS}</g><circle class="core" r="5.5" fill="url(#spg)"/></g></svg>`;
+// собачка: та сама картинка, розрізана на тулуб, хвіст і 4 лапки — лапки переступають під час ходи (CSS .dogw)
+const dogHTML = () => `<span class="dogw">${['l2', 'l3', 'body', 'tail', 'l1', 'l4'].map(c => `<img class="${c}" src="${picUrl('🐕')}" alt="" draggable="false">`).join('')}</span>`;
 const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic('🍪')}</span></span>`;   // молоко, а біля нього печиво
-function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
+function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : f.e === '🐕' ? dogHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 const cardsNow = () => [...$('scroll').querySelectorAll('.card:not(.wrap)')];
 // сніг: мікрофон (однаковий на всіх вкладках), частина карток і кілька кнопок — завжди ті самі
@@ -565,60 +601,72 @@ function placeSnow() {
   cardsNow().forEach((c, i) => { const key = cfg.tab + 'c' + i; if (i === 0 || on(key, .5)) snowCap(c, 9 + rng(key)() * 5, key); });
 }
 export function placeDeco() {
-  const k = decoKey(), caps = [...document.querySelectorAll('.cap.dz')];
-  document.querySelectorAll('.dz:not(.cap)').forEach(e => e.remove());
-  if (k && $('scroll') && DECO[k].caps) placeSnow();
-  caps.forEach(c => { if (!c.keep) c.remove(); }); document.querySelectorAll('.cap.dz').forEach(c => { c.keep = false; });   // зайвий сніг прибираємо, решту не чіпаємо
-  if (!k || !$('scroll')) return;
+  placeAll();
+  // чого в сцені більше немає — прибираємо; репліка живе свої 1,7 с, якщо сцена та сама
+  document.querySelectorAll('.dz').forEach(e => { if (!e.keep && !(e.bub && e.bub === DS.id)) e.remove(); e.keep = false; });
+}
+function placeAll() {
+  const k = decoKey(); if (!k || !$('scroll')) { DS = {}; return; }
+  if (DECO[k].caps) placeSnow();
   // місця свої для кожної вкладки; знахідка — одна на день (day)
-  const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, R = rng(id);
+  const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, gid = k + cfg.tab, R = rng(id);
   preload([T.find, '🏅', '🎉', '⭐', ...(t('ach_' + T.family).match(EMO) || []), '🐣', '🐥', '🪶', '🌸', '🍁', '🍂', '🌺', '🕷️', '🕸️', '💘', '💗', '💕', '💖', '❤️', '🦇', ...T.figs.flatMap(f => [f.e, ...(f.bits || []), ...(f.say.join(' ').match(EMO) || [])])]);   // і емодзі з реплік — щоб не зʼявлялись порожніми
-  if (DS.id !== id) DS = { id, day, figs: null, piles: null, gone: {}, hatch: 0 };
-  const cards = cardsNow();
-  if (T.garland) cards.forEach((c, i) => { if (i === 0 || R() < .35) garland(c, R); });
-  if (!cards.length) return;
-  if (!DS.figs) {   // які фігурки сьогодні, де гілки, кучки й знахідка
-    const reserved = [];
-    DS.branches = [];
+  DS = SCENES[id] ??= { id, day, figs: null, gone: {}, hatch: 0 };
+  GR = GROUND[gid] ??= { id: gid };
+  const cards = cardsNow(); if (!cards.length) return;
+  const calm = cfg.tab === 'week' || cfg.tab === 'year', L = li();   // на «Тижні» й «Році» спокійніше: там дивляться на цифри
+  if (T.garland) cards.forEach((c, i) => { const G = rng(gid + 'g' + i); if (i === 0 || G() < .35) put(c, 'gar' + gid + i + L + c.offsetWidth, () => garland(c, G)); });
+  if (!GR.piles) {   // гілки й кучки
+    const G = rng(gid); GR.busy = []; GR.branches = [];
     if (T.branch) for (let j = 0; j < 2; j++) {
-      const ci = Math.floor(R() * cards.length), side = R() < .5 ? 'l' : 'r';
-      if (DS.branches.some(b => b.card === ci)) continue; DS.branches.push({ card: ci, side }); reserved.push({ card: ci, x: side === 'l' ? 12 : 88 }, { card: ci, x: side === 'l' ? 30 : 70 });
+      const ci = Math.floor(G() * cards.length), side = G() < .5 ? 'l' : 'r';
+      if (GR.branches.some(b => b.card === ci)) continue; GR.branches.push({ card: ci, side }); GR.busy.push({ card: ci, x: side === 'l' ? 12 : 88 }, { card: ci, x: side === 'l' ? 30 : 70 });
     }
+    GR.piles = []; if (T.pile && !calm) for (const i of [0, 1]) GR.piles.push({ i, key: gid + 'p' + i, hits: 0, need: 1 + Math.floor(R0() * 5), ...seat(G, cards, [...GR.busy, ...GR.piles], undefined, true) });   // розкидаються з випадкового 1–5-го тапу
+  }
+  if (!DS.figs) {   // які фігурки сьогодні й де знахідка
     const pool = [...T.figs].sort(() => R() - .5), order = cards.map((_, i) => i).sort(() => R() - .5); DS.figs = [];
     // фігурки розкладаємо по різних картках, щоб були по всій сторінці, а не лише вгорі
-    // на «Тижні» й «Році» спокійніше: там дивляться на цифри
-    const calm = cfg.tab === 'week' || cfg.tab === 'year';
-    pool.slice(0, Math.min(calm ? 2 : 4, pool.length)).forEach((f, i) => DS.figs.push({ f, i, taps: 0, ...seat(R, cards, [...reserved, ...DS.figs], order[i % order.length]) }));
-    // кучки: різні за розміром і формою; розкидаються з випадкового 1–5-го тапу
-    DS.piles = []; if (T.pile && !calm) for (const i of [0, 1]) DS.piles.push({ i, w: .7 + R() * .6, h: .7 + R() * .5, hits: 0, need: 1 + Math.floor(R() * 5), ...seat(R, cards, [...reserved, ...DS.figs, ...DS.piles]) });
+    pool.slice(0, Math.min(calm ? 2 : 4, pool.length)).forEach((f, i) => DS.figs.push({ f, i, taps: 0, ...seat(R, cards, [...GR.busy, ...GR.piles, ...DS.figs], order[i % order.length]) }));
     DS.find = { card: Math.floor(R() * cards.length), side: R() < .5 ? 'l' : 'r', y: 25 + R() * 45 };
   }
-  DS.branches.forEach(o => { const c = cards[o.card]; if (c) branch(c, rng(id + 'b' + o.card), o.side, T.branch); });
+  GR.branches.forEach(o => { const c = cards[o.card]; if (c) branch(c, gid + 'b' + o.card, o.side, T.branch); });
   const now = Date.now();
   DS.figs.forEach(o => {
     const c = cards[o.card]; if (!c) return; const f = o.f;
-    const b = mkEl('button', 'fig dz' + (DS.gone['f' + o.i] > now ? ' gone' : '') + (f.hot ? ' hot' : '') + (f.candle ? ' candle' : '') + (f.lit ? ' lit' : '') + (f.k === 'jar' ? ' jar' : '') + (f.cls ? ' ' + f.cls : ''));
-    b.dataset.act = 'fig'; b.dataset.i = o.i; b.style.left = o.x + '%'; if (o.face) b.style.scale = o.face; b.setAttribute('aria-label', t('d_fig', say(f.n)));
-    b.innerHTML = figHTML(o); b.style.animationDelay = -(o.i * 1.3) + 's'; c.append(b);
-    if (o.web) c.append(mkEl('span', 'web dz', `left:${o.web}%`));
+    const b = put(c, 'fig' + id + o.i + L, () => {
+      const b = mkEl('button', 'fig dz' + (DS.gone['f' + o.i] > now ? ' gone' : '') + (f.hot ? ' hot' : '') + (f.candle ? ' candle' : '') + (f.lit ? ' lit' : '') + (f.k === 'jar' ? ' jar' : '') + (f.cls ? ' ' + f.cls : ''));
+      b.dataset.act = 'fig'; b.dataset.i = o.i; b.style.left = o.x + '%'; if (o.face) b.style.scale = o.face; b.setAttribute('aria-label', t('d_fig', say(f.n)));
+      b.innerHTML = figHTML(o); b.style.animationDelay = -(o.i * 1.3) + 's'; return b;
+    });
+    if (o.mv && !b.classList.contains('busy')) runMove(b, o);   // вкладку змінили посеред ходи — йде далі з того ж місця
+    if (o.web) put(c, 'web' + id + o.web, () => mkEl('span', 'web dz', `left:${o.web}%`));
   });
-  DS.piles.forEach(o => {
-    const c = cards[o.card]; if (!c || DS.gone['p' + o.i] > now) return;
-    const b = mkEl('button', 'pile dz' + (DS.gone['p' + o.i] ? ' grow' : '')); delete DS.gone['p' + o.i];
-    b.dataset.act = 'pile'; b.dataset.i = o.i; b.style.left = o.x + '%'; b.setAttribute('aria-label', t('d_pile'));
-    b.innerHTML = pileSvg(T.pile, rng(id + 'p' + o.i)); b.style.width = 64 * o.w + 'px'; b.style.height = 24 * o.h + 'px';
-    b.firstChild.setAttribute('preserveAspectRatio', 'none'); c.append(b);
+  GR.piles.forEach(o => {
+    const c = cards[o.card], age = snowAge(o.key, PILE_REGROW); if (!c || age < 0) return;
+    const ver = capVer[o.key] || 0, S = rng(o.key + '#' + ver), w = .7 + S() * .6, h = .7 + S() * .5;
+    put(c, 'pile' + o.key + ver + L, () => {
+      const b = mkEl('button', 'pile dz'); b.dataset.act = 'pile'; b.dataset.i = o.i; b.style.left = o.x + '%'; b.setAttribute('aria-label', t('d_pile'));
+      b.innerHTML = pileSvg(T.pile, S); b.style.width = 64 * w + 'px'; b.style.height = 24 * h + 'px'; b.firstChild.setAttribute('preserveAspectRatio', 'none');
+      // виростає від поверхні картки: спершу тонкий шар, далі горбик
+      if (age < GROW) b.animate([{ transform: 'scale(.35,0)' }, { transform: 'scale(.75,.35)', offset: .35 }, { transform: 'none' }], { duration: GROW, easing: 'ease-out' }).currentTime = age;
+      return b;
+    });
   });
   if (cfg.foundDay !== day && DS.found !== day) {
     const c = cards[DS.find.card];
-    if (c) { const b = mkEl('button', 'find dz ' + DS.find.side); b.dataset.act = 'find'; b.style.top = DS.find.y + '%'; b.innerHTML = pic(T.find); b.setAttribute('aria-label', t('d_find')); c.append(b); }
+    if (c) put(c, 'find' + id + L, () => { const b = mkEl('button', 'find dz ' + DS.find.side); b.dataset.act = 'find'; b.style.top = DS.find.y + '%'; b.innerHTML = pic(T.find); b.setAttribute('aria-label', t('d_find')); return b; });
   }
 }
 // кучка: горбик із тінню, а на ньому — справжні листочки / пелюстки / сніг з блиском
 function pileSvg(type, R) {
   const mound = 'M0 24C4 14 12 9 20 10 26 3 38 2 45 9 52 8 60 14 64 24Z';
-  if (type === 'drift') return `<svg viewBox="0 0 64 24"><path d="${mound}" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7"/>
-    <path d="M14 24C18 17 26 15 32 17 38 13 48 15 52 24Z" fill="#dfe9f4" opacity=".7"/>${[18, 36, 48].map((x, i) => `<path class="sp" style="animation-delay:-${i}s" d="M${x} ${8 + i * 2}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`).join('')}</svg>`;
+  if (type === 'drift') {
+    const a = R() * 6, b = R() * 6, sk = .75 + R() * .6, H = u => 17 * Math.sin(Math.PI * u ** sk) ** .75 * (.82 + .14 * Math.sin(u * 7 + a) + .06 * Math.sin(u * 15 + b));
+    const hill = (k, m) => `M${m} 24` + [...Array(29)].map((_, i) => `L${(m + (64 - 2 * m) * i / 28).toFixed(1)} ${(24 - k * H(i / 28)).toFixed(1)}`).join('') + 'Z';
+    return `<svg viewBox="0 0 64 24"><path d="${hill(1, 0)}" fill="url(#snowG)" stroke="var(--snowEdge)" stroke-width=".7" stroke-linejoin="round"/>
+      <path d="${hill(.55, 9)}" fill="#dfe9f4" opacity=".7"/>${[18, 36, 48].map((x, i) => `<path class="sp" style="animation-delay:-${i}s" d="M${x} ${(26 - H(x / 64)).toFixed(1)}l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>`).join('')}</svg>`;
+  }
   const top = x => 24 - 14 * Math.sin(Math.PI * x / 64) ** .8;   // висота горбика в точці x
   if (type === 'leaves') {
     let s = `<path d="${mound}" fill="#a8582a"/>`; for (let j = 0; j < 16; j++) { const x = 4 + R() * 56, y = top(x) + R() * (24 - top(x)) * .7; s += `<g transform="translate(${x - 6} ${y - 6}) rotate(${R() * 360} 6 6) scale(.6)">${leafSvg(R).replace(/<\/?svg[^>]*>/g, '')}</g>`; }
@@ -633,7 +681,7 @@ function pileSvg(type, R) {
 }
 function bubble(b, txt) {
   if (!txt || !b.parentNode) return; b.parentNode.querySelectorAll('.bubble').forEach(e => e.remove());
-  const s = mkEl('span', 'bubble dz'); s.innerHTML = picText(txt); s.style.left = b.style.left;
+  const s = mkEl('span', 'bubble dz'); s.bub = DS.id; s.innerHTML = picText(txt); s.style.left = b.style.left;
   if (b.classList.contains('find')) s.style.cssText = `left:50%;bottom:auto;top:${b.style.top}`;
   b.parentNode.append(s); setTimeout(() => s.remove(), 1700);
   // довга репліка біля краю — зсуваємо всередину екрана
@@ -641,19 +689,21 @@ function bubble(b, txt) {
   if (dx) s.style.marginLeft = dx + 'px';
 }
 function anim(b, a) {
+  if (a.startsWith('p-') && b.classList.contains(a)) return;   // ще грає — хай дограє, інакше фігурка смикається
   b.classList.remove(a); void b.offsetWidth; b.classList.add(a);
   // знімаємо клас лише коли скінчилась саме ця анімація (не анімація дочірнього елемента — інакше обривалась одразу)
-  const end = e => { if (e.target === b && e.animationName !== 'idle') { b.classList.remove(a); b.removeEventListener('animationend', end); } };
+  const end = e => { if (e.target === b && e.animationName !== 'idle') { b.classList.remove(a); b.style.animationDelay = '0s'; b.removeEventListener('animationend', end); } };
   b.addEventListener('animationend', end);
 }
 const quiet = f => !f.say.some(x => x[0]);   // квіти, яблуко, ліхтарик… — без реплік
 // куди дивиться фігурка: емодзі зазвичай дивляться вліво, rt — вправо; рух вправо → віддзеркалити, щоб ішла передом
 const faceTo = (f, right) => right !== !!f.rt ? '-1 1' : '';
 function figTap(b) {
-  const T = DECO[decoKey()], o = DS.figs?.[+b.dataset.i]; if (!T || !o || b.classList.contains('gone') || b.classList.contains('busy')) return;
+  const T = DECO[decoKey()], o = DS.figs?.[+b.dataset.i]; if (!T || !o || b.classList.contains('gone')) return;
   const f = o.f, now = Date.now(); buzz();
-  const log = (tapLog[o.i] = (tapLog[o.i] || []).filter(x => now - x < 2500)); log.push(now);
-  if (log.length >= 6) { tapLog[o.i] = []; return f.sway ? anim(b, 'p-swing') : explode(b, o); }   // часті тапи — вибух (неживе гойдається)
+  const log = (o.log = (o.log || []).filter(x => now - x < 2500)); log.push(now);
+  if (log.length >= 6) { o.log = []; return f.sway ? anim(b, 'p-swing') : explode(b, o); }   // часті тапи — вибух (неживе гойдається)
+  if (b.classList.contains('busy')) return;   // ще йде — дотик лише рахуємо (часті розсипають і на ходу)
   o.taps++; play(f.snd);
   if (!quiet(f)) {
     if (log.length === 4) bubble(b, t('d_ouch'));
@@ -672,37 +722,49 @@ function figTap(b) {
   if (f.hot) splash(b, ['mist'], 2, 20);
   anim(b, f.a);
 }
+// Рух памʼятається в o.mv (час початку, тривалість): якщо фігурку перемалювали посеред дороги, вона йде далі, а не стрибає в кінець.
+function runMove(b, o) {
+  const m = o.mv, at = Date.now() - m.t0; if (at >= m.dur) { o.mv = null; return; }
+  const cur = getComputedStyle(b).transform, k = m.k.map(x => ({ ...x }));
+  if (at < 50 && cur !== 'none') k[0].transform += ' ' + cur;   // рушає з тієї пози, в якій була, без ривка
+  b.classList.remove(...[...b.classList].filter(c => c.startsWith('p-')));
+  b.classList.add('busy', ...m.cls);
+  const a = b.animate(k, { duration: m.dur, easing: m.ease }); a.currentTime = at;
+  a.onfinish = () => { if (o.mv === m) o.mv = null; b.style.animationDelay = '0s'; b.classList.remove('busy', ...m.cls); };
+}
+function move(b, o, k, dur, ease, cls = []) { o.mv = { k, dur, ease, cls, t0: Date.now() }; runMove(b, o); }
 // політ: махає крильцями, летить хвилею, повертається обличчям у бік польоту
 function fly(b, o) {
   const cards = cardsNow(), from = b.getBoundingClientRect();
   Object.assign(o, seat(Math.random, cards, DS.figs.filter(x => x !== o)));
   b.style.left = o.x + '%'; cards[o.card].append(b);
   const to = b.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top, dur = Math.min(3600, 1800 + Math.hypot(dx, dy) * 2.5);
-  o.face = faceTo(o.f, dx < 0); b.style.scale = o.face; b.classList.add('flying', 'busy'); if (o.f.bf) b.classList.add('bf');
+  o.face = faceTo(o.f, dx < 0); b.style.scale = o.face;
   const sx = o.face ? -1 : 1;   // scale:-1 віддзеркалює й transform — зсув по X рахуємо з тим самим знаком
   const k = [0, .25, .5, .75, 1].map(x => ({ transform: `translate(${sx * dx * (1 - x)}px,${dy * (1 - x) - Math.sin(Math.PI * x) * 60 + Math.sin(x * Math.PI * 4) * 8}px)`, offset: x }));
-  b.animate(k, { duration: dur, easing: 'ease-in-out' }).onfinish = () => b.classList.remove('flying', 'busy', 'bf');
+  move(b, o, k, dur, 'ease-in-out', o.f.bf ? ['flying', 'bf'] : ['flying']);
 }
-// хода: по тому ж краю картки, з кроками-підстрибами
+// хода: по тому ж краю картки, з кроками-підстрибами; собачка переступає лапками (крок 0,42 с — як у CSS)
+const STEP = 420;
 function walk(b, o) {
-  const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card);
+  const w = b.parentNode.offsetWidth, others = DS.figs.filter(x => x !== o && x.card === o.card), dog = o.f.e === '🐕';
   // нове місце: не ближче 20% до сусідів і без проходу крізь них; не знайшли — лишається на місці
-  let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
+  let nx = null; for (let k = 0; k < 16 && nx === null; k++) { const c = 12 + R0() * 76; if (Math.abs(c - o.x) > 18 && (!dog || Math.abs(c - o.x) * w < 30000) && !others.some(a => Math.abs(a.x - c) < 20 || (a.x - o.x) * (a.x - c) < 0)) nx = c; }
   if (nx === null) return anim(b, o.f.a);
-  const dx = (nx - o.x) / 100 * w, steps = Math.max(3, Math.round(Math.abs(dx) / 18)), dur = Math.min(3000, 500 + Math.abs(dx) * 14);
-  o.face = faceTo(o.f, dx > 0); b.style.scale = o.face; b.classList.add('busy');
-  const sx = o.face ? -1 : 1;   // scale:-1 віддзеркалює й transform
-  const k = []; for (let i = 0; i <= steps; i++) k.push({ transform: `translate(${sx * (dx * i / steps - dx)}px,${i % 2 ? -4 : 0}px)` });
+  const dx = (nx - o.x) / 100 * w, steps = Math.max(3, Math.round(Math.abs(dx) / 18));
+  const dur = dog ? Math.max(2, Math.round(Math.abs(dx) / 24)) * STEP : Math.min(3000, 500 + Math.abs(dx) * 14);   // лапки не ковзають: ~24 px за крок
+  const face = faceTo(o.f, dx > 0); if (dog && face !== (o.face || '')) b.querySelector('.fe').animate([{ transform: 'scaleX(-1)' }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' });   // розвертається, а не перекидається миттєво
+  o.face = face; b.style.scale = face;
   if (o.web) placeDeco();
-  const nb = document.querySelector(`.fig[data-i="${o.i}"]`) || b; o.x = nx; nb.style.left = nx + '%'; nb.style.scale = o.face; nb.classList.add('busy');
-  nb.animate(k, { duration: dur, easing: 'linear' }).onfinish = () => nb.classList.remove('busy');
+  const sx = face ? -1 : 1;   // scale:-1 віддзеркалює й transform
+  const k = []; for (let i = 0; i <= steps; i++) k.push({ transform: `translate(${sx * (dx * i / steps - dx)}px,${i % 2 && !dog ? -4 : 0}px)` });
+  o.x = nx; b.style.left = nx + '%'; move(b, o, k, dur, 'linear', dog ? ['trot'] : []);
 }
 // їжачок скручується, котиться по прямій і лишається там
 function roll(b, o) {
   const w = b.parentNode.offsetWidth, nx = o.x > 50 ? o.x - (22 + R0() * 25) : o.x + (22 + R0() * 25), dx = (nx - o.x) / 100 * w;
-  b.style.transformOrigin = '50% 55%'; b.classList.add('busy');
-  b.animate([{ transform: 'none' }, { transform: 'scale(.78,.7)', offset: .15 }, { transform: `translateX(${dx}px) rotate(${dx > 0 ? 720 : -720}deg) scale(.78,.7)`, offset: .85 },
-    { transform: `translateX(${dx}px)` }], { duration: 1500, easing: 'ease-in-out' }).onfinish = () => { o.x = nx; b.style.left = nx + '%'; b.style.transformOrigin = ''; b.classList.remove('busy'); };
+  o.x = nx; b.style.left = nx + '%';
+  move(b, o, [{ transform: `translateX(${-dx}px)` }, { transform: `translateX(${-dx}px) scale(.78,.7)`, offset: .15 }, { transform: `translateX(0px) rotate(${dx > 0 ? 720 : -720}deg) scale(.78,.7)`, offset: .85 }, { transform: 'translateX(0px)' }], 1500, 'ease-in-out', ['rolling']);
 }
 // купідон стріляє: стріла летить до випадкової точки, там спалахують сердечка
 function arrow(b) {
@@ -716,6 +778,7 @@ function arrow(b) {
 // вибух: шматочки розлітаються; торт, тістечко, гарбуз і мед «прилипають» і стікають, решта лежить і тане
 function explode(b, o) {
   const app = $('app'), A = app.getBoundingClientRect(), { x, y } = boxIn(b), f = o.f, bits = f.bits || ['✨'];
+  const ds = DS; if (o.mv) { b.getAnimations().forEach(a => a.cancel()); b.classList.remove('busy', ...o.mv.cls); o.mv = null; }
   b.classList.add('gone'); DS.gone['f' + o.i] = Date.now() + 5000; buzz();   // тихо, без трусіння екрана
   if (f.k === 'jar') jarRelease(x, y);
   const n = f.goo ? 14 : 16;
@@ -739,8 +802,8 @@ function explode(b, o) {
       { opacity: 0, transform: `scale(.6,${2 + drip / 12})` }], { duration: fl + stick + 1400, easing: 'ease-in' }).onfinish = () => goo.remove();
   }
   setTimeout(() => {
-    delete DS.gone['f' + o.i]; const nb = document.querySelector(`.fig[data-i="${o.i}"]`);
-    if (nb) { nb.classList.remove('gone'); nb.classList.add('back'); if (!quiet(o.f)) bubble(nb, t('d_back')); }
+    delete ds.gone['f' + o.i]; if (DS !== ds) return; const nb = document.querySelector(`.fig[data-i="${o.i}"]`);
+    if (nb) { nb.classList.remove('gone'); anim(nb, 'back'); if (!quiet(o.f)) bubble(nb, t('d_back')); }
   }, 5000);
 }
 // розбита баночка: світлячки вилітають і ~12 с їх на екрані більше
@@ -754,13 +817,12 @@ function jarRelease(x, y) {
 }
 // кучку розкидати тим самим, з чого вона складається (не з першого тапу); за 15 с виростає знову
 function scatter(b) {
-  const T = DECO[decoKey()], i = +b.dataset.i, o = DS.piles.find(p => p.i === i); buzz();
+  const T = DECO[decoKey()], i = +b.dataset.i, o = GR.piles.find(p => p.i === i); buzz();
   if (++o.hits < o.need) return b.animate([{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: 'none' }], { duration: 260 });   // ще тримається
   o.hits = 0; o.need = 1 + Math.floor(R0() * 5); play('pile');
   const mat = { drift: ['flake', 'snowball', 'flake'], leaves: ['leaf'], petals: ['petal'], shells: ['sand', 'sand', '🐚'] }[T.pile];
-  splash(b, mat, 16, 60); DS.gone['p' + i] = Date.now() + 15000;
+  splash(b, mat, 16, 60); shaken(o.key, PILE_REGROW); b.style.pointerEvents = 'none';
   b.animate([{ transform: 'none' }, { transform: 'scale(1.2,.2)', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => b.remove();
-  const id = DS.id; setTimeout(() => { if (DS.id === id) placeDeco(); }, 15100);
 }
 // знахідки: лічильник за сезон (зберігає App у settings.finds), на 3 / 7 / 15 — ачівка
 function findTap(b) {
@@ -778,20 +840,28 @@ function achieve(txt) {
 }
 // Сніг на кнопці осипається, коли натискають саму кнопку (не сніг); за 10 с наростає знову, вже іншої форми.
 // Сніг на картках лежить завжди. capGone — поза DS, щоб пережити перемальовування й зміну дня.
-const capGone = {}, REGROW = 10000, GROW = 3000;
+const capGone = {}, REGROW = 10000, PILE_REGROW = 15000, GROW = 7000;
+const snowAge = (key, wait = REGROW) => capGone[key] ? Math.min(GROW, Date.now() - capGone[key] - wait) : GROW;   // скільки мс наростає; < 0 — ще голо
+function shaken(key, wait = REGROW) {   // струсили: нова форма — лише після дотику; за мить — наростає знову
+  capGone[key] = Date.now(); capVer[key] = (capVer[key] || 0) + 1;
+  try { localStorage.setItem(SNOWKEY, JSON.stringify(capVer)); } catch {}
+  setTimeout(placeDeco, wait + 50);
+}
 function btnCap(el, thick, key) {
-  const grown = capGone[key] ? Date.now() - capGone[key] - REGROW : GROW;   // скільки мс уже наростає
-  if (grown < 0) return;
+  const grown = snowAge(key); if (grown < 0) return;
   const n = snowCap(el, thick, key); if (!n) return;
-  n.dataset.ck = key;
-  if (grown >= GROW) return void delete capGone[key];
-  // вкладку змінили посеред наростання — продовжуємо з того ж місця
-  n.style.transformOrigin = '50% 100%'; n.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: GROW, easing: 'ease-out' }).currentTime = grown;
+  n.dataset.ck = key; if (grown >= GROW) return;
+  // вкладку змінили посеред наростання — продовжуємо з того ж місця: час рахуємо від дотику
+  let last = 0;
+  (function step() {
+    const g = snowAge(key) / GROW; if (g < 0) return; n.paint(g); if (g >= 1 || !n.isConnected) return;
+    if (g < .8 && Date.now() - last > 280) { last = Date.now(); n.flake(); }
+    requestAnimationFrame(step);
+  })();
 }
 function capFall(svg) {
   const a = $('app').getBoundingClientRect(), r = svg.getBoundingClientRect(), key = svg.dataset.ck;
-  capGone[key] = Date.now(); capVer[key] = (capVer[key] || 0) + 1;   // без звуку; нова форма — лише після дотику
-  try { localStorage.setItem(SNOWKEY, JSON.stringify(capVer)); } catch {}
+  shaken(key);   // без звуку
   // копія шапки поза кнопкою: перемальовування після натискання її не зітре
   const c = svg.cloneNode(true); c.classList.remove('dz'); delete c.dataset.ck; c.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:5`;
   $('app').append(c); svg.remove();
@@ -802,7 +872,6 @@ function capFall(svg) {
     p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 0 }, { opacity: .9, offset: .15 }, { transform: `translate(${(R0() - .5) * 30}px,${40 + R0() * 50}px) rotate(${R0() * 180}deg)`, opacity: 0 }],
       { duration: 2600 + R0() * 1200, delay: R0() * 400, easing: 'ease-in-out' }).onfinish = () => p.remove();
   }
-  setTimeout(placeDeco, REGROW + 50);
 }
 function garTap(g) {
   [...g.querySelectorAll('i')].forEach((l, i) => l.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.8)', filter: 'brightness(1.6)' }, { transform: 'none' }], { duration: 400, delay: i * 45 }));

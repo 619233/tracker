@@ -213,3 +213,21 @@ const ROWS = [
   ['🧊', 'Ой, тут пусто|Наче в холодильнику перед зарплатою.', 'Ой, тут пусто|Как в холодильнике перед зарплатой.', 'Oh, it’s empty here|Like a fridge before payday.', 'Oh, qui è vuoto|Come il frigo prima dello stipendio.'],
 ];
 export const NOTIFY = Object.fromEntries(LANGS.map((l, i) => [l, ROWS.map(([e, ...x]) => (e ? x[i].replace('|', ` ${e}|`) : x[i]))]));
+
+// Нові смайлики → старі (до 2016 року), які є на будь-якому телефоні. Міняємо лише ті, яких цей пристрій не вміє намалювати.
+const OLD = { '🤔': '❓', '🤐': '🙊', '🪑': '💺', '🧐': '👀', '🤫': '🙊', '🪟': '🌆', '🥺': '🙏', '🫥': '😶', '🫂': '💛', '🧊': '❄️', '🧮': '🔢', '🥛': '🍼', '🧑‍🍳': '🍳', '🧦': '👟', '🧪': '💡', '🫠': '😅',
+  '🫖': '☕', '🪧': '📌', '🤭': '🙊', '🛗': '🏢', '🧯': '🚒', '🫵': '👉', '🪪': '📇', '🧩': '❓', '🤨': '😒', '🧾': '📄', '🦝': '🐾', '🫣': '🙈', '🧠': '💡', '🧥': '👔', '😮‍💨': '😔', '🫡': '🙌', '🤷': '😐', '🤝': '👍',
+  '🧘': '🌿', '🛟': '🆘', '🥇': '🏆', '🥀': '🌹', '🧱': '🏠', '🤍': '💛', '🥹': '😊', '🤗': '😊', '🫶': '💕', '🦕': '🐢', '🤖': '💻', '🦗': '🌾', '🤳': '📱' };
+export const swapEmoji = (text, can) => Object.entries(OLD).reduce((s, [a, b]) => s.includes(a) && !can(a) ? s.replaceAll(a, b) : s, text);
+// справжній смайлик кольоровий: від кольору тексту не змінюється. Порожній квадратик чи хрестик — змінюється; розпалий на два складений — ширший
+const seen = {}; let ctx;
+function canDraw(e) {
+  if (e in seen) return seen[e];
+  ctx ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!ctx) return true;
+  ctx.font = '20px sans-serif'; ctx.textBaseline = 'top';
+  const shot = color => { ctx.clearRect(0, 0, 60, 30); ctx.fillStyle = color; ctx.fillText(e, 2, 4); return ctx.getImageData(0, 0, 60, 30).data; };
+  const a = shot('#f00'), b = shot('#00f');
+  return seen[e] = a.some(v => v) && a.every((v, i) => v === b[i]) && ctx.measureText(e).width < ctx.measureText('😀').width * 1.5;
+}
+const ready = {};
+export const notifyTexts = lang => ready[lang] ??= NOTIFY[lang].map(x => swapEmoji(x, canDraw));
