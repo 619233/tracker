@@ -7,7 +7,7 @@ import { Icon } from './icons.jsx';
 import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
 import { newId } from './store.js';
-import { speak, hush, loadVoice, saveVoice } from './voice.js';
+import { speak, hush } from './voice.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -58,15 +58,15 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [rec, setRec] = useState(false);
-  const [mute, setMute] = useState(() => loadVoice().off);   // голос, тон і швидкість — у «Профілі»
   const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0), done = useRef(true);
   const asking = useRef([]), skipped = useRef(false);   // чого бракує в дні (про це щойно спитали); «пропусти» — більше не питаємо
   const [left, setLeft] = useState(() => aiLeft(isoDate(new Date())));
   const say = m => setMsgs(l => [...l, m]);
 
-  const bot = txt => { say({ bot: txt }); speak(txt); };
+  const voice = s.settings.voice, mute = voice.off;   // голос і швидкість вибирають у «Профілі»
+  const bot = (txt, ...clips) => { say({ bot: txt }); speak(clips, voice); };   // clips — озвучені фрази з voice.js
 
-  useEffect(() => { speak(t('as_hello')); inp.current?.focus(); return () => { done.current = true; hush(); sr.current?.abort(); }; }, []);
+  useEffect(() => { speak(['hello'], voice); inp.current?.focus(); return () => { done.current = true; hush(); sr.current?.abort(); }; }, []);
   useEffect(() => { chat.current.scrollTop = chat.current.scrollHeight; }, [msgs, busy]);
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
 
@@ -83,7 +83,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     last.current = { txt, at: Date.now() };
     setText(''); say({ me: txt });
     // «пропусти» — не питаємо більше про це поле, переходимо до наступного
-    if (asking.current.length && isSkip(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip')); }
+    if (asking.current.length && isSkip(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip'), 'skip'); }
     setBusy(true);
     const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
     const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })),
@@ -104,26 +104,26 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     });
     // далі питаємо про те, чого ще бракує, — по одному полю
     const had = asking.current.length; asking.current = ask;
-    const more = ask.length ? ' ' + askAll(ask) : had ? ' ' + t('as_all') : '';
-    if (!got.length && !r.ops.length) return bot(t('as_none') + more);
+    const more = ask.length ? ' ' + askAll(ask) : had ? ' ' + t('as_all') : '', then = ask.length ? ['missing', ...ask, 'tell'] : had ? ['all'] : [];
+    if (!got.length && !r.ops.length) return bot(t('as_none') + more, 'none', ...then);
     if (got.length) say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })), prev, keys: got, st: 'on' });
     if (r.ops.length) { say({ ops: r.ops, lines: r.ops.map(o => opText(o, s, date)), st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
-       bot(t('as_confirm') + more); }
-    else bot(t(saved.current++ ? 'as_ok' : 'as_saved') + more);   // довга підказка про виправлення — лише вперше
+       bot(t('as_confirm') + more, ...then, 'confirm'); }
+    else { const k = saved.current++ ? 'ok' : 'saved'; bot(t('as_' + k) + more, k, ...then); }   // довга підказка про виправлення — лише вперше
   };
   // «Скасувати»: повертаємо поля дня, як були до цієї відповіді
   const revert = i => {
     const m = msgs[i]; if (m.st !== 'on') return;
     editDay(date, d => { for (const k of m.keys) if (m.prev[k] === undefined) delete d[k]; else d[k] = m.prev[k]; });
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: 'off' } : x)));
-    asking.current = []; bot(t('as_undone'));
+    asking.current = []; bot(t('as_undone'), 'undone');
   };
   // «Так» / «Ні» на картці змін: картка лишається в чаті з позначкою, кнопки зникають
   const decide = (i, yes) => {
     const m = msgs[i]; if (m.st !== 'ask') return;
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: yes ? 'yes' : 'no' } : x)));
     if (yes) update(n => applyOps(n, m.ops, date, newId));
-    bot(t(yes ? 'as_ops_done' : 'as_ops_no'));
+    bot(t(yes ? 'as_ops_done' : 'as_ops_no'), yes ? 'done' : 'no');
   };
 
   // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).
@@ -161,7 +161,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
         <header><Icon n="mic" /> {t('mic')}<span class="sp" />
           {left != null && <small class="left" title={t('as_left_t')}>{t('as_left', left)}</small>}
           <button class={mute ? 'off' : ''} aria-pressed={mute} aria-label={t(mute ? 'as_unmute' : 'as_mute')} title={t(mute ? 'as_unmute' : 'as_mute')}
-            onClick={() => { setMute(!mute); saveVoice({ ...loadVoice(), off: !mute }); hush(); }}><Icon n={mute ? 'mute' : 'vol'} /></button>
+            onClick={() => { update(n => { n.settings.voice.off = !mute; }); hush(); }}><Icon n={mute ? 'mute' : 'vol'} /></button>
           <button aria-label={t('as_close')} title={t('as_close')} onClick={onClose}><Icon n="x" /></button>
         </header>
         <div class="chat" ref={chat} aria-live="polite">

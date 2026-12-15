@@ -42,6 +42,7 @@ export function migrate(s) {
   st.birthday ??= '';     // 'MM-DD' — день народження для теми «День народження»
   st.welcomed ??= true;
   st.auto ??= false;      // тема «Авто» — як у системі телефона
+  st.voice = { v: 0, rate: 1, off: false, ...st.voice };   // голос асистента (voice.js)
   st.tips ??= [];
   st.planRemind ??= true;  // «Заплануй цілі тижня» (неділя ввечері й понеділок), вимикається в «Профілі»         // вкладки, де підказку вже закрили   // дані вже були — вітання не показуємо
   if (!st.habits) st.habits = defHabits(st.lang);
