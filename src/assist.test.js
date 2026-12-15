@@ -1,7 +1,7 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday } from './assist.js';
+import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday, isSkip } from './assist.js';
 
 const ctx = {
   tasks: [{ id: 't1', text: 'Англійська 1,5 год' }, { id: 't2', text: 'Подзвонити мамі' }],
@@ -165,4 +165,28 @@ describe('асистент: «вчора теж читав» — без ШІ', (
   it('звичка за вчора', () => expect(yesterday('вчора теж читав', ctx)).toEqual([{ op: 'habit_done', id: 'h2', date: '2026-12-15' }]));
   it('сьогоднішнє не чіпає', () => expect(yesterday('сьогодні читав, а вчора медитував', ctx)).toEqual([{ op: 'habit_done', id: 'h4', date: '2026-12-15' }]));
   it('без «вчора» — нічого', () => expect(yesterday('читав пів години', ctx)).toEqual([]));
+});
+
+// 15.12: помилки, знайдені другим живим тестом
+describe('асистент: заперечення, плани, чужі справи', () => {
+  it.each([
+    ['сьогодні не читав', {}], ['не встиг помедитувати', {}], ['англійську не зробив', {}], ['я не стресував', {}],
+    ['хочу випити два літри води', {}], ['завтра подзвонити мамі', {}], ['вчора спав пʼять годин', {}], ['мама захворіла', {}],
+    ['випив дві кави', {}], ['випив три склянки води', { water: 0.75 }], ['випив склянку води', { water: 0.25 }], ['почитав', { habits: ['h2'] }],
+    ['настрій не погано', { mood: 1 }], ['настрій не дуже', { mood: 3 }], ['самопочуття не дуже добре', { well: 3 }],
+  ])('«%s»', (txt, want) => expect(clean(parseRules(txt, ctx), ctx)).toEqual({ ...E, ...want }));
+  it('«вчора не читав» — не відмічаємо', () => expect(yesterday('вчора не читав', ctx)).toEqual([]));
+});
+describe('асистент: прохання не стає думкою дня і не губиться', () => {
+  it.each(['додай звичку біг', 'перенеси лабораторну на завтра', 'почитав', 'постав норму сну 8'])('думка ≠ «%s»', txt => expect(quickAnswer('thought', txt, ctx)).toBeNull());
+  it('звичайна думка — думка', () => expect(quickAnswer('thought', 'все буде добре', ctx)).toMatchObject({ thought: 'все буде добре' }));
+  it('поля + прохання — до ШІ', () => expect(rulesCover(['stress', 'energy'], 'стрес 3, енергія 4 і додай задачу купити хліб', ctx)).toBeNull());
+  it.each(['пропусти', 'Не знаю.', 'ні', 'пропусти це', "не пам'ятаю", 'skip'])('пропуск: «%s»', txt => expect(isSkip(txt)).toBe(true));
+  it.each(['пропустив тренування, стрес 5', 'далі пішов гуляти', 'не знаю, десь стрес 5'])('розповідь: «%s»', txt => expect(isSkip(txt)).toBe(false));
+});
+it('асистент: прибрати задачу дня', () => {
+  expect(cleanOps([{ op: 'del_task', id: 't2' }, { op: 'del_task', id: 'чужа' }], ctx)).toEqual([{ op: 'del_task', id: 't2' }]);
+  const n = { days: { [ctx.date]: { tasks: [{ id: 't1', text: 'а' }, { id: 't2', text: 'б' }] } }, weeks: {}, settings: {} };
+  applyOps(n, [{ op: 'del_task', id: 't2' }], ctx.date, () => 'x');
+  expect(n.days[ctx.date].tasks.map(x => x.id)).toEqual(['t1']);
 });

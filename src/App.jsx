@@ -270,7 +270,7 @@ export function App() {
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
         ) : tab === 'set' ? (
           <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} setRemind={setRemind}
-            replayTour={() => { update(n => { n.settings.toured = false; }); go(() => setTab('today'), 0); }} />
+            replayTour={() => update(n => { n.settings.toured = false; })} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
         )}
@@ -283,7 +283,7 @@ export function App() {
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
-      {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={k => go(() => setTab(k), 0)} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
+      {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {voice && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>

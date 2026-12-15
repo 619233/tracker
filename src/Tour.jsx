@@ -9,19 +9,24 @@ const STEPS = [['today', [], 'tour_0'], ['today', ['.card.hero'], 'tour_1'], ['t
   ['today', ['.card.o2'], 'tour_3'], ['today', ['.card.o3'], 'tour_4'], ['today', ['.card.o4'], 'tour_5'],
   ['today', ['nav.tabs .mic'], 'tour_6'], ['week', ['.card.wrap', 'header.top'], 'tour_w'],
   ['year', ['.card.o1', 'header.top'], 'tour_y'], ['set', ['#habits', 'header.top'], 'tour_p'], ['today', [], 'tour_7']];
-const PAD = 6, GAP = 14, W = 320, WAIT = 900, FADE = 260;
+const PAD = 6, GAP = 14, W = 320, WAIT = 900, FADE = 260, OUT = 650, VEIL = 420;
 
 export function Tour({ tab, setTab, onDone }) {
   // i — куди йдемо, cur — що зараз показано. Перехід: картка тихо зникає → підсвітка перепливає → картка зʼявляється
   const [i, setI] = useState(0), [cur, setCur] = useState(0), [shown, setShown] = useState(false);
-  const [r, setR] = useState(null), [ready, setReady] = useState(false), btn = useRef(), card = useRef();
+  const [r, setR] = useState(null), [ready, setReady] = useState(false), [out, setOut] = useState(false), [veil, setVeil] = useState(false), btn = useRef(), card = useRef();
+  // кінець: усе плавно розчиняється, і лише тоді знайомство закривається
+  const finish = () => { setShown(false); setOut(true); setTimeout(onDone, OUT); };
   const [need, sels, key] = STEPS[cur], last = cur === STEPS.length - 1;
   useEffect(() => {
     if (i === cur) return;
     setShown(false); const tm = setTimeout(() => setCur(i), FADE); return () => clearTimeout(tm);
   }, [i]);
-  // потрібна вкладка: перемикаємо, а міряємо вже після анімації переходу
-  useEffect(() => { if (tab !== need) setTab(need); }, [cur]);
+  // інша вкладка: спершу затемнення густішає (вуаль), під ним тихо міняємо вкладку — без «знімка» й ривка
+  useEffect(() => {
+    if (tab === need) return;
+    setVeil(true); const tm = setTimeout(() => { setTab(need); scrollTo(0, 0); }, VEIL); return () => clearTimeout(tm);
+  }, [cur]);
   // підсвітка стежить за елементом: прокрутити до нього, міряти, коли все вляглося — показати картку
   useLayoutEffect(() => {
     if (tab !== need) return;
@@ -29,17 +34,19 @@ export function Tour({ tab, setTab, onDone }) {
     const t1 = setTimeout(() => {
       el = sels.map(q => document.querySelector(q)).find(Boolean);
       if (!el) { setR(null); return; }
-      el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.55 ? 'start' : 'center', behavior: 'smooth' });
+      // під вуаллю прокручуємо миттєво — однаково не видно; без вуалі — плавно
+      el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.55 ? 'start' : 'center', behavior: veil ? 'instant' : 'smooth' });
       m();
     }, 60);
-    const t2 = setTimeout(() => { m(); setShown(true); }, sels.length ? 650 : 150);
+    // перший крок — чекаємо, поки затемнення плавно наросте
+    const t2 = setTimeout(() => { m(); setVeil(false); setShown(true); }, sels.length ? (veil ? 300 : 650) : cur ? 150 : 550);
     addEventListener('resize', m); addEventListener('scroll', m, true);
     return () => { clearTimeout(t1); clearTimeout(t2); removeEventListener('resize', m); removeEventListener('scroll', m, true); };
   }, [cur, tab]);
   // «Далі» спрацьовує не одразу (щоб устигнути прочитати), але виглядає так само — без миготіння
   useEffect(() => { setReady(false); if (!shown) return; const tm = setTimeout(() => setReady(true), WAIT); return () => clearTimeout(tm); }, [shown]);
   useEffect(() => { if (shown) btn.current?.focus({ preventScroll: true }); }, [shown]);
-  const next = () => ready && i === cur && (last ? onDone() : setI(cur + 1));
+  const next = () => ready && !out && i === cur && (last ? finish() : setI(cur + 1));
   const back = () => shown && cur > 0 && setI(cur - 1);
   useEffect(() => {
     const f = e => { if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); } else if (e.key === 'ArrowLeft') back(); };
@@ -67,7 +74,7 @@ export function Tour({ tab, setTab, onDone }) {
   // Preact 11 не додає «px» до чисел у style — додаємо самі
   const px = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v) + 'px']));
   return (
-    <div class="tour" role="dialog" aria-modal="true" aria-labelledby="tour-t">
+    <div class={`tour ${out ? 'out' : ''} ${veil ? 'veil' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-t">
       <div class="tour-hole" style={px(hole)} />
       <div class={`tour-card ${shown ? 'on' : ''}`} ref={card} style={px({ ...pos, width: w })}>
         <small>{cur + 1} / {STEPS.length}</small>

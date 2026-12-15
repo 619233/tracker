@@ -87,6 +87,7 @@ const D = {
   as_ops_done: ['Зроблено ✓', 'Сделано ✓', 'Done ✓', 'Fatto ✓'],
   as_ops_no: ['Добре, нічого не змінюю.', 'Хорошо, ничего не меняю.', 'OK, nothing changed.', 'Va bene, non cambio nulla.'],
   op_task: ['Задача на {0}: «{1}»', 'Задача на {0}: «{1}»', 'Task for {0}: “{1}”', 'Attività per {0}: «{1}»'],
+  op_task_del: ['Прибрати задачу: «{0}»', 'Убрать задачу: «{0}»', 'Remove task: “{0}”', 'Rimuovi attività: «{0}»'],
   op_goal: ['Ціль {0}: «{1}»', 'Цель {0}: «{1}»', 'Goal {0}: “{1}”', 'Obiettivo {0}: «{1}»'],
   op_goal_done: ['Ціль виконано: «{0}»', 'Цель выполнена: «{0}»', 'Goal done: “{0}”', 'Obiettivo raggiunto: «{0}»'],
   op_habit_add: ['Нова звичка: {0}', 'Новая привычка: {0}', 'New habit: {0}', 'Nuova abitudine: {0}'],

@@ -50,6 +50,7 @@ export function cleanOps(ops, ctx) {
     else if (o.op === 'del_habit' && has(ctx.habits, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'add_regular' && t && Number.isInteger(o.wd) && o.wd >= 0 && o.wd <= 6) out.push({ op: o.op, wd: o.wd, text: t });
     else if (o.op === 'del_regular' && has(ctx.regular, o.id)) out.push({ op: o.op, id: o.id });
+    else if (o.op === 'del_task' && has(ctx.tasks, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'move_task' && has(ctx.tasks, o.id) && near(o.date) && o.date !== ctx.date) out.push({ op: o.op, id: o.id, date: o.date });
     else if (o.op === 'habit_done' && has(ctx.habits, o.id) && near(o.date)) out.push({ op: o.op, id: o.id, date: o.date });
     else if (o.op === 'set_norm' && NORMS[o.key] && typeof o.value === 'number' && isFinite(o.value)) {
@@ -79,6 +80,7 @@ export function applyOps(n, ops, date, mkId) {
     else if (o.op === 'del_habit') n.settings.habits = n.settings.habits.filter(h => h.id !== o.id);   // відмітки в днях лишаються, як у «Профілі»
     else if (o.op === 'add_regular') !n.settings.regular.some(r => r.wd === o.wd && r.text.toLowerCase() === o.text.toLowerCase()) && n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
     else if (o.op === 'del_regular') n.settings.regular = n.settings.regular.filter(r => r.id !== o.id);
+    else if (o.op === 'del_task') { const d = n.days[date]; if (d?.tasks) d.tasks = d.tasks.filter(x => x.id !== o.id); }
     else if (o.op === 'move_task') {
       const from = n.days[date]?.tasks || [], i = from.findIndex(x => x.id === o.id); if (i < 0) continue;
       const [tk] = from.splice(i, 1); ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ ...tk, done: false });
@@ -128,7 +130,7 @@ export async function understand(text, lang, ctx) {
 export function yesterday(text, ctx) {
   const out = [], d = addDays(ctx.date, -1);
   for (const p of low(text).split(/[,.;!?\n]+|\s(?:а|але|but)\s/u)) {
-    if (!has(p, ['вчора', 'учора', 'вчера', 'yesterday'])) continue;
+    if (!has(p, YEST) || NOT.test(p) || has(p, PLAN)) continue;
     ctx.habits.forEach(h => named(h.n, p) && !out.some(o => o.id === h.id) && out.push({ op: 'habit_done', id: h.id, date: d }));
   }
   return out;
@@ -142,6 +144,7 @@ export async function aiAdvice(mode, data, lang) {
 
 // Відповідь на «ще бракує: стрес, енергія…»: якщо прості правила знайшли ВСІ ці поля — ШІ не потрібен (економимо ліміт)
 export function rulesCover(keys, text, ctx) {
+  if (isCommand(text)) return null;   // «стрес 3 і додай задачу…» — прохання правила загубили б
   const r = clean(parseRules(text, ctx), ctx);
   return keys.every(k => r[k] != null) ? r : null;
 }
@@ -150,14 +153,21 @@ export function rulesCover(keys, text, ctx) {
 // Слово поля додаємо спереду, щоб спрацювали звичайні правила. null — не вийшло, тоді йде в ШІ.
 const ASK_WORD = { sleep: 'сон', water: 'вода', stress: 'стрес', energy: 'енергія', mood: 'настрій', well: 'самопочуття' };
 export function quickAnswer(key, text, ctx) {
+  if (isCommand(text)) return null;
   if (key === 'thought') {   // «насправді сон 8» у відповідь на «яка думка?» — це виправлення, не думка
     const p = parseRules(text, ctx);
-    return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null) ? null : clean({ thought: text.trim().slice(0, 500) }, ctx);
+    return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null) || p.tasks.length || p.habits.length ? null : clean({ thought: text.trim().slice(0, 500) }, ctx);
   }
   if (text.trim().split(/\s+/).length > 4) return null;   // довга відповідь — це вже розповідь
   const r = clean(parseRules(`${ASK_WORD[key]} ${text}`, ctx), ctx);
   return r[key] != null ? r : null;
 }
+
+// «пропусти», «не знаю», «ні» — лише коли це вся відповідь: «пропустив тренування, стрес 5» — уже розповідь
+export const isSkip = text => /^(пропусти(ти|мо)?|пропуск|далі|не знаю|не памʼятаю|ні|не хочу|потім|skip|next|no|later|i donʼt know|дальше|не знаю|не помню|нет|потом|salta|avanti|no grazie|non so)( це| усе| все| it| это)?[\s.!]*$/.test(low(text.trim()));
+// прохання змінити трекер («додай…», «прибери…») — це завжди до ШІ, а не в поле дня
+export const isCommand = text => has(low(text), ['дода(й|ти)', 'прибер', 'видал', 'перенес', 'постав', 'зміни(?!в)', 'скасу', 'створ(и|іть)', 'запиши', 'нагада',
+  'добавь', 'убери', 'удали', 'измени', 'поставь', 'add ', 'remove', 'delete', 'move ', 'change ', 'set ', 'aggiungi', 'rimuovi', 'elimina', 'sposta', 'cambia']);
 
 // Текст з усіх шматків розпізнавання (SpeechRecognitionResultList або [[{transcript}]]).
 // Chrome на Android інколи повторює весь сказаний текст у новому шматку — тоді беремо новий замість старого, без дубля.
@@ -178,6 +188,13 @@ const low = s => s.toLowerCase().replace(/[’'`ʼ]/g, 'ʼ');
 const rx = stems => new RegExp('(?<![\\p{L}ʼ])(' + stems.join('|') + ')', 'u');
 const has = (s, stems) => rx(stems).test(s);
 
+// заперечення («не читав»), плани («хочу випити два літри») і «вчора» — не те, що зроблено сьогодні
+const NOT = /(?<![\p{L}ʼ])(не|ні|not|never)(?!\p{L})|nʼt(?!\p{L})/u;
+const PLAN = ['хочу', 'хотів', 'хотіл', 'планую', 'треба', 'потрібно', 'збираюс', 'буду', 'завтра', 'want', 'need to', 'going to', 'tomorrow'];
+const YEST = ['вчора', 'учора', 'вчера', 'yesterday'];
+// склянка / чашка води ≈ 0,25 л; кава, чай, сік — не вода
+const GLASS = ['склян', 'стакан', 'горнят', 'чаш', 'glass', 'cup'], DRINK = ['кав(а|и|у)', 'ча(й|ю)(?!\\p{L})', 'сік', 'соку', 'пив(о|а)(?!\\p{L})', 'вин(о|а)(?!\\p{L})', 'coffee', 'tea(?!\\p{L})', 'juice', 'beer', 'wine'];
+
 const WORDNUM = { один: 1, одна: 1, одну: 1, одного: 1, два: 2, дві: 2, двох: 2, три: 3, чотири: 4, 'пʼять': 5, шість: 6, сім: 7, 'вісім': 8, 'девʼять': 9,
   десять: 10, одинадцять: 11, дванадцять: 12, 'півтора': 1.5, 'півтори': 1.5, 'пів': 0.5, 'половину': 0.5, 'половиною': 0.5,
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, half: 0.5 };
@@ -197,6 +214,8 @@ const FIELD = [
   ['sleep', ['спав', 'спала', 'сон(?!\\p{L})', 'сну', 'проспа', 'поспа', 'slept', 'sleep']],
   ['water', ['вод', 'випив', 'випила', 'літр', 'water', 'drank', 'drink', 'liter', 'litre']],
 ];
+// «не дуже (добре)», «недобре» — це погано, хоч слово «добре» там є
+const MEH = ['не дуже', 'не добр', 'недобр', 'not (so |very |that )?(good|great)'];
 const MOOD_KEY = ['настр', 'mood'], WELL_KEY = ['самопоч', 'почува', 'wellbeing', 'feel'];
 // рівні настрою 0–4; спершу «дуже погано» (у ньому є «погано»); «непогано» ≠ «погано», бо корінь шукаємо з початку слова
 const MOOD_WORDS = [['чудов', 'супер', 'класн', 'відмінн', 'круто', 'кайф', 'щаслив', 'great', 'amazing', 'awesome', 'excellent'],
@@ -213,31 +232,39 @@ const EMO_WORDS = { 'спокій': ['спок', 'calm', 'relaxed'], 'радіс
   'самотність': ['самот', 'lonely'] };
 const ALL = ['всі', 'усі', 'все', 'усе', 'all'], NONE = ['нічого', 'жодн', 'none', 'nothing'];
 
-// за назвою задачі / звички: чи згадано її в частині (за початком слів від 4 літер: «Читання» ← «читав»)
-const named = (name, s) => low(name).split(/[^\p{L}ʼ]+/u).filter(w => w.length >= 4).some(w => has(s, [w.slice(0, Math.max(3, Math.min(4, w.length - 1)))]));
+// за назвою задачі / звички: чи згадано її в частині — за початком першого слова від 4 літер («Читання» ← «читав», «почитав»).
+// Лише перше: «мама захворіла» — не «Подзвонити мамі»
+const named = (name, s) => low(name).split(/[^\p{L}ʼ]+/u).filter(w => w.length >= 4).slice(0, 1).some(w => has(s, ['(?:по|про|за)?' + w.slice(0, Math.max(3, Math.min(4, w.length - 1)))]));
 
 export function parseRules(text, ctx) {
   const r = { emo: [], tasks: [], habits: [] };
-  let s = low(text);
+  let s = low(text).replace(/не (?=пога)/g, 'не');   // «не погано» = «непогано»
   // думка дня — усе після слів «думка (дня)», без розбору
   const th = s.match(rx(['думка', 'thought']));
   if (th) { r.thought = text.slice(th.index + th[0].length).replace(/^\s*(дня|of the day)?\s*[:—–-]?\s*/i, '').trim() || undefined; s = s.slice(0, th.index); }
   // частини розповіді: «спав сім годин, випив літр, настрій так собі» (кома між цифрами — це «6,5», не межа)
   for (const p of s.split(/(?:(?<!\d)[,.]|[,.](?!\d)|[;!?\n])+|\s(?:і|й|та|а|але|and|but)\s/u).map(x => x.trim()).filter(Boolean)) {
+    if (has(p, PLAN) || has(p, YEST)) continue;
     const f = FIELD.find(([, st]) => has(p, st));
     if (f) {
+      if (NOT.test(p)) continue;   // «вода не літр…», «не стресував»
       if (f[0] === 'stress' && !/\d/.test(p) && !Object.keys(WORDNUM).some(w => has(p, [w]))) { r.emo.push('стрес'); continue; }   // «стрес» без числа — емоція
-      const v = num(p); if (v != null) r[f[0]] = v;
+      let v = num(p);
+      if (f[0] === 'water' && !has(p, ['літр', 'liter', 'litre'])) {
+        if (has(p, DRINK) && !has(p, ['вод', 'water'])) continue;
+        if (has(p, GLASS)) v = (v ?? 1) * 0.25;
+      }
+      if (v != null) r[f[0]] = v;
       continue;
     }
-    const lv = (W, O) => O.find(i => has(p, W[i]));
+    const lv = (W, O) => (has(p, MEH) ? 3 : O.find(i => has(p, W[i])));
     if (has(p, MOOD_KEY)) r.mood ??= lv(MOOD_WORDS, MOOD_ORDER);
     else if (has(p, WELL_KEY) || has(p, SICK)) r.well ??= lv(WELL_WORDS, WELL_ORDER);
     // задачі й звички: «всі задачі», «звички всі», або за назвою
     const tk = has(p, ['задач', 'справ', 'task']), hb = has(p, ['звичк', 'habit']), all = has(p, ALL) && !has(p, NONE);
     if (all && tk) r.tasks.push(...ctx.tasks.map(x => x.id));
     if (all && hb) r.habits.push(...ctx.habits.map(x => x.id));
-    if (!all) {
+    if (!all && !NOT.test(p)) {
       ctx.tasks.forEach(x => named(x.text, p) && r.tasks.push(x.id));
       ctx.habits.forEach(x => named(x.n, p) && r.habits.push(x.id));
     }

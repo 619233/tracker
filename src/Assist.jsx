@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, aiLeft } from './assist.js';
+import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
 import { newId } from './store.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
@@ -13,7 +13,6 @@ const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
 const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і надсилаємо самі; звичайно людина натискає мікрофон
 const NEED = ['sleep', 'water', 'stress', 'energy', 'mood', 'well', 'thought'];   // що має бути в дні — про пропущене асистент питає одним повідомленням
-const SKIP = /^(пропус|далі|не знаю|не памʼятаю|не пам'ятаю|пропуск|skip|next|пропуст|дальше|не помню|salta|avanti)/i;
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
 
 // текст рядка «що записано» поточною мовою
@@ -39,6 +38,7 @@ const day_ = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', d
 function opText(o, s, date) {
   const find = (l, id) => l.find(x => x.id === id) || {};
   switch (o.op) {
+    case 'del_task': return t('op_task_del', find(s.days[date]?.tasks || [], o.id).text);
     case 'move_task': return t('op_move', find(s.days[date]?.tasks || [], o.id).text, day_(o.date));
     case 'habit_done': { const h = find(s.settings.habits, o.id); return t('op_habit_day', h.e + ' ' + h.n, day_(o.date)); }
     case 'set_norm': return t('op_norm', t(o.key), o.key === 'sleep' ? fmt(o.value) + t('u_h') : o.key === 'water' ? fmt(o.value) + t('u_l') : o.value + ' / 10');
@@ -89,7 +89,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     last.current = { txt, at: Date.now() };
     setText(''); say({ me: txt });
     // «пропусти» — не питаємо більше про це поле, переходимо до наступного
-    if (asking.current.length && SKIP.test(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip')); }
+    if (asking.current.length && isSkip(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip')); }
     setBusy(true);
     const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
     const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })),
@@ -99,7 +99,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     const q = asking.current.length === 1 ? asking.current[0] : null;
     const quick = q ? quickAnswer(q, txt, ctx) : asking.current.length ? rulesCover(asking.current, txt, ctx) : null;
     const { r, why } = quick ? { r: quick, why: null }
-      : await understand(q && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, ctx);
+      : await understand(q && q !== 'thought' && !isCommand(txt) && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, ctx);
     setBusy(false); setLeft(aiLeft(isoDate(new Date())));
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
     // запамʼятовуємо, як було, — для кнопки «Скасувати»
@@ -113,7 +113,8 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
     const more = ask.length ? ' ' + askAll(ask) : had ? ' ' + t('as_all') : '';
     if (!got.length && !r.ops.length) return bot(t('as_none') + more);
     if (got.length) say({ rows: got.map(k => ({ k, t: row(k, r, day, s) })), prev, keys: got, st: 'on' });
-    if (r.ops.length) { say({ ops: r.ops, st: 'ask' }); bot(t('as_confirm') + more); }
+    if (r.ops.length) { say({ ops: r.ops, lines: r.ops.map(o => opText(o, s, date)), st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
+       bot(t('as_confirm') + more); }
     else bot(t(saved.current++ ? 'as_ok' : 'as_saved') + more);   // довга підказка про виправлення — лише вперше
   };
   // «Скасувати»: повертаємо поля дня, як були до цієї відповіді
@@ -175,7 +176,7 @@ export function Assist({ s, date, day, editDay, update, onClose }) {
             : <div key={x.k} class="msg saved">✓ {x.t}</div>)}
             {m.st === 'on' && <button class="undo" onClick={() => revert(i)}><Icon n="undo" /> {t('as_undo')}</button>}</div>
             : m.ops ? <div key={i} class={`msg ops ${m.st}`}>
-                <ul>{m.ops.map((o, j) => <li key={j}>{opText(o, s, date)}</li>)}</ul>
+                <ul>{m.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
                 {m.st === 'ask' ? <div class="acts"><button class="yes" onClick={() => decide(i, true)}>{t('as_yes')}</button>
                   <button onClick={() => decide(i, false)}>{t('as_no')}</button></div>
                   : <small>{t(m.st === 'yes' ? 'as_ops_done' : 'as_ops_no')}</small>}</div>
