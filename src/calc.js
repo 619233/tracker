@@ -194,6 +194,11 @@ export function findGoals(st, kind, iso) {
 }
 // скільки всього знахідок теми (для репліки й ачівок 3 / 7 / 15)
 export const findCount = (st, fam) => (st.finds?.[fam] || 0) + Object.values(st.findDays || {}).filter(f => f === fam).length;
+// чи дає знахідка в день iso ачівку теми: сезон і Гелловін — на 3 / 7 / 15-й, коротке свято — коли знайдено всі його дні цього року
+const SHORT = { birthday: 1, valentine: 2, independence: 2, stpatrick: 2, july4: 2, thanksgiving: 2, canadaday: 2, bonfire: 2, plindep: 2, martin: 2 };
+export const findAward = (st, iso, fam) => (SHORT[fam]
+  ? Object.entries(st.findDays || {}).filter(([d, f]) => f === fam && d.startsWith(iso.slice(0, 5))).length + 1 === SHORT[fam]
+  : [3, 7, 15].includes(findCount(st, fam) + 1));
 // які пункти (week / month / year) закриє знахідка в день iso
 export function findsClosed(st, iso, fam) {
   const n = { ...st, findDays: { ...st.findDays, [iso]: fam } }, done = (s, k) => findGoals(s, k, iso).filter(x => x.done).length;

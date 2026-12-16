@@ -10,7 +10,7 @@ import { pic, picUrl, preload, picText, EMO } from './fluent.js';
 import { WOLF, DOG } from './pals.js';
 import { t, li } from './i18n.js';
 import { buzz, calm } from './fx.js';
-import { findCount, findsClosed } from './calc.js';
+import { findAward, findCount, findsClosed } from './calc.js';
 
 // рядок 'УКР|РУС|EN|ITA'; якщо перекладу немає — береться англійський
 const P4 = s => { const a = s.split('|'); while (a.length < 4) a.push(a[2] ?? ''); return a; };
@@ -835,14 +835,14 @@ function scatter(b) {
   splash(b, mat, 16, 60); shaken(o.key, PILE_REGROW); b.style.pointerEvents = 'none';
   b.animate([{ transform: 'none' }, { transform: 'scale(1.2,.2)', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => b.remove();
 }
-// знахідки (дати зберігає App у settings.findDays): ачівка за 3 / 7 / 15 теми й за кожен закритий прихований пункт цілей
+// знахідки (дати зберігає App у settings.findDays): ачівка теми (findAward) й за кожен закритий прихований пункт цілей
 function findTap(b) {
   const fam = DECO[decoKey()].family, n = findCount(cfg.st, fam) + 1, d = cfg.date; if (found === d) return; buzz(); play('find');
   found = d; b.style.animation = 'none';
   b.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.6)', offset: .4 }, { transform: 'translateY(-20px) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => b.remove();
   splash(b, ['✨', '⭐', '✨'], 8, 45, false); bubble(b, t('d_found', n));
   const got = findsClosed(cfg.st, d, fam).map(k => t('d_goal_' + k));
-  if ([3, 7, 15].includes(n)) got.unshift(t('d_ach', t('ach_' + fam), n));
+  if (findAward(cfg.st, d, fam)) got.unshift(t('d_ach', t('ach_' + fam), n));
   got.forEach((x, i) => setTimeout(() => achieve(x), 900 + i * 3300));   // кілька ачівок — по черзі
   setTimeout(() => cfg.onFind(fam, d), 1700);   // зберігаємо після підказки: перемальовування прибрало б її раніше
 }

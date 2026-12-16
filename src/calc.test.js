@@ -339,3 +339,29 @@ describe('знахідки в цілях', () => {
     expect(addFinds({}, {})).toBe(false);
   });
 });
+
+import { findAward } from './calc.js';
+describe('ачівка за знахідки теми', () => {
+  const st = (fam, ...days) => ({ season: true, findDays: Object.fromEntries(days.map(d => [d, fam])) });
+  it('сезон — на 3-й, 7-й і 15-й', () => {
+    expect(findAward({ finds: { winter: 2 } }, '2027-01-10', 'winter')).toBe(true);
+    expect(findAward({ finds: { winter: 3 } }, '2027-01-10', 'winter')).toBe(false);
+  });
+  it('коротке свято — коли знайдено всі його дні цього року, і так щороку', () => {
+    expect(findAward(st('valentine'), '2027-02-13', 'valentine')).toBe(false);
+    expect(findAward(st('valentine', '2027-02-13'), '2027-02-14', 'valentine')).toBe(true);
+    expect(findAward(st('valentine', '2027-02-13'), '2028-02-14', 'valentine')).toBe(false);
+    expect(findAward(st('birthday', '2027-05-05'), '2028-05-05', 'birthday')).toBe(true);
+  });
+  // якщо дати свята в seasonKey зміняться, ачівка не має стати недосяжною
+  it('кожну ачівку можна отримати за одне свято — у всіх країнах', () => {
+    for (const c of ['ua', 'pl', 'de', 'us', 'ca', 'gb', 'none']) for (const y of [2027, 2028]) {
+      const s = { season: true, findDays: {} }, got = new Set(), seen = new Set();
+      for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = addDays(d, 1)) {
+        const k = seasonKey(d, '05-05', c), fam = { mykolai: 'winter', christmas: 'winter', xmas: 'winter', newyear: 'winter', vodokhreshche: 'winter', easter: 'spring' }[k] || k;
+        seen.add(fam); if (findAward(s, d, fam)) got.add(fam); s.findDays[d] = fam;
+      }
+      expect([...got].sort()).toEqual([...seen].sort());
+    }
+  });
+});
