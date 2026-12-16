@@ -20,6 +20,12 @@ function Account({ sync }) {
     try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
+  // код введено повністю (6 цифр — довжина в Supabase) — входимо самі; пробіли зі вставленого тексту прибираємо
+  const typed = e => {
+    const el = e.currentTarget, v = el.value.replace(/\D/g, '');
+    if (v !== el.value) el.value = v;
+    if (v.length === 6 && !wait) el.form.requestSubmit?.();   // старий браузер без requestSubmit — лишається кнопка
+  };
   if (sync.st === 'off') return null;
   if (sync.email) return <>
     <p class="note">{t('acc_in', sync.email)}</p>
@@ -31,7 +37,7 @@ function Account({ sync }) {
   if (sent) return <>
     <p class="note">{t('acc_sent', mail.trim())}</p>
     <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => verifyCode(mail.trim(), e.currentTarget.code.value.trim())); }}>
-      <input name="code" inputMode="numeric" pattern="[0-9]{6,10}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" />
+      <input name="code" inputMode="numeric" pattern="[0-9]{6,10}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" onInput={typed} />
       <button class="primary" disabled={wait}>{t('acc_enter')}</button>
     </form>
     {msg && <p class="note" role="alert">{msg}</p>}
