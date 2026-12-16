@@ -20,11 +20,11 @@ function Account({ sync }) {
     try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
-  // код введено повністю (6 цифр — довжина в Supabase) — входимо самі; пробіли зі вставленого тексту прибираємо
+  // код введено повністю (8 цифр — Email OTP Length у Supabase) — входимо самі; пробіли зі вставленого тексту прибираємо
   const typed = e => {
     const el = e.currentTarget, v = el.value.replace(/\D/g, '');
     if (v !== el.value) el.value = v;
-    if (v.length === 6 && !wait) el.form.requestSubmit?.();   // старий браузер без requestSubmit — лишається кнопка
+    if (v.length === 8 && !wait) el.form.requestSubmit?.();   // старий браузер без requestSubmit — лишається кнопка
   };
   if (sync.st === 'off') return null;
   if (sync.email) return <>
@@ -125,6 +125,8 @@ function Voice({ v, update }) {
 
 export function Welcome({ s, sync, update }) {
   const st = s.settings;
+  // увійшли й звірились із хмарою — одразу в трекер, без «Почати»
+  useEffect(() => { if (sync.email && !sync.first) update(n => { n.settings.welcomed = true; }); }, [sync.email, sync.first]);
   // мова змінює й назви звичок за замовчуванням (лише тут, до першого запуску)
   const upd = fn => update(n => { const l = n.settings.lang; fn(n); if (n.settings.lang !== l) n.settings.habits = defHabits(n.settings.lang); });
   return (
