@@ -56,6 +56,8 @@ export function App() {
   // без входу закрито асистента й більшість «Профілю»: замість дії — віконце «увійди» (ask = 'lock').
   // Записи гостя це не чіпає. Без налаштованого Supabase (st = 'off') входу немає — тож і замків немає.
   const member = sync.st === 'off' || sync.member;
+  // поки не звірились із хмарою (знайомство могли пройти на іншому пристрої), його не показуємо — інакше воно блимне й зникне
+  const settling = !!sb && (sync.st === 'off' || (sync.first && sync.st === 'sync'));
   const [ask, setAsk] = useState(null);   // null | 'lock' | 'blocked'
 
   // перехід між днями/вкладками (View Transitions: екран перетікає; у старих браузерах — без анімації)
@@ -321,7 +323,7 @@ export function App() {
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
-      {welcomed && !s.settings.toured && !voice && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
+      {welcomed && !s.settings.toured && !voice && !settling && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
         onYes={() => { setAsk(null); go(() => setTab('set'), 0); setTimeout(() => document.querySelector('#account input')?.focus(), 450); }} />}
       {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}

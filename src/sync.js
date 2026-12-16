@@ -38,11 +38,12 @@ export function merge(s, rows, dirty, first, nextN) {
   return ch;
 }
 
-let meta, snap, getS, setS, inform = () => {}, uid = null, email = '', busy = false, again = false, timer;
+let meta, snap, getS, setS, inform = () => {}, uid = null, email = '', busy = false, again = false, timer, synced = null;   // synced — чий акаунт уже звіряли з хмарою від запуску
 const readMeta = () => { try { return JSON.parse(localStorage.getItem(MK)) || {}; } catch { return {}; } };
 const writeMeta = () => { try { localStorage.setItem(MK, JSON.stringify(meta)); } catch {} };
 const nextN = () => (meta.n = (meta.n || 0) + 1);
-const report = st => inform({ st: navigator.onLine === false && st !== 'out' ? 'offline' : st, email, unsent: Object.keys(meta.dirty).length,
+const report = st => inform({ first: !!uid && synced !== uid,   // після запуску чи входу з хмарою ще не звірялись
+  st: navigator.onLine === false && st !== 'out' ? 'offline' : st, email, unsent: Object.keys(meta.dirty).length,
   member: !!(email || meta.uid) });   // meta.uid — тут уже входили: без інтернету токен може не оновитись, але людину не замикаємо
 
 // після кожної правки (App.update): позначити змінені частини й відправити за 1,5 с
@@ -92,9 +93,9 @@ export async function run() {
     for (const r of rows) if (!meta.since || r.at > meta.since) meta.since = r.at;
     meta.since ??= new Date(0).toISOString();   // перший вхід із порожньою хмарою теж «відбувся»
     await push();
-    writeMeta(); report('ok');
+    writeMeta(); synced = uid; report('ok');
   } catch (e) {
-    console.warn('sync', e); writeMeta(); report('err');
+    console.warn('sync', e); writeMeta(); synced = uid; report('err');
   } finally {
     busy = false;
     if (again) { again = false; run(); }
