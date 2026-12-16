@@ -293,3 +293,49 @@ describe('емодзі в репліках → картинки', () => {
     expect(h).toContain('1f1fa-1f1e6.webp');   // прапор — свій малюнок
   });
 });
+
+// ── Етап 8: знахідки в цілях ──
+import { findGoals, findCount, findsClosed, addFinds } from './calc.js';
+describe('знахідки в цілях', () => {
+  const on = (...days) => ({ season: true, findDays: Object.fromEntries(days.map(d => [d, 'winter'])) });
+  const dec = n => Array.from({ length: n }, (_, i) => `2027-12-${String(i + 1).padStart(2, '0')}`);
+  it('без знахідок у періоді або з вимкненими сезонами пункту немає', () => {
+    expect(findGoals({ season: true }, 'week', '2027-12-06')).toEqual([]);
+    expect(findGoals(on('2027-12-05'), 'week', '2027-12-06')).toEqual([]);   // неділя минулого тижня
+    expect(findGoals({ ...on(...dec(3)), season: false }, 'month', '2027-12-01')).toEqual([]);
+  });
+  it('тиждень — 3, понад норму не рахуємо', () => {
+    expect(findGoals(on('2027-12-06', '2027-12-12'), 'week', '2027-12-06')).toEqual([{ season: 'winter', n: 2, need: 3, done: false }]);
+    expect(findGoals(on(...dec(12)), 'week', '2027-12-06')).toEqual([{ season: 'winter', n: 3, need: 3, done: true }]);
+  });
+  it('тиждень на межі сезонів — один пункт, предмет першої знахідки', () =>
+    expect(findGoals(on('2027-12-01', '2027-11-30'), 'week', '2027-11-29')).toEqual([{ season: 'autumn', n: 2, need: 3, done: false }]));
+  it('місяць — 8, за календарем', () => {
+    expect(findGoals(on('2027-11-30', ...dec(7)), 'month', '2027-12-01')).toEqual([{ season: 'winter', n: 7, need: 8, done: false }]);
+    expect(findGoals(on(...dec(8)), 'month', '2027-12-01')[0].done).toBe(true);
+  });
+  it('рік — 15 за кожен сезон окремо; свято рахується в сезон своєї дати', () => {
+    const s = on('2027-01-05', '2028-01-05', ...dec(14)); s.findDays['2027-10-31'] = 'halloween';
+    expect(findGoals(s, 'year', '2027-01-01')).toEqual([{ season: 'winter', n: 15, need: 15, done: true }, { season: 'autumn', n: 1, need: 15, done: false }]);
+  });
+  it('старі знахідки без дат — у зиму 2026, у тиждень і місяць не входять', () => {
+    const s = { ...on('2026-12-17'), finds: { winter: 4, birthday: 1 } };
+    expect(findGoals(s, 'year', '2026-01-01')).toEqual([{ season: 'winter', n: 6, need: 15, done: false }]);
+    expect(findGoals(s, 'month', '2026-12-01')[0].n).toBe(1);
+    expect(findGoals(s, 'year', '2027-01-01')).toEqual([]);
+  });
+  it('лічильник теми: старі + з датами', () => expect(findCount({ ...on('2026-12-17'), finds: { winter: 4 } }, 'winter')).toBe(5));
+  it('що саме закрила нова знахідка — лише один раз', () => {
+    expect(findsClosed(on('2027-12-06', '2027-12-07'), '2027-12-08', 'winter')).toEqual(['week']);
+    expect(findsClosed(on('2027-12-06', '2027-12-07', '2027-12-08'), '2027-12-09', 'winter')).toEqual([]);
+    expect(findsClosed(on(...dec(7)), '2027-12-08', 'winter')).toEqual(['week', 'month']);   // 6, 7, 8 грудня — і третя за тиждень
+    expect(findsClosed({ ...on(), season: false }, '2027-12-08', 'winter')).toEqual([]);
+  });
+  it('addFinds доливає відсутнє й каже, чи щось додано', () => {
+    const a = { ...on('2027-12-01'), finds: { winter: 2 } };
+    expect(addFinds(a, { findDays: { '2027-12-02': 'winter' }, finds: { winter: 1, spring: 1 } })).toBe(true);
+    expect(a.findDays).toEqual({ '2027-12-01': 'winter', '2027-12-02': 'winter' }); expect(a.finds).toEqual({ winter: 2, spring: 1 });
+    expect(addFinds(a, on('2027-12-02'))).toBe(false);
+    expect(addFinds({}, {})).toBe(false);
+  });
+});

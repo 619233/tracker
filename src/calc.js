@@ -143,8 +143,10 @@ export function seasonKey(iso, birthday, country = 'ua', easter = 'west') {
   if (c === 'pl' && md >= 1010 && md <= 1011) return 'plindep';    // День Незалежності Польщі, 11 листопада
   if (c === 'de' && md >= 1010 && md <= 1011) return 'martin';     // День святого Мартіна, 11 листопада
   if (md >= 929 && md <= 1001) return 'halloween';
-  return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+  return seasonOf(iso);
 }
+const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
+const seasonOf = iso => SEASONS[Math.floor(+iso.slice(5, 7) % 12 / 3)];
 
 // ── Етап 5: рік і архів ──
 // Як лист «Місяць і рік» таблиці: тиждень належить місяцю й року свого понеділка;
@@ -174,3 +176,33 @@ export function yearStats(s, y) {
 // ключі цілей року й місяця в s.weeks (окремі поля ygoals / mgoals, тож із цілями тижня не змішуються)
 export const yearKey = y => `${y}-01-01`;
 export const monthKey = (y, m) => `${y}-${pad(m + 1)}-01`;
+
+// ── Етап 8: знахідки в цілях ──
+// settings.findDays = {'2026-12-17': 'winter' (тема)} — не більше однієї на день;
+// settings.finds = {тема: к-сть} — знахідки до етапу 8, без дат: усі зроблено в грудні 2026, тож рахуються в зиму 2026 (лише в рік)
+const NEED = { week: 3, month: 8, year: 15 };
+const oldFinds = st => Object.values(st.finds || {}).reduce((a, b) => a + b, 0);
+// приховані пункти періоду, у якому лежить iso: [{season, n, need, done}]; порожньо — нічого не знайдено або сезони вимкнено.
+// Предмет — за сезоном дати (знахідка свята теж іде в сезон); у році — пункт на кожен сезон, у тижні — сезон першої знахідки
+export function findGoals(st, kind, iso) {
+  if (!st.season) return [];
+  const inside = kind === 'week' ? d => mondayOf(d) === mondayOf(iso) : d => d.startsWith(iso.slice(0, kind === 'year' ? 5 : 8));
+  const days = Object.keys(st.findDays || {}).filter(inside).sort(), need = NEED[kind];
+  const item = (season, n) => ({ season, n: Math.min(n, need), need, done: n >= need });
+  if (kind !== 'year') return days.length ? [item(seasonOf(days[0]), days.length)] : [];
+  return SEASONS.map(k => item(k, days.filter(d => seasonOf(d) === k).length + (k === 'winter' && iso.startsWith('2026') ? oldFinds(st) : 0))).filter(x => x.n);
+}
+// скільки всього знахідок теми (для репліки й ачівок 3 / 7 / 15)
+export const findCount = (st, fam) => (st.finds?.[fam] || 0) + Object.values(st.findDays || {}).filter(f => f === fam).length;
+// які пункти (week / month / year) закриє знахідка в день iso
+export function findsClosed(st, iso, fam) {
+  const n = { ...st, findDays: { ...st.findDays, [iso]: fam } }, done = (s, k) => findGoals(s, k, iso).filter(x => x.done).length;
+  return Object.keys(NEED).filter(k => done(n, k) > done(st, k));
+}
+// долити в налаштування to знахідки з from (злиття з хмарою); true — щось додано
+export function addFinds(to, from) {
+  let ch = false;
+  for (const [d, f] of Object.entries(from.findDays || {})) if (!to.findDays?.[d]) { (to.findDays ??= {})[d] = f; ch = true; }
+  for (const [f, n] of Object.entries(from.finds || {})) if (n > (to.finds?.[f] || 0)) { (to.finds ??= {})[f] = n; ch = true; }
+  return ch;
+}

@@ -10,6 +10,7 @@ import { pic, picUrl, preload, picText, EMO } from './fluent.js';
 import { WOLF, DOG } from './pals.js';
 import { t, li } from './i18n.js';
 import { buzz, calm } from './fx.js';
+import { findCount, findsClosed } from './calc.js';
 
 // рядок 'УКР|РУС|EN|ITA'; якщо перекладу немає — береться англійський
 const P4 = s => { const a = s.split('|'); while (a.length < 4) a.push(a[2] ?? ''); return a; };
@@ -181,8 +182,9 @@ const VOICE = {
 };
 for (const [k, v] of Object.entries(DECO)) v.figs.forEach(f => { f.snd = VOICE[k]?.[f.e]; });
 
-// стан від App: тема (null — оформлення вимкнено), дата, вкладка, звук, знахідки й що робити при новій знахідці
-let cfg = { key: null, date: '', tab: 'today', sound: true, finds: {}, foundDay: '', onFind: () => {} };
+// стан від App: тема (null — оформлення вимкнено), дата на екрані, сьогодні, вкладка, звук, налаштування (st) й що робити при новій знахідці
+let cfg = { key: null, date: '', today: '', tab: 'today', sound: true, st: {}, onFind: () => {} };
+let found = '';   // день, коли знайшли щойно (App зберігає дату трохи пізніше)
 export const setDeco = c => { cfg = c; };
 const decoKey = () => cfg.key;
 const $ = id => document.getElementById(id);
@@ -612,10 +614,10 @@ export function placeDeco() {
 function placeAll() {
   const k = decoKey(); if (!k || !$('scroll')) { DS = {}; return; }
   if (DECO[k].caps) placeSnow();
-  // місця свої для кожної вкладки; знахідка — одна на день (day)
-  const T = DECO[k], day = k + cfg.date, id = day + cfg.tab, gid = k + cfg.tab, R = rng(id);
+  // місця свої для кожної вкладки; знахідка — одна на день і лише в сьогоднішньому, щоб не збирали гортанням
+  const T = DECO[k], id = k + cfg.date + cfg.tab, gid = k + cfg.tab, R = rng(id);
   preload([T.find, '🏅', '🎉', '⭐', ...(t('ach_' + T.family).match(EMO) || []), '🐣', '🐥', '🪶', '🌸', '🍁', '🍂', '🌺', '🕷️', '🕸️', '💘', '💗', '💕', '💖', '❤️', '🦇', ...T.figs.flatMap(f => [f.e, ...(f.bits || []), ...(f.say.join(' ').match(EMO) || [])])]);   // і емодзі з реплік — щоб не зʼявлялись порожніми
-  DS = SCENES[id] ??= { id, day, figs: null, gone: {}, hatch: 0 };
+  DS = SCENES[id] ??= { id, figs: null, gone: {}, hatch: 0 };
   GR = GROUND[gid] ??= { id: gid };
   const cards = cardsNow(); if (!cards.length) return;
   const calm = cfg.tab === 'week' || cfg.tab === 'year', L = li();   // на «Тижні» й «Році» спокійніше: там дивляться на цифри
@@ -657,7 +659,7 @@ function placeAll() {
       return b;
     });
   });
-  if (cfg.foundDay !== day && DS.found !== day) {
+  if (cfg.date === cfg.today && !cfg.st.findDays?.[cfg.date] && found !== cfg.date) {
     const c = cards[DS.find.card];
     if (c) put(c, 'find' + id + L, () => { const b = mkEl('button', 'find dz ' + DS.find.side); b.dataset.act = 'find'; b.style.top = DS.find.y + '%'; b.innerHTML = pic(T.find); b.setAttribute('aria-label', t('d_find')); return b; });
   }
@@ -833,15 +835,16 @@ function scatter(b) {
   splash(b, mat, 16, 60); shaken(o.key, PILE_REGROW); b.style.pointerEvents = 'none';
   b.animate([{ transform: 'none' }, { transform: 'scale(1.2,.2)', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => b.remove();
 }
-// знахідки: лічильник за сезон (зберігає App у settings.finds), на 3 / 7 / 15 — ачівка
+// знахідки (дати зберігає App у settings.findDays): ачівка за 3 / 7 / 15 теми й за кожен закритий прихований пункт цілей
 function findTap(b) {
-  if (DS.found === DS.day) return;
-  const fam = DECO[decoKey()].family, n = (cfg.finds[fam] || 0) + 1, id = DS.day; buzz(); play('find');
-  DS.found = id; b.style.animation = 'none';
+  const fam = DECO[decoKey()].family, n = findCount(cfg.st, fam) + 1, d = cfg.date; if (found === d) return; buzz(); play('find');
+  found = d; b.style.animation = 'none';
   b.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.6)', offset: .4 }, { transform: 'translateY(-20px) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => b.remove();
   splash(b, ['✨', '⭐', '✨'], 8, 45, false); bubble(b, t('d_found', n));
-  if ([3, 7, 15].includes(n)) setTimeout(() => achieve(t('d_ach', t('ach_' + fam), n)), 900);
-  setTimeout(() => cfg.onFind(fam, id), 1700);   // зберігаємо після підказки: перемальовування прибрало б її раніше
+  const got = findsClosed(cfg.st, d, fam).map(k => t('d_goal_' + k));
+  if ([3, 7, 15].includes(n)) got.unshift(t('d_ach', t('ach_' + fam), n));
+  got.forEach((x, i) => setTimeout(() => achieve(x), 900 + i * 3300));   // кілька ачівок — по черзі
+  setTimeout(() => cfg.onFind(fam, d), 1700);   // зберігаємо після підказки: перемальовування прибрало б її раніше
 }
 function achieve(txt) {
   const a = mkEl('div', 'ach'); a.innerHTML = picText(txt); $('app').append(a); play('ach'); setTimeout(() => a.remove(), 3200);

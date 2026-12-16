@@ -1,6 +1,6 @@
 // Екран «Тиждень» і картка «Підсумок тижня»
 import { useRef, useState } from 'preact/hooks';
-import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty } from './calc.js';
+import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty, findGoals } from './calc.js';
 import { aiAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
@@ -13,7 +13,9 @@ import { fmt, MOOD, WELL } from './State.jsx';
 export const pc = p => Math.round(p * 100) + '%';
 export const mName = (y, m, month = 'long') => new Date(y, m, 1).toLocaleDateString(locale(), { month });
 
-// Список цілей (тиждень, місяць, рік): k — ключ у s.weeks, f — поле (goals / mgoals / ygoals)
+// Список цілей (тиждень, місяць, рік): k — ключ у s.weeks, f — поле (goals / mgoals / ygoals).
+// Під списком — прихований пункт знахідок (етап 8): рахується сам, у s.weeks і лічильник цілей не входить
+const KIND = { goals: 'week', mgoals: 'month', ygoals: 'year' };
 export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDeleted }) {
   const list = s.weeks[k]?.[f] || [], done = list.filter(g => g.done).length, input = useRef();
   const edit = fn => update(n => { fn(((n.weeks[k] ??= {})[f] ??= [])); });
@@ -44,6 +46,12 @@ export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDel
         <button class="del" onClick={e => del(e, g.id)} aria-label={t('del', g.text)}><Icon n="x" /></button>
       </div>
     )) : empty}
+    {findGoals(s.settings, KIND[f], k).map(g => (
+      <div key={g.season} class={`fgoal ${g.done ? 'done' : ''}`}>
+        <span class="tick" aria-hidden="true"><Check /></span>
+        <span class="txt">{t((g.need === 3 ? 'find3_' : 'find_') + g.season, g.need)}</span><span class="n">{g.n} / {g.need}</span>
+      </div>
+    ))}
     <form class="add" onSubmit={add}>
       <input ref={input} placeholder={ph} maxLength={120} aria-label={`${title}: ${ph}`} autocomplete="off" />
       <button aria-label={t('add_goal')}><Icon n="plus" /></button>

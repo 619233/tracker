@@ -7,6 +7,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { load, migrate, save } from './store.js';
 import { pushOff } from './push.js';
+import { addFinds } from './calc.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY;   // лише Project URL і publishable/anon key
 // вхід лише кодом: сесію з адреси сторінки не беремо, інакше чужим посиланням можна непомітно ввести людину в акаунт зловмисника
@@ -33,8 +34,10 @@ export function merge(s, rows, dirty, first, nextN) {
   const remote = new Set();
   for (const r of rows) {
     remote.add(r.k);
-    if (dirty[r.k] && !first) continue;   // локальна невідправлена правка — важливіша
+    // локальна невідправлена правка — важливіша; але знахідки з іншого пристрою доливаємо
+    if (dirty[r.k] && !first) { if (r.k === 's' && addFinds(s.settings, r.data)) ch = true; continue; }
     delete dirty[r.k];
+    if (r.k === 's' && addFinds(r.data, s.settings)) dirty.s = nextN();   // у хмарі бракує знахідок цього пристрою — відправимо обʼєднане
     if (JSON.stringify(get_(s, r.k)) !== JSON.stringify(r.data)) { put(s, r.k, r.data); ch = true; }
   }
   if (first) for (const k of split(s).keys()) if (!remote.has(k)) dirty[k] = nextN();

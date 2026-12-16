@@ -57,6 +57,14 @@ button{cursor:pointer}
 
 /* задачі */
 .task{display:flex;align-items:center;gap:12px;padding:9px 4px;border-radius:12px}
+/* прихований пункт знахідок: вигляд цілі, але без кнопок і перетягування (тому не .task) */
+.fgoal{display:flex;align-items:center;gap:12px;padding:9px 4px;position:relative;z-index:5}
+.fgoal .tick{width:26px;height:26px;flex:none;border-radius:50%;border:2px dashed var(--day);display:grid;place-items:center}
+.fgoal .tick svg{width:14px;height:14px;opacity:0}
+.fgoal .txt{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.fgoal .n{font-size:12px;color:var(--sub);white-space:nowrap}
+.fgoal.done .tick{background:var(--day);border-style:solid;color:#fff}.fgoal.done .tick svg{opacity:1}
+.fgoal.done .txt{color:var(--sub);text-decoration:line-through}
 .task .tick{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--day);background:none;display:grid;place-items:center;padding:0;transition:background .2s,transform .15s}
 .task .tick:active{transform:scale(.85)}
 .task.done .tick{background:var(--day);color:#fff}

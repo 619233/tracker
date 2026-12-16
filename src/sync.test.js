@@ -30,3 +30,21 @@ it('сесію з адреси сторінки не беремо; «Вийти�
   expect(Object.keys(ls)).toEqual(['other']);
   expect(location.reload).toHaveBeenCalled();
 });
+
+// settings синхронізуються цілим рядком, тож знахідки обох пристроїв обʼєднуємо, хто б не «переміг»
+it('злиття з хмарою не губить знахідок', async () => {
+  const { merge } = await import('./sync.js');
+  const mk = (acc, ...d) => ({ acc, habits: [], findDays: Object.fromEntries(d.map(x => [x, 'winter'])) });
+  const both = ['2026-12-17', '2026-12-18'];
+  for (const [dirty, first, acc] of [[{}, false, 2], [{ s: 1 }, false, 1], [{ s: 1 }, true, 2], [{}, true, 2]]) {
+    const s = { settings: mk(1, both[0]), days: {}, weeks: {} };
+    expect(merge(s, [{ k: 's', data: mk(2, both[1]) }], dirty, first, () => 7)).toBe(true);
+    expect(Object.keys(s.settings.findDays).sort()).toEqual(both);
+    expect(s.settings.acc).toBe(acc);
+    expect(dirty.s).toBeTruthy();   // обʼєднане має повернутися в хмару
+  }
+  // хмара вже знає все — зайвої відправки немає
+  const s = { settings: mk(1, both[0]), days: {}, weeks: {} }, dirty = {};
+  merge(s, [{ k: 's', data: mk(2, ...both) }], dirty, false, () => 7);
+  expect(dirty).toEqual({});
+});

@@ -272,11 +272,11 @@ export function App() {
   // «Авто»: тема як у системі телефона. Лише для показу — у сховище не пишемо,
   // інакше два пристрої з різною системною темою перезаписували б одне одного через хмару
   const v = s.settings.auto && s.settings.dark !== sysDark ? { ...s, settings: { ...s.settings, dark: sysDark } } : s;
-  const { dark, acc, lang, welcomed, season, sound, birthday, country, easter, finds = {}, foundDay } = v.settings;
+  const { dark, acc, lang, welcomed, season, sound, birthday, country, easter } = v.settings;
   setLang(lang);   // мова для t() — до малювання дочірніх компонентів
-  // тема сезону/свята за датою (null — вимкнено); знахідка зберігає лічильник за сезон
-  setDeco({ key: season && welcomed ? seasonKey(date, birthday, country, easter) : null, date, tab, sound, finds, foundDay,
-    onFind: (fam, id) => update(n => { const f = n.settings.finds ??= {}; f[fam] = (f[fam] || 0) + 1; n.settings.foundDay = id; }) });
+  // тема сезону/свята за датою (null — вимкнено); знахідка зберігає свою дату
+  setDeco({ key: season && welcomed ? seasonKey(date, birthday, country, easter) : null, date, today, tab, sound, st: v.settings,
+    onFind: (fam, d) => update(n => { (n.settings.findDays ??= {})[d] = fam; }) });
   useEffect(() => { document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#14182B' : '#F7F5F0'); }, [dark]);
   // вкладка «Сьогодні» — завжди сьогоднішній день; повторний тап по відкритій вкладці повертає її в «зараз» (цей тиждень, цей рік)
   // один тап — лише перемкнути вкладку (вибрана дата лишається); подвійний — повернутись у «зараз»
