@@ -63,7 +63,7 @@ export const DECO = {
     F('🐑', 'Ягнятко|Ягнёнок|Lamb|Agnellino', 'p-jump', ['Бе-е! 🐑|Бе-е! 🐑|Baa! 🐑|Beee! 🐑', 'Бе-е-е…|Бе-е-е…|Baa-a-a…|Be-e-e…'], { k: 'walk', bits: ['wool', 'wool', 'wool'], snd: 'bleat' }),
     F('🐐', 'Коза з вертепу|Коза из вертепа|Nativity goat|Capra del presepe', 'p-jump', ['Де коза ходить, там жито родить 🌾|Где коза ходит, там рожь родит 🌾|Where the goat walks, the rye grows 🌾|Dove passa la capra, cresce la segale 🌾', 'Ме-е!|Ме-е!|Meh-eh!|Meee!'], { k: 'walk', bits: ['🌾', 'wool'], snd: 'bleat' }),
     F('🫖', 'Узвар|Узвар|Uzvar|Uzvar', 'p-sip', ['Узвар! 🍐|Узвар! 🍐|Uzvar! 🍐|Uzvar! 🍐', 'Кутя і узвар 🥣|Кутья и узвар 🥣|Kutia and uzvar 🥣|Kutia e uzvar 🥣'], { hot: 1, bits: ['🍐', '✨'], snd: 'sip' })] },
-  newyear: { ...WIN, garland: 1, scene: 'fir', find: '🎉', figs: [
+  newyear: { ...WIN, garland: 1, scene: 'fir', find: '🔴', figs: [
     F('🎄', 'Ялинка|Ёлочка|Christmas tree|Albero di Natale', 'p-glow', ['Хо-хо-хо! 🎅|Хо-хо-хо! 🎅|Ho-ho-ho! 🎅|Oh-oh-oh! 🎅', 'З Новим роком! 🎆|С Новым годом! 🎆|Happy New Year! 🎆|Buon anno! 🎆'], { bits: ['bauble', '⭐', '✨'], snd: 'chime' }),
     F('🎁', 'Подарунок|Подарок|Gift|Regalo', 'p-jump', ['Сюрприз! 🎉|Сюрприз! 🎉|Surprise! 🎉|Sorpresa! 🎉', 'Що всередині?|Что внутри?|What’s inside?|Cosa c’è dentro?'], { bits: ['confetti', '🎀', '✨'], snd: 'pop' }),
     F('🧸', 'Ведмедик|Мишка|Teddy bear|Orsacchiotto', 'p-wiggle', ['Обійми! 🤗|Обнимашки! 🤗|Hugs! 🤗|Abbracci! 🤗'], { bits: ['fluff', '💛'] }),
