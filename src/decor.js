@@ -689,8 +689,10 @@ function bubble(b, txt) {
   const s = mkEl('span', 'bubble dz'); s.bub = DS.id; s.innerHTML = picText(txt); s.style.left = b.classList.contains('find') ? '50%' : b.style.left;
   s.style.bottom = b.parentNode.clientHeight - b.offsetTop + (UP[DS.figs?.[b.dataset.i]?.f.a] || 10) + 'px';   // над верхівкою фігурки, щоб було видно і її, і слова
   b.parentNode.append(s); setTimeout(() => s.remove(), 1700);
-  // довга репліка біля краю — зсуваємо всередину екрана
-  const A = $('app').getBoundingClientRect(), r = s.getBoundingClientRect(), dx = Math.max(0, A.left + 6 - r.left) - Math.max(0, r.right - A.right + 6);
+  // довга репліка біля краю — зсуваємо всередину екрана; на ПК лівий край — після бічного меню, воно лежить поверх
+  const A = $('app').getBoundingClientRect(), N = document.querySelector('nav.tabs')?.getBoundingClientRect(), left = (N && N.height > N.width ? N.right : A.left) + 6;
+  s.style.maxWidth = A.right - 6 - left + 'px';
+  const r = s.getBoundingClientRect(), dx = Math.max(0, left - r.left) - Math.max(0, r.right - A.right + 6);
   if (dx) s.style.marginLeft = dx + 'px';
   if (r.top < $('scroll').getBoundingClientRect().top + 4) { s.style.bottom = 'auto'; s.style.top = b.offsetTop + b.offsetHeight + 6 + 'px'; }   // угорі немає місця — під фігуркою
 }

@@ -432,7 +432,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .fig.p-flap{animation:fflap .18s ease-in-out 4}  @keyframes fflap{50%{transform:scaleX(.35)}}     /* метелик махає крильцями */
 .fig.gone{visibility:hidden}
 .fig.back{animation:fback .5s cubic-bezier(.3,1.5,.5,1)}  @keyframes fback{from{transform:scale(0)}}
-.bubble{position:absolute;bottom:calc(100% + 22px);translate:-50% 0;background:var(--card);color:var(--text);font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;box-shadow:var(--shadow);white-space:nowrap;z-index:9;pointer-events:none;animation:bub 1.6s ease forwards}
+.bubble{position:absolute;bottom:calc(100% + 22px);translate:-50% 0;background:var(--card);color:var(--text);font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;box-shadow:var(--shadow);width:max-content;z-index:9;pointer-events:none;animation:bub 1.6s ease forwards}
 @keyframes bub{0%{opacity:0;transform:translateY(6px)}15%,80%{opacity:1;transform:none}100%{opacity:0}}
 .pile{position:absolute;bottom:calc(100% - 4px);translate:-50% 0;border:0;background:none;padding:0;cursor:pointer;z-index:3;width:48px;height:18px}
 .pile i{position:absolute;font-style:normal;line-height:1}
@@ -658,7 +658,7 @@ button.msg.saved:hover{background:var(--soft)}
 /* знайомство для новачка: затемнення з «віконцем» навколо потрібної частини + картка з поясненням */
 .tour{position:fixed;inset:0;z-index:40;animation:tourIn .7s ease both}
 /* поява й зникнення знайомства — затемнення наростає / розчиняється, без ривка */
-.tour.out{animation:tourOut 1.2s cubic-bezier(.45,0,.55,1) forwards;pointer-events:none}
+.tour.out{animation:tourOut .9s cubic-bezier(.45,0,.55,1) forwards;pointer-events:none}
 @keyframes tourIn{from{opacity:0}}
 @keyframes tourOut{to{opacity:0}}
 /* вуаль: поки міняється вкладка, затемнення густішає й закриває «віконце» — зміну сторінки не видно */
