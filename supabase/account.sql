@@ -10,6 +10,18 @@ end $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
 
+-- Вхід — лише кодом із листа, паролів немає. Але Supabase приймає реєстрацію з паролем і на чужу пошту: якби власник пошти
+-- підтвердив такий акаунт, пароль зловмисника почав би діяти. Тому будь-який пароль одразу стає порожнім (з порожнім Supabase не впускає).
+create or replace function public.no_password() returns trigger language plpgsql set search_path = '' as $$
+begin new.encrypted_password := ''; return new; end $$;
+revoke all on function public.no_password() from public, anon, authenticated;
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'no_password' and tgrelid = 'auth.users'::regclass) then
+    create trigger no_password before insert or update of encrypted_password on auth.users for each row execute procedure public.no_password();
+  end if;
+end $$;
+update auth.users set encrypted_password = '' where encrypted_password <> '';
+
 -- Фрази, які асистент зрозумів неправильно. Читати — у Table Editor; через застосунок їх не прочитати й не змінити:
 -- RLS увімкнено, політик немає, додає лише feedback_add від свого імені, до 20 на день.
 create table if not exists public.feedback (

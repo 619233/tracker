@@ -9,7 +9,11 @@ import { load, migrate, save } from './store.js';
 import { pushOff } from './push.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY;   // лише Project URL і publishable/anon key
-export const sb = URL && KEY ? createClient(URL, KEY) : null;
+// вхід лише кодом: сесію з адреси сторінки не беремо, інакше чужим посиланням можна непомітно ввести людину в акаунт зловмисника
+export const sb = URL && KEY ? createClient(URL, KEY, { auth: { detectSessionInUrl: false } }) : null;
+// прийшли за посиланням зі старого листа: прибираємо ключі з адреси, а «Акаунт» просить код
+export const oldLink = /error_code=|access_token=/.test(globalThis.location?.hash || '');
+if (oldLink) history.replaceState(null, '', location.pathname);
 const MK = 'tracker-sync';   // { uid, since (час сервера останньої отриманої зміни), dirty: {ключ: номер зміни}, n }
 const TABLES = { s: ['settings'], d: ['days', 'day'], w: ['weeks', 'week'] };
 
@@ -117,8 +121,8 @@ export function startSync(getState, setState, onInfo) {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run());
 }
 
-// вхід: лист із кодом (вводять у застосунку) і посиланням
-export const sendLink = mail => sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: location.href.split('#')[0] } });
+// вхід: лист із кодом (вводять у застосунку)
+export const sendLink = (mail, captchaToken) => sb.auth.signInWithOtp({ email: mail, options: { captchaToken } });
 
 // вихід: спершу відправити все; дані з пристрою прибираємо (щоб наступний не бачив чужого щоденника)
 export const verifyCode = (mail, token) => sb.auth.verifyOtp({ email: mail, token, type: 'email' });
@@ -133,8 +137,9 @@ export async function signOut() {
 
 async function leave(scope) {
   await sb.auth.signOut(scope);
-  // лише свої ключі: адреса github.io спільна для всіх сайтів акаунта
-  for (const k of Object.keys(localStorage)) if (k.startsWith('tracker')) localStorage.removeItem(k);
+  // лише свої ключі: адреса github.io спільна для всіх сайтів акаунта.
+  // Ключ входу теж: якщо сервер не відповів, supabase-js лишає його — і після «Вийти» людина була б досі в акаунті
+  for (const k of Object.keys(localStorage)) if (k.startsWith('tracker') || k.startsWith(sb.auth.storageKey)) localStorage.removeItem(k);
   location.reload();
 }
 

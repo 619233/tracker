@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { NOTIFY, swapEmoji } from './notify.js';
 import { LANGS } from './i18n.js';
 
-const env = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' };
+const env = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest', CRON_SECRET: 'cron' };
+const call = (h = { 'x-cron-secret': 'cron' }) => handle(new Request('https://db.test/functions/v1/remind', { method: 'POST', headers: h }));
 let handle, vapid, pub;
 beforeAll(async () => {
   const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -35,7 +36,7 @@ describe('remind', () => {
       if (url.endsWith('/net')) throw new Error('timeout');
       return new Response('', { status: st[url.split('/').pop()] });
     });
-    expect((await handle()).status).toBe(200);
+    expect((await call()).status).toBe(200);
     const fix = JSON.parse(calls.find(c => c[0].endsWith('/remind_fix'))[1].body);
     expect(fix.gone.map(u => u.split('/').pop()).sort()).toEqual(['gone', 'lost']);
     expect(fix.retry.map(u => u.split('/').pop()).sort()).toEqual(['busy', 'net']);
@@ -44,8 +45,28 @@ describe('remind', () => {
 
   it('без ключа не позначає день (remind_due не викликається)', async () => {
     delete env.VAPID_KEY; globalThis.fetch = vi.fn();
-    expect((await handle()).status).toBe(500);
+    expect((await call()).status).toBe(500);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('чужий виклик без секрету не доходить до бази; забутий секрет — теж закрито', async () => {
+    globalThis.fetch = vi.fn();
+    expect((await call({})).status).toBe(401);
+    expect((await call({ 'x-cron-secret': 'undefined' })).status).toBe(401);
+    delete env.CRON_SECRET;
+    expect((await call({})).status).toBe(500);
+    env.CRON_SECRET = 'cron';
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('адреса підписки не потрапляє в журнал', async () => {
+    globalThis.fetch = vi.fn(async url => {
+      if (url.endsWith('/remind_due')) return Response.json(['https://fcm.googleapis.com/fcm/send/TAJNE']);
+      if (url.endsWith('/remind_fix')) return new Response(null, { status: 204 });
+      throw new TypeError(`error sending request for url (${url})`);
+    });
+    await call();
+    expect(console.error.mock.calls.flat().join()).not.toContain('TAJNE');
   });
 });
 

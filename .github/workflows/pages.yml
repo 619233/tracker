@@ -5,10 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# за замовчуванням — лише читати: збірка запускає чужі пакети npm, і права публікації їй не потрібні
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -34,6 +33,9 @@ jobs:
           path: dist
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

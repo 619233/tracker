@@ -14,7 +14,10 @@ self.addEventListener('fetch', e => {
   const r = e.request, url = new URL(r.url);
   if (r.method !== 'GET' || !/^https?:$/.test(url.protocol)) return;
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(VER).then(k => k.put('./', c)); return res; })
+    e.respondWith(fetch(r).then(res => {
+      // зберігаємо лише саму сторінку трекера: посилання на неіснуючу адресу не має підмінити копію без інтернету
+      if (res.ok && url.pathname === new URL('./', location).pathname) { const c = res.clone(); caches.open(VER).then(k => k.put('./', c)); }
+      return res; })
       .catch(() => caches.match('./')));
     return;
   }

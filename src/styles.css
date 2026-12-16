@@ -548,6 +548,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 /* тихі другорядні дії під полем коду: без фону, відсунуті вниз, щоб не натиснути випадково */
 .danger{margin-top:18px}
 .ghost.bad{color:var(--low);font-weight:700}
+.captcha:not(:empty){margin-top:12px} /* «Я людина» від Cloudflare — видно лише за підозри */
 .quiet{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
 .quiet button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
 

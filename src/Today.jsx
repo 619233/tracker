@@ -101,7 +101,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
         </section>
 
         <section class="card o5"><h2>{t('thought')}</h2>
-          <textarea rows={3} placeholder={tl('thought')[wd]} aria-label={t('thought')} value={day.thought || ''} onInput={e => { const v = e.currentTarget.value; edit(d => { d.thought = v; }); }} />
+          <textarea rows={3} maxLength={5000} placeholder={tl('thought')[wd]} aria-label={t('thought')} value={day.thought || ''} onInput={e => { const v = e.currentTarget.value; edit(d => { d.thought = v; }); }} />
         </section>
       </div><div class="col">
         <section class="card o3"><h2>{t('habits')} {H.length > 0 && hDone === H.length ? <span class="n all">{t('all_done')}</span> : s.settings.hint < 3 && <span class="n">{t('tap_done')}</span>}</h2>

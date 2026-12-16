@@ -4,13 +4,20 @@
 -- Підписки пристроїв. Вмісту в push немає, тому ключі шифрування (p256dh, auth) не зберігаємо.
 -- Адресу перевіряємо за списком сервісів сповіщень: сервер ніколи не звертається на довільну адресу.
 create table if not exists public.push_subs (
-  endpoint text primary key check (length(endpoint) <= 1000 and
-    endpoint ~ '^https://([a-z0-9-]+\.)*(googleapis\.com|google\.com|mozilla\.com|push\.apple\.com|notify\.windows\.com)/'),
+  endpoint text primary key,
   user_id uuid not null references auth.users on delete cascade,
   tz text not null,
   reminded date,                              -- за який день уже нагадано
   seen timestamptz not null default now()     -- коли пристрій востаннє відкривав трекер
 );
+-- Лише точні адреси сервісів сповіщень (Chrome, Firefox, Safari, Edge): script.google.com чи storage.googleapis.com може створити будь-хто.
+-- Невідповідні підписки прибираємо: інакше перевірка спрацювала б у remind_due і зупинила нагадування всім.
+do $$ declare re text := '^https://(fcm\.googleapis\.com|android\.googleapis\.com|jmt[0-9]+\.google\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)/';
+begin
+  alter table public.push_subs drop constraint if exists push_subs_endpoint_check;
+  delete from public.push_subs where endpoint !~ re or length(endpoint) > 1000;
+  execute format('alter table public.push_subs add constraint push_subs_endpoint_check check (length(endpoint) <= 1000 and endpoint ~ %L)', re);
+end $$;
 create index if not exists push_subs_user on public.push_subs (user_id);
 alter table public.push_subs enable row level security;
 drop policy if exists own_select on public.push_subs;
@@ -70,5 +77,10 @@ grant execute on function public.remind_fix(text[], text[]) to service_role;
 -- Запуск щохвилини, щоб нагадування приходило у вибраний час; раз на добу прибираємо журнал запусків, щоб не ріс
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
-select cron.schedule('remind', '* * * * *', $$ select net.http_post(url := 'PROJECT_URL/functions/v1/remind') $$);
+do $$ begin if 'PROJECT_URL' !~ '^https://' then raise exception 'Спершу замініть адресу проєкту — команда в етапи/безпека.md'; end if; end $$;
+-- Секрет, за яким функція remind впізнає наш cron. Створюється сам у Vault один раз; той самий — у Edge Functions → Secrets → CRON_SECRET
+select vault.create_secret(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'cron_secret')
+  where not exists (select 1 from vault.secrets where name = 'cron_secret');
+select cron.schedule('remind', '* * * * *', $$ select net.http_post(url := 'PROJECT_URL/functions/v1/remind', headers := jsonb_build_object(
+  'Content-Type', 'application/json', 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))) $$);
 select cron.schedule('cron-clean', '17 3 * * *', $$ delete from cron.job_run_details where end_time < now() - interval '7 days' $$);

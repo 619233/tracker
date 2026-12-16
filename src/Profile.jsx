@@ -8,16 +8,18 @@ import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
-import { sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
+import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
+import { captcha } from './captcha.js';
 import { notifyTexts } from './notify.js';
 
-// акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
-// Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
+// акаунт і синхронізація (Supabase): email → лист із кодом → вхід.
+// Посилання в листі немає навмисно (див. sync.js). Без налаштованого Supabase картки немає.
 function Account({ sync }) {
-  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [code, setCode] = useState(''), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
+  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [code, setCode] = useState(''), [msg, setMsg] = useState(() => (oldLink ? t('acc_bad_link') : '')), [wait, setWait] = useState(false), box = useRef();
+  const send = async () => sendLink(mail.trim(), await captcha(box.current, locale().slice(0, 2)));
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/captcha/i.test(e.message) ? t('acc_captcha') : /rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
   // код — 8 цифр (Email OTP Length у Supabase): щойно введено всі — входимо самі
@@ -49,18 +51,20 @@ function Account({ sync }) {
       </div>
       <button class="primary" disabled={wait}>{t('acc_enter')}</button>
     </form>
+    <div ref={box} class="captcha" />
     {msg && <p class="note" role="alert">{msg}</p>}
     <div class="quiet">
-      <button type="button" disabled={wait} onClick={() => act(() => sendLink(mail.trim()))}>{t('acc_again')}</button>
+      <button type="button" disabled={wait} onClick={() => act(send)}>{t('acc_again')}</button>
       <button type="button" disabled={wait} onClick={() => { setSent(false); setCode(''); setMsg(''); }}>{t('acc_other')}</button>
     </div>
   </>;
   return <>
     <p class="note">{t('acc_note')}</p>
-    <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => sendLink(mail.trim()), () => setSent(true)); }}>
+    <form class="add stack" onSubmit={e => { e.preventDefault(); act(send, () => setSent(true)); }}>
       <input type="email" required value={mail} placeholder="email@example.com" aria-label="Email" autocomplete="email" onInput={e => setMail(e.currentTarget.value)} />
       <button class="primary" disabled={wait}>{t('acc_send')}</button>
     </form>
+    <div ref={box} class="captcha" />
     {msg && <p class="note" role="alert">{msg}</p>}
   </>;
 }

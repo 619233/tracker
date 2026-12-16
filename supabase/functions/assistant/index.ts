@@ -108,7 +108,7 @@ Deno.serve(async req => {
 //    Groq велика модель → Groq менша (свій окремий ліміт, той самий ключ) → Mistral → Gemini. Ключі необовʼязкові, потрібен хоча б один.
 // only: назва одного з них ('groq' | 'groq2' | 'mistral' | 'gemini') — перевірити саме його
 async function ai(msg: string, prompt: string, only: unknown, left: number | null) {
-  const why: string[] = [];   // чому не вийшло — у відповідь і в Logs (без ключів)
+  const why: string[] = [];   // чому не вийшло — лише в Logs: у текстах помилок буває назва нашого акаунта в сервісі ШІ
   const all = [groq, groq2, mistral, gemini], one = all.find(f => f.name === only);
   for (const ask of one ? [one] : all) {
     const txt = await ask(msg, prompt).catch(e => `!${ask.name}: ${e}`);
@@ -116,7 +116,7 @@ async function ai(msg: string, prompt: string, only: unknown, left: number | nul
     try { return out({ result: JSON.parse(txt), left }); } catch { why.push(`${ask.name}: bad json`); }
   }
   console.error('assistant: AI failed', why);
-  return out({ error: 'ai', why }, 502);
+  return out({ error: 'ai' }, 502);
 }
 
 // Groq (безкоштовний рівень, режим JSON); рядок з «!» — причина невдачі

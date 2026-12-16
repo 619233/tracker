@@ -8,7 +8,13 @@ declare
   ts timestamp := now() at time zone 'UTC' - interval '5 minutes';   -- «час нагадування» був 5 хв тому
   ea text := 'https://fcm.googleapis.com/fcm/send/check-' || a; eb text := 'https://fcm.googleapis.com/fcm/send/check-' || b;
 begin
-  insert into auth.users (id, email) values (a, a || '@check.test'), (b, b || '@check.test');
+  insert into auth.users (id, email, encrypted_password) values (a, a || '@check.test', 'пароль зловмисника'), (b, b || '@check.test', null);
+  update auth.users set encrypted_password = 'ще один' where id = b;
+  select count(*) into n from auth.users where id in (a, b) and encrypted_password = '';
+  assert n = 2, 'пароль зберігся — вхід має бути лише кодом';
+  foreach tb in array array['settings', 'days', 'weeks', 'push_subs', 'feedback', 'assist_calls'] loop
+    assert not has_table_privilege('authenticated', 'public.' || tb, 'truncate'), tb || ': зайве право TRUNCATE';
+  end loop;
 
   -- кожен пише своє
   perform set_config('role', 'authenticated', true);
@@ -16,6 +22,11 @@ begin
   insert into public.settings (data) values (jsonb_build_object('remind', true, 'remindAt', to_char(ts, 'HH24:MI')));
   insert into public.days (day, data) values (ts::date, '{"tasks":[{"done":false}],"habits":{"x":false}}');
   insert into public.weeks (week, data) values (ts::date, '{}');
+  begin insert into public.weeks (week, data) values ('2001-01-01', jsonb_build_object('x', repeat('я', 60000))); ok := false; exception when check_violation then ok := true; end;
+  assert ok, 'weeks: приймає завеликий запис';
+  begin insert into public.weeks (week, data) select '1900-01-01'::date + g, '{}' from generate_series(1, 4001) g; ok := false; exception when check_violation then ok := true; end;
+  assert ok, 'weeks: приймає забагато рядків';
+  insert into public.weeks (week, data) values (ts::date, '{"goals":[]}') on conflict (user_id, week) do update set data = excluded.data;   -- звичайна правка проходить
   perform public.push_save(ea, 'UTC');
   for i in 1..20 loop perform public.feedback_add('фраза', 'сон', 'uk'); end loop;
   begin perform public.feedback_add('21-ша', '', 'uk'); ok := false; exception when others then ok := true; end;
@@ -50,8 +61,10 @@ begin
   assert ok, 'remind_fix: може викликати звичайний користувач';
   begin perform public.push_save(eb, 'no/zone'); ok := false; exception when others then ok := true; end;
   assert ok, 'push_save: приймає неіснуючий часовий пояс';
-  begin perform public.push_save('https://evil.example/x', 'UTC'); ok := false; exception when check_violation then ok := true; end;
-  assert ok, 'push_save: приймає сторонню адресу';
+  foreach tb in array array['https://evil.example/x', 'https://script.google.com/macros/s/x/exec', 'https://storage.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'http://fcm.googleapis.com/x'] loop
+    begin perform public.push_save(tb, 'UTC'); ok := false; exception when check_violation then ok := true; end;
+    assert ok, 'push_save: приймає сторонню адресу ' || tb;
+  end loop;
 
   -- анонім не бачить нічого й не може видаляти
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);

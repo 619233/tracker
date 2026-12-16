@@ -1,7 +1,8 @@
 // Етап 7: Edge Function «remind» — вечірнє нагадування. Викликає pg_cron щохвилини (див. ../../push.sql).
 // Надсилає порожній push: записи людини через сервіси сповіщень не йдуть, текст показує public/sw.js.
 // Кому час — вирішує база (remind_due) і одразу позначає «нагадано», тож зайвий чи чужий виклик нічого не надішле.
-// Тому «Verify JWT» для цієї функції вимкнено. Секрет VAPID_KEY («x.y.d») створює scripts/vapid.mjs.
+// «Verify JWT» вимкнено, а чужих відсіює секрет CRON_SECRET (той самий, що cron_secret у Vault, див. push.sql): без нього до бази не йдемо.
+// Секрет VAPID_KEY («x.y.d») створює scripts/vapid.mjs.
 const SUB = 'https://619233.github.io/tracker/';   // контакт для сервісів сповіщень (вимога VAPID)
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -28,8 +29,10 @@ async function rpc(fn: string, args: unknown) {
   return r;
 }
 
-export async function handle() {
-  const secret = Deno.env.get('VAPID_KEY');
+export async function handle(req: Request) {
+  const secret = Deno.env.get('VAPID_KEY'), cron = Deno.env.get('CRON_SECRET');
+  if (!cron) { console.error('remind: no CRON_SECRET'); return new Response('no key', { status: 500 }); }
+  if (req.headers.get('x-cron-secret') !== cron) return new Response('no', { status: 401 });
   if (!secret) { console.error('remind: no VAPID_KEY'); return new Response('no key', { status: 500 }); }   // до remind_due: інакше день позначили б дарма
   const due: string[] = await (await rpc('remind_due', {})).json();
   const gone: string[] = [], retry: string[] = [];
@@ -42,7 +45,7 @@ export async function handle() {
       if (r.ok) return;
       console.error('remind:', new URL(url).host, r.status, (await r.text()).slice(0, 200));
       (r.status === 404 || r.status === 410 ? gone : retry).push(url);
-    } catch (e) { console.error('remind:', new URL(url).host, String(e)); retry.push(url); }
+    } catch (e) { console.error('remind:', new URL(url).host, (e as Error).name); retry.push(url); }
   }));
   if (gone.length || retry.length) await rpc('remind_fix', { gone, retry });
   if (due.length) console.log(`remind: due ${due.length}, gone ${gone.length}, retry ${retry.length}`);
