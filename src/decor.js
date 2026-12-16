@@ -508,10 +508,10 @@ let brLog = [];
 function branchTap(b) {
   const now = Date.now(); brLog = brLog.filter(x => now - x < 1500); brLog.push(now);
   b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); play('branch'); buzz();
-  const { x, y } = boxIn(b); shed(x, y, SHED[b.dataset.t], Math.min(40, 4 + brLog.length * 5));
-  if (b.bare || !b.querySelector('.bsn')) return;
+  const { x, y } = boxIn(b), bsn = b.bare ? [] : [...b.querySelectorAll('.bsn')];
+  if (!bsn.length) return shed(x, y, SHED[b.dataset.t], Math.min(40, 4 + brLog.length * 5));
   shaken(b.dataset.gk); b.bare = true;
-  b.querySelectorAll('.bsn').forEach(g => { g.getAnimations().forEach(a => a.cancel()); g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px) scale(.8,.6)', opacity: 0 }], { duration: 700, easing: 'ease-in' }).onfinish = () => { if (b.bare) g.style.visibility = 'hidden'; }; });
+  bsn.forEach(g => g.getAnimations().forEach(a => a.cancel())); snowBurst(bsn.flatMap(g => g.matches('g') ? [...g.children] : [g])); bsn.forEach(g => g.style.visibility = 'hidden');
 }
 // куди сісти: спершу картки, які зараз видно на екрані (або задана), потім будь-які; не ближче 24% до сусідів
 function seat(R, cards, avoid = [], only, any) {   // only — сісти саме на цю картку; any — байдуже, що зараз на екрані
@@ -871,19 +871,48 @@ function btnCap(el, thick, key) {
     requestAnimationFrame(step);
   })();
 }
-function capFall(svg) {
-  const a = $('app').getBoundingClientRect(), r = svg.getBoundingClientRect(), key = svg.dataset.ck;
-  shaken(key);   // без звуку
-  // копія шапки поза кнопкою: перемальовування після натискання її не зітре
-  const c = svg.cloneNode(true); c.classList.remove('dz'); delete c.dataset.ck; c.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:5`;
-  $('app').append(c); svg.remove();
-  c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scaleY(.6)', opacity: 0 }], { duration: 1400, easing: 'ease-in' }).onfinish = () => c.remove();
-  // кілька сніжинок падають недалеко й повільно
-  for (let i = 0; i < 7; i++) {
-    const p = MAT.flake(); p.classList.add('bit'); p.style.left = r.left - a.left + R0() * r.width + 'px'; p.style.top = r.top - a.top + r.height * .6 + 'px'; $('app').append(p);
-    p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 0 }, { opacity: .9, offset: .15 }, { transform: `translate(${(R0() - .5) * 30}px,${40 + R0() * 50}px) rotate(${R0() * 180}deg)`, opacity: 0 }],
-      { duration: 2600 + R0() * 1200, delay: R0() * 400, easing: 'ease-in-out' }).onfinish = () => p.remove();
+function capFall(svg, e) {
+  shaken(svg.dataset.ck);   // без звуку
+  snowBurst([svg.firstChild], e.detail ? e.clientX : null); svg.remove();   // з клавіатури точки дотику немає — поштовх із середини
+}
+// Струшений сніг: фігура розпадається на грудочки й пил там, де лежала. Поштовх іде від дотику, далі — вага й опір повітря.
+// Canvas поза кнопкою, тож перемальовування після натискання його не зітре.
+function snowBurst(shapes, px) {
+  const app = $('app'), a = app.getBoundingClientRect(), G = [];
+  for (const s of shapes) {
+    const b = s.getBBox(), m = s.getScreenCTM(), q = s.ownerSVGElement.createSVGPoint(), k = Math.hypot(m.a, m.b) || 1;
+    const st = Math.max(2.4 / k, Math.sqrt(b.width * b.height / 150));   // не більше ~150 грудочок на фігуру
+    for (let y = b.y + st / 2; y < b.y + b.height; y += st) for (let x = b.x + st / 2; x < b.x + b.width; x += st) {
+      q.x = x + (R0() - .5) * st * .7; q.y = y + (R0() - .5) * st * .5;
+      if (!s.isPointInFill(q)) continue;
+      const o = q.matrixTransform(m), dust = R0() < .55;
+      G.push({ x: o.x - a.left, y: o.y - a.top, r: st * k * .64, r1: dust ? .5 + R0() * .7 : 1.2 + R0() * 1.6, dust, ph: R0() * 6 });
+    }
   }
+  if (!G.length) return;
+  const xs = G.map(g => g.x), ys = G.map(g => g.y), x0 = Math.min(...xs), x1 = Math.max(...xs), mid = px == null ? (x0 + x1) / 2 : px - a.left, half = Math.max(20, (x1 - x0) / 2);
+  for (const g of G) {
+    const d = (g.x - mid) / half, f = g.dust ? 1.25 : 1;
+    g.wait = Math.abs(d) * .07 + R0() * .04; g.vx = (d * 38 + (R0() - .5) * 60) * f; g.vy = -(5 + R0() * 50) * f; g.life = g.dust ? 1.3 + R0() * .9 : .9 + R0() * .6;
+  }
+  const L = Math.max(0, x0 - 80), T = Math.max(0, Math.min(...ys) - 45), W = Math.min(a.width, x1 + 80) - L, H = Math.min(a.height, Math.max(...ys) + 210) - T, dpr = Math.min(3, devicePixelRatio || 1);
+  const c = mkEl('canvas', '', `position:absolute;left:${L}px;top:${T}px;width:${W}px;height:${H}px;pointer-events:none;z-index:5`); c.width = W * dpr; c.height = H * dpr; app.append(c);
+  const x = c.getContext('2d'), edge = getComputedStyle(app).getPropertyValue('--snow').trim() || '#d4dfeb'; x.scale(dpr, dpr); x.translate(-L, -T);
+  let last = performance.now(), t = 0;
+  (function step(now) {
+    const dt = Math.min(.034, Math.max(0, (now - last) / 1000)); last = now; t += dt; x.clearRect(L, T, W, H);
+    const live = G.filter(g => {
+      const s = g.s = t - g.wait; if (s <= 0) return true;
+      const k = Math.exp(-(g.dust ? 3.4 : 1.1) * dt);   // пил гальмує об повітря, грудочки летять важче
+      g.vx = g.vx * k + (g.dust ? Math.sin(g.ph + s * 5) * 60 * dt : 0); g.vy = g.vy * k + (g.dust ? 170 : 560) * dt; g.x += g.vx * dt; g.y += g.vy * dt;
+      return s < g.life;
+    });
+    // спершу всі краї, потім усе біле — поки грудочки разом, це та сама суцільна шапка
+    for (const white of [0, 1]) { x.fillStyle = white ? '#fff' : edge; for (const g of live) {
+      const s = Math.max(0, g.s), whole = Math.max(0, 1 - s / .14), rad = g.r1 + (g.r - g.r1) * whole; if (white && g.dust && !whole) continue;   // пил — сама тінь, інакше на світлому це «бульбашки»
+      x.globalAlpha = Math.min(1, (g.life - s) / (g.life * .45)); x.beginPath(); x.arc(g.x, g.y - (white ? .35 : 0), white ? rad : rad + .45, 0, 7); x.fill(); } }
+    if (live.length) requestAnimationFrame(step); else c.remove();
+  })(last);
 }
 function garTap(g) {
   [...g.querySelectorAll('i')].forEach((l, i) => l.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.8)', filter: 'brightness(1.6)' }, { transform: 'none' }], { duration: 400, delay: i * 45 }));
@@ -970,7 +999,7 @@ export function initDecor() {
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
   const click = e => {
     const host = e.target.closest?.('button'), cap = host && [...host.children].find(c => c.dataset?.ck);
-    if (cap) capFall(cap);   // кнопка працює як завжди, а сніг з неї осипається
+    if (cap) capFall(cap, e);   // кнопка працює як завжди, а сніг з неї осипається
     const free = sc.contains(e.target) && (!e.target.closest(TAPS) || e.target.closest('.dz'));
     const at = q => free && [...app.querySelectorAll(q)].find(p => { const r = p.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
     const b = at('.fig.pal:not(.gone)') || e.target.closest?.('[data-act]') || at('#decor>.tap');
