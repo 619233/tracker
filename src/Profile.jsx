@@ -17,7 +17,7 @@ function Account({ sync }) {
   const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
   // код введено повністю (6 цифр — довжина в Supabase) — входимо самі; пробіли зі вставленого тексту прибираємо
