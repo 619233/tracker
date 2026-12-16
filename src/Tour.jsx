@@ -15,8 +15,8 @@ export function Tour({ tab, setTab, onDone }) {
   // i — куди йдемо, cur — що зараз показано. Перехід: картка тихо зникає → підсвітка перепливає → картка зʼявляється
   const [i, setI] = useState(0), [cur, setCur] = useState(0), [shown, setShown] = useState(false);
   const [r, setR] = useState(null), [ready, setReady] = useState(false), [out, setOut] = useState(false), [veil, setVeil] = useState(false), btn = useRef(), card = useRef();
-  // кінець: усе плавно розчиняється, і лише тоді знайомство закривається
-  const finish = () => { setShown(false); setOut(true); setTimeout(onDone, OUT); };
+  // кінець: усе плавно розчиняється, і лише тоді знайомство закривається — на початку «Сьогодні»
+  const finish = () => { document.getElementById('scroll').scrollTo({ top: 0, behavior: 'smooth' }); setShown(false); setOut(true); setTimeout(onDone, OUT); };
   const [need, sels, key] = STEPS[cur], last = cur === STEPS.length - 1;
   useEffect(() => {
     if (i === cur) return;
@@ -25,7 +25,7 @@ export function Tour({ tab, setTab, onDone }) {
   // інша вкладка: спершу затемнення густішає (вуаль), під ним тихо міняємо вкладку — без «знімка» й ривка
   useEffect(() => {
     if (tab === need) return;
-    setVeil(true); const tm = setTimeout(() => { setTab(need); scrollTo(0, 0); }, VEIL); return () => clearTimeout(tm);
+    setVeil(true); const tm = setTimeout(() => { setTab(need); document.getElementById('scroll').scrollTop = 0; }, VEIL); return () => clearTimeout(tm);
   }, [cur]);
   // підсвітка стежить за елементом: прокрутити до нього, міряти, коли все вляглося — показати картку
   useLayoutEffect(() => {
