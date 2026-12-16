@@ -658,12 +658,12 @@ button.msg.saved:hover{background:var(--soft)}
 /* знайомство для новачка: затемнення з «віконцем» навколо потрібної частини + картка з поясненням */
 .tour{position:fixed;inset:0;z-index:40;animation:tourIn .7s ease both}
 /* поява й зникнення знайомства — затемнення наростає / розчиняється, без ривка */
-.tour.out{animation:tourOut .65s ease forwards;pointer-events:none}
+.tour.out{animation:tourOut 1.2s cubic-bezier(.45,0,.55,1) forwards;pointer-events:none}
 @keyframes tourIn{from{opacity:0}}
 @keyframes tourOut{to{opacity:0}}
 /* вуаль: поки міняється вкладка, затемнення густішає й закриває «віконце» — зміну сторінки не видно */
-.tour.veil .tour-hole{box-shadow:0 0 0 200vmax rgba(8,10,22,.94);background:rgba(8,10,22,.94);transition:box-shadow .42s,background .42s}
-.tour-hole{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(8,10,22,.62);transition:left .7s,top .7s,width .7s,height .7s,box-shadow .42s,background .42s;transition-timing-function:cubic-bezier(.45,0,.2,1);pointer-events:none}
+.tour.veil .tour-hole{box-shadow:0 0 0 200vmax rgba(8,10,22,.94);background:rgba(8,10,22,.94);transition:box-shadow .65s ease-in-out,background .65s ease-in-out}
+.tour-hole{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(8,10,22,.62);transition:left .7s,top .7s,width .7s,height .7s,box-shadow .8s,background .8s;transition-timing-function:cubic-bezier(.45,0,.2,1);pointer-events:none}
 .tour-card{position:fixed;background:var(--card);color:var(--text);border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px #0006;opacity:0;transform:translateY(6px);transition:opacity .26s ease,transform .4s ease}
 .tour-card.on{opacity:1;transform:none;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.7,.3,1)}
 .tour-card small{color:var(--sub);font-size:11px}
