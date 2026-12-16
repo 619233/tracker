@@ -12,7 +12,8 @@ button{cursor:pointer}
 
 .app{position:relative;width:100%;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden;
   transition:background .3s,color .3s;container-type:inline-size}
-.scroll{height:100%;overflow-y:auto;overflow-x:hidden;padding:22px 16px 120px;scrollbar-width:none}
+/* вбік гортаємо самі (свайп в App.jsx): без touch-action телефон забирає цей рух собі */
+.scroll{touch-action:pan-y pinch-zoom;height:100%;overflow-y:auto;overflow-x:hidden;padding:22px 16px 120px;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
 
 /* шапка */
@@ -604,9 +605,9 @@ button.msg.saved:hover{background:var(--soft)}
 .msg.dots{display:flex;gap:4px}
 .msg.dots i{width:6px;height:6px;border-radius:50%;background:var(--sub);animation:asDot 1s infinite}
 .msg.dots i:nth-child(2){animation-delay:.15s}.msg.dots i:nth-child(3){animation-delay:.3s}
-.say{display:flex;gap:8px}
-.say input{flex:1;min-width:0;border:0;background:var(--soft);color:var(--text);border-radius:14px;padding:10px 12px;font-size:16px;outline-color:var(--acc)}
-.say button{width:42px;flex:none;border:0;border-radius:14px;display:grid;place-items:center}
+.say{display:flex;gap:8px;align-items:flex-end}
+.say textarea{flex:1;resize:none;max-height:30vh;font-family:inherit;line-height:1.4;min-width:0;border:0;background:var(--soft);color:var(--text);border-radius:14px;padding:10px 12px;font-size:16px;outline-color:var(--acc)}
+.say button{width:42px;height:42px;flex:none;border:0;border-radius:14px;display:grid;place-items:center}
 .say .micb{background:var(--soft);color:var(--text)}
 .say .micb.rec{background:var(--low);color:#fff;animation:asPulse 1s infinite}
 .say .send{background:var(--acc);color:var(--card)}

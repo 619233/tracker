@@ -1,7 +1,7 @@
 // Асистент дня (етап 6): розповідь голосом чи текстом → одразу записано в день.
 // Рядок «✓ Сон: 7 год» — тап, щоб виправити; або просто сказати «насправді сон 8».
 // Зміни самого трекера (цілі, звички, регулярні задачі, задачі на інші дні) — лише після «Так».
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
 import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
@@ -13,7 +13,7 @@ import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
-const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і надсилаємо самі; звичайно людина натискає мікрофон
+const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і мікрофон вимикається сам; звичайно його натискає людина
 const NEED = ['sleep', 'water', 'stress', 'energy', 'mood', 'well', 'thought'];   // що має бути в дні — про пропущене асистент питає одним повідомленням
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
 
@@ -67,8 +67,10 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
   const voice = s.settings.voice, mute = voice.off;   // голос і швидкість вибирають у «Профілі»
   const bot = (txt, ...clips) => { say({ bot: txt }); speak(clips, voice); };   // clips — озвучені фрази з voice.js
 
-  useEffect(() => { speak(['hello'], voice); inp.current?.focus(); return () => { done.current = true; hush(); sr.current?.abort(); }; }, []);
+  useEffect(() => { speak(['hello'], voice); if (matchMedia('(pointer: fine)').matches) inp.current?.focus(); return () => { done.current = true; hush(); sr.current?.abort(); }; }, []);
   useEffect(() => { chat.current.scrollTop = chat.current.scrollHeight; }, [msgs, busy]);
+  // поле росте разом із текстом: сказане голосом видно все, щоб перевірити перед надсиланням
+  useLayoutEffect(() => { const el = inp.current; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; if (rec) el.scrollTop = el.scrollHeight; }, [text, rec]);
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
 
   // наступне питання про те, чого бракує в дні (або null — усе є)
@@ -79,6 +81,7 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
   const last = useRef({ txt: '', at: 0 });
   const send = async raw => {
     const txt = raw.trim(); if (!txt || busy) return;
+    cut.current();
     // той самий текст удруге за 20 с — це повтор (голос на Android, подвійний тап), не нове прохання
     if (txt === last.current.txt && Date.now() - last.current.at < 20000) return setText('');
     last.current = { txt, at: Date.now() };
@@ -142,13 +145,16 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
 
   // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).
   // Chrome (особливо на Android) сам вимикає мікрофон на паузі — тоді одразу вмикаємо знову й дописуємо далі.
+  // Сказане лишається в полі: людина перевіряє, виправляє й надсилає стрілкою.
   // Запобіжник: SILENCE мс тиші — вважаємо, що договорив. Після тапу на рядок текст дописується до «Сон: ».
+  const cut = useRef(() => {});   // надіслали або почали правити, не вимкнувши мікрофон, — далі не слухаємо
   const listen = () => {
     if (rec) { done.current = true; return sr.current?.stop(); }
     hush();
     done.current = false;
-    let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false;   // over — запис уже надіслано: пізні шматки ігноруємо
+    let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false;   // over — запис закінчено: пізні шматки ігноруємо
     const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { done.current = true; sr.current?.stop(); }, SILENCE); };
+    cut.current = () => { if (over) return; over = done.current = true; clearTimeout(quiet); setRec(false); sr.current?.abort(); };
     const start = () => {
       const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
       r.onresult = e => { if (over || r.ended) return; heard = joinSpeech(e.results); any = true; setText(pre + heard); wait(); };   // Android шле шматки й після зупинки
@@ -157,11 +163,11 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
         done.current = true; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say({ bot: t('as_mic_denied') });
       };
       r.onend = () => {
-        if (r.ended) return; r.ended = true;   // одна сесія — один кінець (захист від подвійного надсилання)
+        if (over || r.ended) return; r.ended = true;   // одна сесія — один кінець (захист від подвійного надсилання)
         if (heard) { pre += heard + ' '; heard = ''; }
         if (!done.current) return start();
         clearTimeout(quiet); setRec(false); over = true;
-        if (any) send(pre); else say({ bot: t('as_nospeech') });
+        if (any) setText(pre.trim()); else say({ bot: t('as_nospeech') });
       };
       r.start();
     };
@@ -202,7 +208,8 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
         <form class="say" onSubmit={e => { e.preventDefault(); send(text); }}>
           <button type="button" class={`micb ${rec ? 'rec' : ''}`} disabled={!SR} aria-pressed={rec}
             aria-label={SR ? t('as_voice') : t('as_novoice')} title={SR ? t('as_voice') : t('as_novoice')} onClick={listen}><Icon n="mic" /></button>
-          <input ref={inp} value={text} onInput={e => setText(e.currentTarget.value)} placeholder={rec ? t('as_listen') : t('as_ph')} autocomplete="off" aria-label={t('as_ph')} />
+          <textarea ref={inp} rows="1" enterkeyhint="send" value={text} onInput={e => { cut.current(); setText(e.currentTarget.value); }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(text); } }} placeholder={rec ? t('as_listen') : t('as_ph')} autocomplete="off" aria-label={t('as_ph')} />
           <button class="send" aria-label={t('as_send')} title={t('as_send')} disabled={busy}><Icon n="send" /></button>
         </form>
         <small class="priv">🔒 {t('as_priv')}</small>

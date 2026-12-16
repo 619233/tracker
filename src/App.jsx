@@ -125,7 +125,8 @@ export function App() {
   useEffect(() => {
     const el = scroll.current; let sw = null, drag = null;
     const down = e => {
-      sw = e.target.closest('input,textarea,button,form,.chips,.tags') ? null : { x: e.clientX, y: e.clientY };
+      // пальцем можна почати й на кнопці: рух убік браузер тапом не вважає
+      sw = e.target.closest(`input,textarea,form,.chips,.tags${e.pointerType === 'mouse' ? ',button' : ''}`) ? null : { x: e.clientX, y: e.clientY };
       const row = e.target.closest('.task'); if (!row || e.target.closest('button') || e.button > 0) return;
       drag = { row, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse' };
       if (drag.touch) drag.timer = setTimeout(startDrag, 300);   // палець: утримати 0,3 с
