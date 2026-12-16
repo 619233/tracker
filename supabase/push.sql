@@ -56,7 +56,7 @@ language sql security definer set search_path = '' as $$
   returning p.endpoint
 $$;
 
--- Після надсилання: мертві підписки видалити, невдалі — спробувати ще раз через 5 хв (поки не минуло 15 хв)
+-- Після надсилання: мертві підписки видалити, невдалі — спробувати ще раз через хвилину (поки не минуло 15 хв)
 create or replace function public.remind_fix(gone text[], retry text[]) returns void
 language sql security definer set search_path = '' as $$
   delete from public.push_subs where endpoint = any(gone);
@@ -67,8 +67,8 @@ revoke all on function public.remind_fix(text[], text[]) from public, anon, auth
 grant execute on function public.remind_due() to service_role;
 grant execute on function public.remind_fix(text[], text[]) to service_role;
 
--- Запуск кожні 5 хв; раз на добу прибираємо журнал запусків, щоб не ріс
+-- Запуск щохвилини, щоб нагадування приходило у вибраний час; раз на добу прибираємо журнал запусків, щоб не ріс
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
-select cron.schedule('remind', '*/5 * * * *', $$ select net.http_post(url := 'PROJECT_URL/functions/v1/remind') $$);
+select cron.schedule('remind', '* * * * *', $$ select net.http_post(url := 'PROJECT_URL/functions/v1/remind') $$);
 select cron.schedule('cron-clean', '17 3 * * *', $$ delete from cron.job_run_details where end_time < now() - interval '7 days' $$);

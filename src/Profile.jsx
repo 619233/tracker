@@ -14,21 +14,21 @@ import { notifyTexts } from './notify.js';
 // акаунт і синхронізація (Supabase): email → лист із кодом і посиланням → вхід.
 // Код — головний шлях: на Android посилання з Gmail відкривається двічі й «згорає» до того, як дійде до застосунку. Без налаштованого Supabase картки немає.
 function Account({ sync }) {
-  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
+  const [mail, setMail] = useState(''), [sent, setSent] = useState(false), [code, setCode] = useState(''), [msg, setMsg] = useState(() => (/error_code=/.test(location.hash) ? t('acc_bad_link') : '')), [wait, setWait] = useState(false);
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
     setWait(false);
   };
-  // код введено повністю (8 цифр — Email OTP Length у Supabase) — входимо самі; показуємо парами «44 12 …», зайве відкидаємо
+  // код — 8 цифр (Email OTP Length у Supabase): щойно введено всі — входимо самі
+  const enter = v => act(() => verifyCode(mail.trim(), v));
+  // курсора не видно, тож він завжди після останньої цифри (виділене не чіпаємо — його можна замінити)
+  const toEnd = ({ currentTarget: el }) => el.selectionStart === el.selectionEnd && el.setSelectionRange(8, 8);
   const typed = e => {
-    const el = e.currentTarget, v = el.value.replace(/\D/g, '').slice(0, 8), view = v.replace(/\d\d(?=\d)/g, '$& ');
-    if (view !== el.value) {
-      const n = Math.min(8, el.value.slice(0, el.selectionStart).replace(/\D/g, '').length), at = n && n + Math.ceil(n / 2) - 1;   // курсор — після тієї самої цифри
-      el.value = view; el.setSelectionRange(at, at);
-    }
-    if (v.length === 8 && !wait && v !== el.was) el.form.requestSubmit?.();   // старий браузер без requestSubmit — лишається кнопка
-    el.was = v;   // зайва, 9-та цифра не має надсилати той самий код ще раз
+    const v = e.currentTarget.value.replace(/\D/g, '').slice(0, 8);
+    e.currentTarget.value = v;
+    if (v === code) return;
+    setCode(v); if (v.length === 8 && !wait) enter(v);
   };
   if (sync.st === 'off') return null;
   if (sync.email) return <>
@@ -40,14 +40,19 @@ function Account({ sync }) {
   // після надсилання — лише поле коду; «Надіслати ще раз» і «Інший email» — тихі кнопки нижче, щоб не зачепити випадково
   if (sent) return <>
     <p class="note">{t('acc_sent', mail.trim())}</p>
-    <form class="add stack" onSubmit={e => { e.preventDefault(); act(() => verifyCode(mail.trim(), e.currentTarget.code.value.replace(/\D/g, ''))); }}>
-      <input name="code" inputMode="numeric" pattern="([0-9]{2} ?){4}" required placeholder={t('acc_code')} aria-label={t('acc_code')} autocomplete="one-time-code" onInput={typed} />
+    <form class="add stack" onSubmit={e => { e.preventDefault(); enter(code); }}>
+      {/* справжнє поле одне (прозоре, поверх клітинок): тому працюють вставлення, автозаповнення й читач екрана */}
+      <div class="code">
+        {Array.from({ length: 8 }, (_, i) => <i key={i} aria-hidden="true" class={i === Math.min(code.length, 7) ? 'on' : ''}>{code[i]}</i>)}
+        <input name="code" inputMode="numeric" pattern="[0-9]{8}" required value={code} aria-label={t('acc_code')} autocomplete="one-time-code" onInput={typed}
+          onClick={toEnd} onKeyUp={toEnd} />
+      </div>
       <button class="primary" disabled={wait}>{t('acc_enter')}</button>
     </form>
     {msg && <p class="note" role="alert">{msg}</p>}
     <div class="quiet">
       <button type="button" disabled={wait} onClick={() => act(() => sendLink(mail.trim()))}>{t('acc_again')}</button>
-      <button type="button" disabled={wait} onClick={() => { setSent(false); setMsg(''); }}>{t('acc_other')}</button>
+      <button type="button" disabled={wait} onClick={() => { setSent(false); setCode(''); setMsg(''); }}>{t('acc_other')}</button>
     </div>
   </>;
   return <>
