@@ -1,6 +1,6 @@
 // Захист від ботів (Cloudflare Turnstile) перед надсиланням листа з кодом: без нього хтось міг би вичерпати ліміт листів.
 // Ключ сайту публічний (приватний — лише в Supabase → Attack Protection). Порожній — перевірки немає, вхід працює як раніше.
-export const SITE_KEY = '';
+export const SITE_KEY = '0x4AAAAAAGyfKwgpIdjIrtQu';
 
 let api;   // скрипт Cloudflare вантажимо лише тоді, коли людина просить код
 const loadApi = () => (api ??= new Promise((ok, no) => {
