@@ -1,5 +1,5 @@
 /* Стилі перенесено з макета сьогодні.html (без асистента й сезонів — вони в наступних етапах) */
-.app{--bg:#F7F5F0;--card:#FFFFFF;--soft:#EFECE5;--text:#1E1E1E;--sub:#7A7466;--line:#E4DFD4;--ring:#E7E3D9;
+.app{--bg:#F7F5F0;--card:#FFFFFF;--soft:#EFECE5;--text:#1E1E1E;--sub:#676154;--line:#E4DFD4;--ring:#E7E3D9;
   --low:#B5645A;--mid:#A67C1A;--high:#4C8C5E;--shadow:0 1px 2px #0000000a,0 6px 20px #0000000f}
 .app.dark{--bg:#14182B;--card:#1E2440;--soft:#262D4F;--text:#E8EAF6;--sub:#A0A6C8;--line:#323A62;--ring:#2E3659;
   --low:#E58A8A;--mid:#E3C26B;--high:#7FD1A0;--shadow:none}

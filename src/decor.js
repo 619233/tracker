@@ -2,7 +2,7 @@
    Модуль малює прикраси поверх DOM, який намалював Preact: фон (#decor), фігурки, гілки, кучки, сніг, гірлянди, знахідку.
    App перед кожним малюванням кличе setDeco(...) (тема, дата, вкладка, звук), а після — placeDeco() і applyDeco().
    Тема: fall — що падає фоном; figs — набір фігурок (щодня 4 випадкові); pile — кучка; branch — гілка на кутку картки;
-   find — «знахідка дня»; scene — ілюстрація порожніх екранів (лише анімація, без тапів).
+   find — «знахідка дня», у кожної теми своя; scene — ілюстрація порожніх екранів (лише анімація, без тапів).
    Фігурка F(емодзі, 'назва УКР|РУС|EN', анімація тапу, ['репліка УКР|РУС|EN', …], {k — як рухається кожен 3-й тап: fly/walk/roll;
    або особлива поведінка, bits — на що розлітається від 6 швидких тапів (sway — неживе, замість вибуху гойдається), snd — звук (немає — тихо),
    goo — «стікає» (торт, тістечко, гарбуз, мед), rt — емодзі дивиться вправо, hot — пара, candle, lit}; репліка '||' — «не говорить») */
@@ -10,7 +10,7 @@ import { pic, picUrl, preload, picText, EMO } from './fluent.js';
 import { WOLF, DOG } from './pals.js';
 import { t, li } from './i18n.js';
 import { buzz, calm } from './fx.js';
-import { findAward, findCount, findsClosed } from './calc.js';
+import { findAward, findFam, findCount, findsClosed } from './calc.js';
 
 // рядок 'УКР|РУС|EN|ITA'; якщо перекладу немає — береться англійський
 const P4 = s => { const a = s.split('|'); while (a.length < 4) a.push(a[2] ?? ''); return a; };
@@ -63,7 +63,7 @@ export const DECO = {
     F('🐑', 'Ягнятко|Ягнёнок|Lamb|Agnellino', 'p-jump', ['Бе-е! 🐑|Бе-е! 🐑|Baa! 🐑|Beee! 🐑', 'Бе-е-е…|Бе-е-е…|Baa-a-a…|Be-e-e…'], { k: 'walk', bits: ['wool', 'wool', 'wool'], snd: 'bleat' }),
     F('🐐', 'Коза з вертепу|Коза из вертепа|Nativity goat|Capra del presepe', 'p-jump', ['Де коза ходить, там жито родить 🌾|Где коза ходит, там рожь родит 🌾|Where the goat walks, the rye grows 🌾|Dove passa la capra, cresce la segale 🌾', 'Ме-е!|Ме-е!|Meh-eh!|Meee!'], { k: 'walk', bits: ['🌾', 'wool'], snd: 'bleat' }),
     F('🫖', 'Узвар|Узвар|Uzvar|Uzvar', 'p-sip', ['Узвар! 🍐|Узвар! 🍐|Uzvar! 🍐|Uzvar! 🍐', 'Кутя і узвар 🥣|Кутья и узвар 🥣|Kutia and uzvar 🥣|Kutia e uzvar 🥣'], { hot: 1, bits: ['🍐', '✨'], snd: 'sip' })] },
-  newyear: { ...WIN, garland: 1, scene: 'fir', find: '🎁', figs: [
+  newyear: { ...WIN, garland: 1, scene: 'fir', find: '🎉', figs: [
     F('🎄', 'Ялинка|Ёлочка|Christmas tree|Albero di Natale', 'p-glow', ['Хо-хо-хо! 🎅|Хо-хо-хо! 🎅|Ho-ho-ho! 🎅|Oh-oh-oh! 🎅', 'З Новим роком! 🎆|С Новым годом! 🎆|Happy New Year! 🎆|Buon anno! 🎆'], { bits: ['bauble', '⭐', '✨'], snd: 'chime' }),
     F('🎁', 'Подарунок|Подарок|Gift|Regalo', 'p-jump', ['Сюрприз! 🎉|Сюрприз! 🎉|Surprise! 🎉|Sorpresa! 🎉', 'Що всередині?|Что внутри?|What’s inside?|Cosa c’è dentro?'], { bits: ['confetti', '🎀', '✨'], snd: 'pop' }),
     F('🧸', 'Ведмедик|Мишка|Teddy bear|Orsacchiotto', 'p-wiggle', ['Обійми! 🤗|Обнимашки! 🤗|Hugs! 🤗|Abbracci! 🤗'], { bits: ['fluff', '💛'] }),
@@ -150,7 +150,7 @@ export const DECO = {
     F('🪿', 'Гуска|Гусь|Goose|Oca', 'p-honk', ['Га-га-га!|Га-га-га!|Honk-honk!|Qua-qua-qua!'], { k: 'walk', bits: ['feather', 'feather'] }),
     F('🥨', 'Брецель|Брецель|Pretzel|Brezel', 'p-wiggle', ['Солоний 🧂|Солёный 🧂|Salty 🧂|Salato 🧂'], { bits: ['crumb', 'crumb'] }),
     F('🕯️', 'Свічка|Свеча|Candle|Candela', 'p-flicker', ['Тепле світло 🕯️|Тёплый свет 🕯️|Warm light 🕯️|Luce calda 🕯️'], { candle: 1, bits: ['ember', '✨'] })] },
-  birthday: { fall: 'balloon', family: 'birthday', scene: 'cake', find: '🎁', figs: [
+  birthday: { fall: 'balloon', family: 'birthday', scene: 'cake', find: '🍰', figs: [
     F('🎂', 'Торт|Торт|Cake|Torta', 'p-dance', ['З днем народження! 🎉|С днём рождения! 🎉|Happy birthday! 🎉|Buon compleanno! 🎉', 'Загадай бажання 🕯️|Загадай желание 🕯️|Make a wish 🕯️|Esprimi un desiderio 🕯️'], { goo: '#fde7ef', bits: ['🍰', '🍓', '🍒', '🕯️'], snd: 'party' }),
     F('🥳', 'Святкуємо|Празднуем|Party|Festa', 'p-dance', ['Ура! 🥳|Ура! 🥳|Hooray! 🥳|Evviva! 🥳'], { bits: ['confetti', '🎉'], snd: 'party' }),
     F('🎁', 'Подарунок|Подарок|Gift|Regalo', 'p-jump', ['Сюрприз! 🎁|Сюрприз! 🎁|Surprise! 🎁|Sorpresa! 🎁'], { bits: ['confetti', '🎀'], snd: 'pop' }),
@@ -837,7 +837,7 @@ function scatter(b) {
 }
 // знахідки (дати зберігає App у settings.findDays): ачівка теми (findAward) й за кожен закритий прихований пункт цілей
 function findTap(b) {
-  const fam = DECO[decoKey()].family, n = findCount(cfg.st, fam) + 1, d = cfg.date; if (found === d) return; buzz(); play('find');
+  const d = cfg.date, fam = findFam(cfg.st, d, DECO[decoKey()].family), n = findCount(cfg.st, fam) + 1; if (found === d) return; buzz(); play('find');
   found = d; b.style.animation = 'none';
   b.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.6)', offset: .4 }, { transform: 'translateY(-20px) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => b.remove();
   splash(b, ['✨', '⭐', '✨'], 8, 45, false); bubble(b, t('d_found', n));

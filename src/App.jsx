@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isoDate, addDays, weekday, move, clamp, fullDay, dayPct, addRegular, dayEmpty, seasonKey, planMonday } from './calc.js';
+import { isoDate, addDays, weekday, move, clamp, fullDay, dayPct, addRegular, dayEmpty, seasonKey, isSouth, planMonday } from './calc.js';
 import { setDeco, placeDeco, applyDeco, initDecor } from './decor.js';
 import { themeVars } from './theme.js';
 import { Icon } from './icons.jsx';
@@ -275,7 +275,7 @@ export function App() {
   const { dark, acc, lang, welcomed, season, sound, birthday, country, easter } = v.settings;
   setLang(lang);   // мова для t() — до малювання дочірніх компонентів
   // тема сезону/свята за датою (null — вимкнено); знахідка зберігає свою дату
-  setDeco({ key: season && welcomed ? seasonKey(date, birthday, country, easter) : null, date, today, tab, sound, st: v.settings,
+  setDeco({ key: season && welcomed ? seasonKey(date, birthday, country, easter, isSouth(v.settings)) : null, date, today, tab, sound, st: v.settings,
     onFind: (fam, d) => update(n => { (n.settings.findDays ??= {})[d] = fam; }) });
   useEffect(() => { document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#14182B' : '#F7F5F0'); }, [dark]);
   // вкладка «Сьогодні» — завжди сьогоднішній день; повторний тап по відкритій вкладці повертає її в «зараз» (цей тиждень, цей рік)

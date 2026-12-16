@@ -121,8 +121,8 @@ export function westEasterDate(y) {
 }
 // тема оформлення за датою 'YYYY-MM-DD'; birthday — 'MM-DD' з «Профілю» (має перевагу над усім);
 // country — чиї свята: ua (типово), pl, de (Німеччина, Австрія, Швейцарія), us, ca, gb (Британія, Ірландія), none (інша країна — лише спільні);
-// easter — для none: 'west' (типово) чи 'orth' (Молдова, Румунія, Греція…)
-export function seasonKey(iso, birthday, country = 'ua', easter = 'west') {
+// easter — для none: 'west' (типово) чи 'orth' (Молдова, Румунія, Греція…); south — Південна півкуля: пори року навпаки, свята за датою
+export function seasonKey(iso, birthday, country = 'ua', easter = 'west', south = false) {
   if (birthday && iso.slice(5) === birthday) return 'birthday';
   const d = parseIso(iso), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), md = m * 100 + day, c = country;
   const orth = c === 'ua' || (c === 'none' && easter === 'orth');
@@ -143,10 +143,11 @@ export function seasonKey(iso, birthday, country = 'ua', easter = 'west') {
   if (c === 'pl' && md >= 1010 && md <= 1011) return 'plindep';    // День Незалежності Польщі, 11 листопада
   if (c === 'de' && md >= 1010 && md <= 1011) return 'martin';     // День святого Мартіна, 11 листопада
   if (md >= 929 && md <= 1001) return 'halloween';
-  return seasonOf(iso);
+  return seasonOf(iso, south);
 }
 const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
-const seasonOf = iso => SEASONS[Math.floor(+iso.slice(5, 7) % 12 / 3)];
+const seasonOf = (iso, south) => SEASONS[(Math.floor(+iso.slice(5, 7) % 12 / 3) + (south ? 2 : 0)) % 4];
+export const isSouth = st => st.country === 'none' && !!st.south;   // усі країни зі списку — у Північній півкулі
 
 // ── Етап 5: рік і архів ──
 // Як лист «Місяць і рік» таблиці: тиждень належить місяцю й року свого понеділка;
@@ -189,9 +190,11 @@ export function findGoals(st, kind, iso) {
   const inside = kind === 'week' ? d => mondayOf(d) === mondayOf(iso) : d => d.startsWith(iso.slice(0, kind === 'year' ? 5 : 8));
   const days = Object.keys(st.findDays || {}).filter(inside).sort(), need = NEED[kind];
   const item = (season, n) => ({ season, n: Math.min(n, need), need, done: n >= need });
-  if (kind !== 'year') return days.length ? [item(seasonOf(days[0]), days.length)] : [];
-  return SEASONS.map(k => item(k, days.filter(d => seasonOf(d) === k).length + (k === 'winter' && iso.startsWith('2026') ? oldFinds(st) : 0))).filter(x => x.n);
+  if (kind !== 'year') return days.length ? [item(seasonOf(days[0], isSouth(st)), days.length)] : [];
+  return SEASONS.map(k => item(k, days.filter(d => seasonOf(d, isSouth(st)) === k).length + (k === seasonOf('2026-12-01', isSouth(st)) && iso.startsWith('2026') ? oldFinds(st) : 0))).filter(x => x.n);
 }
+// чия ачівка: зимові й весняні свята (Різдво, Великдень…) ідуть у місцевий сезон, решта свят мають свою
+export const findFam = (st, iso, fam) => (SEASONS.includes(fam) ? seasonOf(iso, isSouth(st)) : fam);
 // скільки всього знахідок теми (для репліки й ачівок 3 / 7 / 15)
 export const findCount = (st, fam) => (st.finds?.[fam] || 0) + Object.values(st.findDays || {}).filter(f => f === fam).length;
 // чи дає знахідка в день iso ачівку теми: сезон і Гелловін — на 3 / 7 / 15-й, коротке свято — коли знайдено всі його дні цього року

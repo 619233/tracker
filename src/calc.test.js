@@ -365,3 +365,25 @@ describe('ачівка за знахідки теми', () => {
     }
   });
 });
+
+import { findFam } from './calc.js';
+import { DECO } from './decor.js';
+describe('Південна півкуля й різні знахідки', () => {
+  const S = { season: true, country: 'none', south: true };
+  it('пори року навпаки, свята на місці', () => {
+    expect(['2027-01-20', '2027-04-20', '2027-07-20', '2027-10-20'].map(d => seasonKey(d, '', 'none', 'west', true))).toEqual(['summer', 'autumn', 'winter', 'spring']);
+    expect(seasonKey('2027-12-25', '', 'none', 'west', true)).toBe('xmas');
+    expect(seasonKey('2027-01-20', '', 'none')).toBe('winter');
+  });
+  it('пункт цілей і ачівка — теж за місцевим сезоном', () => {
+    const days = { '2027-07-19': 'winter', '2027-12-25': 'summer' };
+    expect(findGoals({ ...S, findDays: days }, 'year', '2027-01-01').map(x => [x.season, x.n])).toEqual([['winter', 1], ['summer', 1]]);
+    expect(findGoals({ ...S, findDays: days }, 'month', '2027-07-01')[0].season).toBe('winter');
+    expect(findGoals({ ...S, country: 'ua', findDays: days }, 'month', '2027-07-01')[0].season).toBe('summer');   // вибрали країну — півкуля не діє
+    expect([findFam(S, '2027-12-25', 'winter'), findFam({}, '2027-12-25', 'winter'), findFam(S, '2027-10-31', 'halloween')]).toEqual(['summer', 'winter', 'halloween']);
+  });
+  it('у кожного сезону й свята своя знахідка', () => {
+    const f = Object.entries(DECO).filter(([k]) => k !== 'xmas').map(([, d]) => d.find);   // xmas — те саме Різдво, що й christmas, для інших країн
+    expect(f.filter((x, i) => f.indexOf(x) !== i)).toEqual([]);
+  });
+});
