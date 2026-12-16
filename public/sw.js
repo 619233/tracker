@@ -1,10 +1,10 @@
 // Service worker: робота без інтернету.
 // Сторінка — спершу мережа (щоб оновлення приходили одразу), без мережі — збережена копія.
 // Файли й шрифти — з кешу, а в фоні оновлюються (stale-while-revalidate). Нову версію кешу — зміною VER.
-const VER = 'tracker-v6', MSG = 'tracker-msg';   // MSG — текст нагадування від застосунку (src/push.js)
+const VER = 'tracker-v7', MSG = 'tracker-msg';   // MSG — текст нагадування від застосунку (src/push.js)
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VER).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png'].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER && k !== MSG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -19,6 +19,12 @@ self.addEventListener('fetch', e => {
       if (res.ok && url.pathname === new URL('./', location).pathname) { const c = res.clone(); caches.open(VER).then(k => k.put('./', c)); }
       return res; })
       .catch(() => caches.match('./')));
+    return;
+  }
+  // маніфест — завжди свіжий: за ним телефон оновлює іконку встановленого трекера
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    e.respondWith(fetch(r.url, { cache: 'no-cache' }).then(res => { if (!res.ok) throw 0; const c = res.clone(); caches.open(VER).then(k => k.put('./manifest.webmanifest', c)); return res; })
+      .catch(() => caches.match('./manifest.webmanifest')));
     return;
   }
   // лише свій сайт і Google Fonts (шрифт Comfortaa)
