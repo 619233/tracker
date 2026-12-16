@@ -97,11 +97,13 @@ export function weekSummary(days) {
 
 // Регулярні задачі (з «Профілю»): у день потрапляють ті, що для його дня тижня й ще не додавались.
 // day.reg — id уже доданих регулярних, тож видалена вручну задача не повертається. Повертає true, якщо день змінено.
-export function addRegular(day, regular, wd, mkId) {
+// id задачі = id регулярної + дата: два пристрої додають ту саму задачу, а не дві
+export const regId = (id, date) => `${id}-${date}`;
+export function addRegular(day, regular, wd, date) {
   const add = regular.filter(r => r.wd === wd && !(day.reg || []).includes(r.id));
   if (!add.length) return false;
   day.tasks ??= [];
-  add.forEach(r => day.tasks.push({ id: mkId(), text: r.text, done: false }));
+  add.forEach(r => day.tasks.push({ id: regId(r.id, date), text: r.text, done: false }));
   day.reg = [...(day.reg || []), ...add.map(r => r.id)];
   return true;
 }
@@ -123,8 +125,9 @@ export function westEasterDate(y) {
 // country — чиї свята: ua (типово), pl, de (Німеччина, Австрія, Швейцарія), us, ca, gb (Британія, Ірландія), none (інша країна — лише спільні);
 // easter — для none: 'west' (типово) чи 'orth' (Молдова, Румунія, Греція…); south — Південна півкуля: пори року навпаки, свята за датою
 export function seasonKey(iso, birthday, country = 'ua', easter = 'west', south = false) {
-  if (birthday && iso.slice(5) === birthday) return 'birthday';
   const d = parseIso(iso), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), md = m * 100 + day, c = country;
+  // 29 лютого в невисокосний рік святкуємо 28-го
+  if (birthday && iso.slice(5) === (birthday === '02-29' && y % 4 ? '02-28' : birthday)) return 'birthday';
   const orth = c === 'ua' || (c === 'none' && easter === 'orth');
   const de = Math.round((d - (orth ? easterDate(y) : westEasterDate(y))) / 864e5);
   if (de >= -6 && de <= 1) return 'easter';   // Великодній тиждень

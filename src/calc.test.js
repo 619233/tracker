@@ -130,12 +130,11 @@ describe('етап 3', () => {
     expect(stressLevel(4, { sleep: 8, water: 2, stress: 3 })).toBe('var(--mid)');
   });
   it('регулярні задачі додаються один раз', () => {
-    let n = 0; const id = () => 'r' + n++;
     const R = [{ id: 'x', wd: 0, text: 'Спорт' }, { id: 'y', wd: 2, text: 'Звіт' }], day = { tasks: [] };
-    expect(addRegular(day, R, 0, id)).toBe(true);
+    expect(addRegular(day, R, 0, '2026-12-14')).toBe(true);
     expect(day.tasks.map(t => t.text)).toEqual(['Спорт']);
     day.tasks = [];                                  // видалили вручну
-    expect(addRegular(day, R, 0, id)).toBe(false);
+    expect(addRegular(day, R, 0, '2026-12-14')).toBe(false);
     expect(day.tasks).toEqual([]);
   });
   it('порожній день для нагадування', () => {
@@ -386,4 +385,13 @@ describe('Південна півкуля й різні знахідки', () =>
     const f = Object.entries(DECO).filter(([k]) => k !== 'xmas').map(([, d]) => d.find);   // xmas — те саме Різдво, що й christmas, для інших країн
     expect(f.filter((x, i) => f.indexOf(x) !== i)).toEqual([]);
   });
+});
+
+it('народжені 29 лютого святкують щороку', () => {
+  expect(['2027-02-28', '2028-02-28', '2028-02-29'].map(d => seasonKey(d, '02-29'))).toEqual(['birthday', 'winter', 'birthday']);
+});
+
+it('зіпсовані чи неповні збережені дані доповнюються, а не валять застосунок', async () => {
+  const { migrate } = await import('./store.js'), s = migrate({ settings: {}, days: {} }).settings;
+  expect([s.acc, s.dark, s.lang, s.habits.length]).toEqual([0, false, 'uk', 4]);
 });

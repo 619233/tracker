@@ -15,18 +15,21 @@ declare
   overwrite boolean := false;      -- false: додати лише те, чого немає; true: ще й замінити наявне записами з копії
   r record;
 begin
+  -- порожня клітинка CSV може прийти як null, '' чи 'null'
+  update public.backup_import set settings = case when settings like '{%' then settings end,
+    days = case when days like '[%' then days else '[]' end, weeks = case when weeks like '[%' then weeks else '[]' end;
   for r in select u.id, b.* from public.backup_import b join auth.users u on lower(u.email) = lower(b.email)
            where only_email = '' or lower(b.email) = lower(only_email) loop
     if overwrite then
       update public.settings set data = r.settings::jsonb where user_id = r.id and r.settings is not null;
-      update public.days t set data = x.data from json_to_recordset(coalesce(r.days, '[]')::json) as x(day date, data jsonb) where t.user_id = r.id and t.day = x.day;
-      update public.weeks t set data = x.data from json_to_recordset(coalesce(r.weeks, '[]')::json) as x(week date, data jsonb) where t.user_id = r.id and t.week = x.week;
+      update public.days t set data = x.data from json_to_recordset(r.days::json) as x(day date, data jsonb) where t.user_id = r.id and t.day = x.day;
+      update public.weeks t set data = x.data from json_to_recordset(r.weeks::json) as x(week date, data jsonb) where t.user_id = r.id and t.week = x.week;
     end if;
     insert into public.settings (user_id, data) select r.id, r.settings::jsonb
       where r.settings is not null and not exists (select 1 from public.settings where user_id = r.id);
-    insert into public.days (user_id, day, data) select r.id, x.day, x.data from json_to_recordset(coalesce(r.days, '[]')::json) as x(day date, data jsonb)
+    insert into public.days (user_id, day, data) select r.id, x.day, x.data from json_to_recordset(r.days::json) as x(day date, data jsonb)
       where not exists (select 1 from public.days t where t.user_id = r.id and t.day = x.day);
-    insert into public.weeks (user_id, week, data) select r.id, x.week, x.data from json_to_recordset(coalesce(r.weeks, '[]')::json) as x(week date, data jsonb)
+    insert into public.weeks (user_id, week, data) select r.id, x.week, x.data from json_to_recordset(r.weeks::json) as x(week date, data jsonb)
       where not exists (select 1 from public.weeks t where t.user_id = r.id and t.week = x.week);
   end loop;
 end $$;

@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ auth: null, fail: false, cloud: { settings: [{ data: { welcomed: true, toured: true }, updated_at: '2026-12-15T10:00:00Z' }] } }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: (...a) => (h.opts = a[2], {
   auth: { onAuthStateChange: f => { h.auth = f; }, storageKey: 'sb-x-auth-token', signOut: async () => ({ error: new Error('503') }) },
-  from: t => ({ select: () => Object.assign(Promise.resolve(h.fail ? { error: new Error('x') } : { data: h.cloud[t] || [] }), { gt: () => Promise.resolve({ data: [] }) }), upsert: async () => ({}) }),
+  from: t => ({ select: () => ({ order: () => ({ range: (a, b) => Object.assign(Promise.resolve(h.fail ? { error: new Error('x') } : { data: (h.cloud[t] || []).slice(a, b + 1) }), { gt: () => Promise.resolve({ data: [] }) }) }) }), upsert: rows => ({ select: async () => ({ data: rows }) }) }),
 }) }));
 
 it('first: так до першої спроби (і невдалої), далі — ні; дані приходять раніше за «ok»', async () => {
@@ -31,7 +31,7 @@ it('сесію з адреси сторінки не беремо; «Вийти�
   expect(location.reload).toHaveBeenCalled();
 });
 
-// settings синхронізуються цілим рядком, тож знахідки обох пристроїв обʼєднуємо, хто б не «переміг»
+// знахідки обох пристроїв обʼєднуємо, хто б не «переміг»
 it('злиття з хмарою не губить знахідок', async () => {
   const { merge } = await import('./sync.js');
   const mk = (acc, ...d) => ({ acc, habits: [], findDays: Object.fromEntries(d.map(x => [x, 'winter'])) });
@@ -47,4 +47,23 @@ it('злиття з хмарою не губить знахідок', async () =
   const s = { settings: mk(1, both[0]), days: {}, weeks: {} }, dirty = {};
   merge(s, [{ k: 's', data: mk(2, ...both) }], dirty, false, () => 7);
   expect(dirty).toEqual({});
+});
+
+it('правки двох пристроїв обʼєднуються: поля, відмітки, задачі, видалення', async () => {
+  const { merge3 } = await import('./sync.js'), T = (id, done = false) => ({ id, text: id, done });
+  const b = { tasks: [T('a'), T('b'), T('c')], habits: { h1: true }, sleep: 7, emo: ['сум'] };
+  const l = { tasks: [T('a', true), T('c'), T('l')], habits: { h1: true, h2: true }, sleep: 7, emo: ['сум'] };   // тут: a виконано, b видалено, l додано
+  const r = { habits: { h1: false }, sleep: 6, emo: [], tasks: [T('a'), T('b'), T('r')], mood: 1 };               // там: c видалено, r додано, сон і настрій
+  expect(merge3(b, l, r)).toEqual({ tasks: [T('a', true), T('l'), T('r')], habits: { h1: false, h2: true }, sleep: 6, emo: [], mood: 1 });
+  expect(merge3(b, b, r)).toBe(r); expect(merge3(b, l, b)).toBe(l);
+  expect(merge3({ thought: '' }, { thought: 'тут' }, { thought: 'там' })).toEqual({ thought: 'тут' });   // те саме поле — цей пристрій
+});
+
+it('регулярна задача, що додалась сама, не стирає дня з іншого пристрою і не дублюється', async () => {
+  const { merge } = await import('./sync.js'), { addRegular } = await import('./calc.js');
+  const D = '2026-12-16', k = 'd:' + D, reg = [{ id: 'r', wd: 2, text: 'Прибирання' }], day = {}; addRegular(day, reg, 2, D);
+  const run = remote => { const s = { settings: { habits: [], regular: reg }, days: { [D]: structuredClone(day) }, weeks: {} }; merge(s, [{ k, data: remote }], { [k]: 1 }, false, () => 2); return s.days[D]; };
+  const phone = { sleep: 7, reg: ['r'], tasks: [{ id: 'r-' + D, text: 'Прибирання', done: true }, { id: 'x', text: 'ще', done: false }] };
+  expect(run(phone)).toEqual(phone);
+  expect(run({ ...phone, tasks: [phone.tasks[1]] }).tasks).toEqual([phone.tasks[1]]);   // там її видалили
 });

@@ -1,7 +1,7 @@
 // Етап 6: фрази-приклади з очікуваним результатом для запасних правил асистента + перевірка відповіді ШІ
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));   // без Supabase: правила працюють офлайн
-import { parseRules, clean, applyDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday, isSkip } from './assist.js';
+import { parseRules, clean, applyDay, undoDay, understand, joinSpeech, cleanOps, applyOps, quickAnswer, rulesCover, yesterday, isSkip } from './assist.js';
 
 import { setLang, tl } from './i18n.js';
 
@@ -217,4 +217,31 @@ describe('асистент без ШІ: російська, італійська
     ['ho mal di testa', { well: 3 }], ['slept seven and a half hours, two glasses of water, mood not great', { sleep: 7.5, water: 0.5, mood: 3 }],
     ["I didn't sleep 8 hours", {}], ['two coffees', {}],
   ])('«%s»', (txt, want) => expect(clean(parseRules(txt, ctx), ctx)).toEqual({ ...E, ...want }));
+});
+
+it('асистент: неіснуюча дата чи дивний ключ від ШІ не проходять', () => {
+  const c = { date: '2027-01-31', tasks: [], habits: [{ id: 'h', n: 'Читання' }], goals: {}, regular: [] };
+  expect(clean({ ops: [{ op: 'add_task', date: '2027-02-30', text: 'x' }, { op: 'habit_done', id: 'h', date: '2027-00-10' }, { op: 'set_norm', key: '__proto__', value: 3 }] }, c).ops).toEqual([]);
+});
+
+// як диктують голосом і чим плутали правила (великий тест 16.12.2026): невірне гірше, ніж нічого
+it.each([
+  ['сон вісім годин вода два літри стрес три енергія чотири', { sleep: 8, water: 2, stress: 3, energy: 4 }],
+  ['спав 7 годин випив 2 літри води стрес 3 енергія 4 настрій добре самопочуття добре', { sleep: 7, water: 2, stress: 3, energy: 4, mood: 1, well: 1 }],
+  ['спал 7.5 выпил полтора литра стресс 4 энергия 3 настроение хорошее', { sleep: 7.5, water: 1.5, stress: 4, energy: 3, mood: 1 }],
+  ['sonno 7 acqua 2 stress 4 energia 3 umore bene benessere bene', { sleep: 7, water: 2, stress: 4, energy: 3, mood: 1, well: 1 }],
+  ['stress 3 energy 4', { stress: 3, energy: 4 }], ['енергія після сну 4', { energy: 4 }],
+  ['спав 7 з половиною годин', { sleep: 7.5 }], ['slept 7 and a half hours', { sleep: 7.5 }], ['ho dormito 7 ore e mezza', { sleep: 7.5 }],
+  ['спав шість сім годин', { sleep: 6 }], ['спав 30 хвилин', { sleep: 0.5 }], ['спав 7 год 30 хв', { sleep: 7.5 }], ['спав пів восьмої', {}],
+  ['спав з 23 до 7', { sleep: 8 }], ['slept from 11 to 7', { sleep: 8 }], ['спала з 23:30 до 7', { sleep: 7.5 }],
+  ['випив 500 мл води', { water: 0.5 }], ['drank 1500 ml of water', { water: 1.5 }],
+  ['стрес високий', { stress: 8 }], ['енергія низька', { energy: 2 }], ['без стресу', {}], ['no stress', {}],
+  ['голова не болить', {}], ['настрій ні добрий ні поганий', {}], ['not bad mood', { mood: 1 }], ['non sono triste', {}],
+])('правила: «%s»', (text, want) => expect(clean(parseRules(text, ctx), ctx)).toEqual({ ...E, ...want }));
+
+it('«Скасувати» не чіпає доданого пізніше', () => {
+  const d = { tasks: [{ id: 'a', done: false }], habits: {}, sleep: 6, thought: '' }, prev = structuredClone(d), r = { sleep: 7, emo: [], tasks: ['a'], habits: ['h'], thought: 'Перша' };
+  const keys = applyDay(d, r); d.tasks.push({ id: 'b', done: true }); d.habits.x = true; d.thought += '\nДруга';
+  undoDay(d, r, prev, keys);
+  expect(d).toEqual({ tasks: [{ id: 'a', done: false }, { id: 'b', done: true }], habits: { h: false, x: true }, sleep: 6, thought: 'Друга' });
 });

@@ -19,7 +19,7 @@ function Account({ sync }) {
   const send = async () => sendLink(mail.trim(), await captcha(box.current, locale().slice(0, 2)));
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/captcha/i.test(e.message) ? t('acc_captcha') : /rate limit/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : !e.message || /fetch/i.test(e.message) ? t('acc_err') : e.message); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/captcha/i.test(e.message) ? t('acc_captcha') : /rate limit|only request this after/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : e.own ? e.message : t('acc_err')); }
     setWait(false);
   };
   // код — 8 цифр (Email OTP Length у Supabase): щойно введено всі — входимо самі
@@ -36,7 +36,7 @@ function Account({ sync }) {
   if (sync.email) return <>
     <p class="note">{t('acc_in', sync.email)}</p>
     <p class="note" role="status">{t('sync_' + sync.st)}{sync.unsent ? ` · ${t('sync_unsent', sync.unsent)}` : ''}</p>
-    <button class="ghost" disabled={wait} onClick={() => act(async () => { if (!(await signOut())) throw new Error(t('acc_unsent')); })}>{t('acc_out')}</button>
+    <button class="ghost" disabled={wait} onClick={() => act(async () => { if (!(await signOut())) throw Object.assign(new Error(t('acc_unsent')), { own: true }); })}>{t('acc_out')}</button>
     {msg && <p class="note" role="alert">{msg}</p>}
   </>;
   // після надсилання — лише поле коду; «Надіслати ще раз» і «Інший email» — тихі кнопки нижче, щоб не зачепити випадково
@@ -197,7 +197,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const st = s.settings, dark = st.dark, SHORT = tl('short');
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
-  const editHabit = (id, fn) => update(n => fn(n.settings.habits.find(h => h.id === id)));
+  const editHabit = (id, fn) => update(n => { const h = n.settings.habits.find(h => h.id === id); if (h) fn(h); });   // могли щойно видалити на іншому пристрої
 
   const addHabit = e => {
     e.preventDefault();
@@ -206,9 +206,11 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     update(n => { n.settings.habits.push({ id, e: '✅', n: n0 }); });
     hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.focus();
   };
+  // detail < 2 (нижче) — подвійний тап не має видалити ще й наступний рядок, що став на це місце
   // видалення — з «Повернути» 5 с (відмітки звички в днях лишаються, тож повернення нічого не губить)
   const delHabit = id => {
-    let u; update(n => { const l = n.settings.habits, i = l.findIndex(h => h.id === id); u = [i, l.splice(i, 1)[0]]; });
+    let u; update(n => { const l = n.settings.habits, i = l.findIndex(h => h.id === id); if (i >= 0) u = [i, l.splice(i, 1)[0]]; });
+    if (!u) return;
     onDeleted(t('deleted_x', u[1].n), () => update(n => { n.settings.habits.splice(u[0], 0, u[1]); }));
   };
   const addReg = e => {
@@ -218,7 +220,8 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     rIn.current.value = ''; rIn.current.focus();
   };
   const delReg = id => {
-    let u; update(n => { const l = n.settings.regular, i = l.findIndex(r => r.id === id); u = [i, l.splice(i, 1)[0]]; });
+    let u; update(n => { const l = n.settings.regular, i = l.findIndex(r => r.id === id); if (i >= 0) u = [i, l.splice(i, 1)[0]]; });
+    if (!u) return;
     onDeleted(t('deleted_x', u[1].text), () => update(n => { n.settings.regular.splice(u[0], 0, u[1]); }));
   };
 
@@ -258,7 +261,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
             <div key={h.id} class="row" data-id={h.id}>
               <input class="emo" value={h.e} aria-label={t('habit_emoji')} onChange={e => { const v = first(e.currentTarget.value); if (v) editHabit(h.id, x => { x.e = v; }); else e.currentTarget.value = h.e; }} />
               <input value={h.n} maxLength={40} aria-label={t('habit_name')} onChange={e => { const v = e.currentTarget.value.trim(); if (v) editHabit(h.id, x => { x.n = v; }); else e.currentTarget.value = h.n; }} />
-              <button class="del" onClick={() => delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
+              <button class="del" onClick={e => e.detail < 2 && delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
             </div>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
           <form class="add" onSubmit={addHabit}>
@@ -271,7 +274,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
           <p class="note">{t('reg_hint')}</p>
           {st.regular.map(r => (
             <div key={r.id} class="row"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
-              <button class="del" onClick={() => delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
+              <button class="del" onClick={e => e.detail < 2 && delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
           ))}
           <form class="add" onSubmit={addReg}>
             <select ref={rDay} aria-label={t('s_reg_day')}>{SHORT.map((d, i) => <option key={i} value={i}>{d}</option>)}</select>

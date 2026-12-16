@@ -243,7 +243,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .wrap .bars div{height:100%;display:flex;flex-direction:column;justify-content:flex-end}
 .wrap .bars i{display:block;border-radius:6px 6px 3px 3px;background:#fff;opacity:.35;height:calc(var(--h)*(100% - 18px) + 4px);transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
 .wrap .bars i.best{opacity:1}
-.wrap .bars span{display:block;text-align:center;font-size:10px;overflow:hidden;opacity:.8;margin-top:4px}
+.wrap .bars span{display:block;text-align:center;font-size:10px;overflow:hidden;opacity:.8;margin:4px -3px 0}
 @keyframes grow{from{transform:scaleY(0)}}
 .wrap .wr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .wrap .wr-grid div{background:#ffffff26;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -298,6 +298,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .switch input[type=checkbox]:checked::after{transform:translateX(18px)}
 .switch .bd{display:flex;gap:6px;min-width:0}
 .switch .bd select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}  /* довгий місяць не виходить за картку */
+.switch .bd select:first-child{flex:none}   /* а число видно завжди */
 .switch > span{min-width:0}
 .switch > select{flex:0 1 auto;min-width:0;max-width:62%;text-overflow:ellipsis}   /* довга назва країни не виходить за картку */
 .switch input[type=time],.switch select{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
@@ -366,11 +367,11 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .ym-cells button.fut{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .ym-cells button.now{box-shadow:0 0 0 1.5px var(--acc)}
 .ym-cells button:hover{transform:scale(1.5)}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}   /* на вузькій картці (планшет) — по дві, щоб слова не обрізались */
 .tile{background:var(--soft);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0}
 .tile .e{font-size:20px;line-height:1.2;white-space:nowrap}
 .tile b{font-size:13px;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile small{font-size:11px;color:var(--sub);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tile small{font-size:11px;letter-spacing:-.02em;color:var(--sub);margin:0 -4px;max-width:calc(100% + 8px);overflow:hidden;text-overflow:ellipsis}
 
 /* ══ Сезони і свята (з макета; код — src/decor.js) ══ */
 .scroll{position:relative;z-index:0}
@@ -649,7 +650,7 @@ button.msg.saved:hover{background:var(--soft)}
 .rows .undo .ic{width:13px;height:13px}
 .sheet header .left{font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
 /* «Висновок ШІ» на вкладці «Тиждень» */
-.ai-week p{margin:4px 0 10px;line-height:1.5;white-space:pre-line}
+.ai-week p{margin:4px 0 10px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .ai-week p.note{color:var(--sub);font-size:13px}
 .ai-week button.go{border:0;border-radius:12px;padding:8px 14px;font-size:13px;background:var(--acc);color:var(--card);font-weight:700}
 .ai-week button.go.again{background:var(--soft);color:var(--text);font-weight:600}

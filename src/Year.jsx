@@ -58,7 +58,8 @@ function AiYear({ s, y, update }) {
     }
     return { habits: H.map(h => h.n), norm: s.settings.norm, goals: (s.weeks[yearKey(y)]?.ygoals || []).map(g => ({ text: g.text, done: g.done })), months };
   };
-  return <AiCard s={s} slot={yearKey(y)} update={update} mode="year" data={data} sub={t('ay_sub')} openKey="tracker-ay-open" />;
+  // 1 січня буває понеділком (2029) — тоді в цьому ж рядку вже лежить висновок тижня
+  return <AiCard s={s} slot={yearKey(y)} f={weekday(yearKey(y)) ? 'ai' : 'yai'} update={update} mode="year" data={data} sub={t('ay_sub')} openKey="tracker-ay-open" />;
 }
 
 // 12 рядків-місяців по днях; насиченість кольору дня = % виконання дня.

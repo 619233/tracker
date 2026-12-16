@@ -90,18 +90,18 @@ export function WeekWrap({ s, monday, title = t('wrap') }) {
 }
 
 // Висновок ШІ (тиждень і рік): зв'язки в даних (сон ↔ настрій, звичка ↔ стрес), порівняння з минулим періодом, одна порада.
-// Текст зберігається в weeks[slot].ai і синхронізується — новий запит лише за кнопкою. data() — що надіслати ШІ.
-export function AiCard({ s, slot, update, mode, data, sub, openKey }) {
+// f — поле в weeks[slot]. Текст зберігається там і синхронізується — новий запит лише за кнопкою. data() — що надіслати ШІ.
+export function AiCard({ s, slot, f = 'ai', update, mode, data, sub, openKey }) {
   const [busy, setBusy] = useState(false), [why, setWhy] = useState(null);
   // згорнуто (лише заголовок і початок тексту) — за замовчуванням; вибір памʼятає цей пристрій
   const [open, setOpen] = useState(() => localStorage.getItem(openKey) === '1');
   const toggle = () => { localStorage.setItem(openKey, open ? '0' : '1'); setOpen(!open); };
-  const ai = s.weeks[slot]?.ai;
+  const ai = s.weeks[slot]?.[f];
   const ask = async () => {
     setBusy(true); setWhy(null);
     const { text, why } = await aiAdvice(mode, data(), s.settings.lang);
     setBusy(false);
-    if (text) { update(n => { (n.weeks[slot] ??= {}).ai = text; }); if (!open) toggle(); } else setWhy(why);
+    if (text) { update(n => { (n.weeks[slot] ??= {})[f] = text; }); if (!open) toggle(); } else setWhy(why);
   };
   return (
     <section class={`card ai-week o2 ${open ? 'open' : ''}`}>
@@ -179,7 +179,7 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
         </section>
       </div><div class="col">
         <section class="card o3"><h2>{t('habits')}</h2>
-          <div class="hm" role="table" aria-label={t('habits_week')}>
+          <div class="hm" role="group" aria-label={t('habits_week')}>
             {SHORT.map(d => <span key={d} class="hd">{d}</span>)}<span />
             {H.map(({ id, e, n }, i) => {
               const cnt = days.filter(d => d.habits[i]).length;

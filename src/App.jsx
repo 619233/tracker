@@ -3,9 +3,9 @@ import { isoDate, addDays, weekday, move, clamp, fullDay, dayPct, addRegular, da
 import { setDeco, placeDeco, applyDeco, initDecor } from './decor.js';
 import { themeVars } from './theme.js';
 import { Icon } from './icons.jsx';
-import { load, save, newId } from './store.js';
+import { load, save } from './store.js';
 import { t, setLang } from './i18n.js';
-import { sb, startSync, track } from './sync.js';
+import { sb, startSync, track, adopt } from './sync.js';
 import { pushOn, pushTexts } from './push.js';
 import { notifyTexts } from './notify.js';
 import { Ask } from './Ask.jsx';
@@ -47,11 +47,32 @@ export function App() {
   const st = useRef(); st.current = { date, tab, yr };
 
   // зміна даних: копія → правка → збереження (одразу, без чекання перемальовування)
+  // shortcut: копіюємо весь стан; за 10 років записів на слабкому телефоні це ~0,3 с на тап — тоді копіювати лише змінений день
   const update = fn => { const n = structuredClone(cur.current); fn(n); cur.current = n; save(n); track(n); setS(n); };
 
   // синхронізація з Supabase: дані з хмари приходять сюди (уже збережені в localStorage)
   const [sync, setSync] = useState({ st: 'off' });
   useEffect(() => startSync(() => cur.current, n => { cur.current = n; setS(n); }, setSync), []);
+  // трекер відкрито ще в одній вкладці: беремо її зміни, інакше наступна правка тут стерла б їх; вийшли там — виходимо й тут
+  useEffect(() => {
+    const f = e => { if (e.key !== 'tracker-v1') return; if (!e.newValue) return location.reload();
+      const n = JSON.parse(e.newValue); cur.current = n; adopt(n); setS(n); };
+    addEventListener('storage', f); return () => removeEventListener('storage', f);
+  }, []);
+  // Настав новий день, а трекер відкритий (чи згорнутий) ще з учора — переходимо на сьогодні, щоб записи не потрапили у вчора.
+  // Але не тоді, коли людина саме дописує вчорашній день: лише після 10 хв без дотиків. Перемальовує нас синхронізація (раз на 10 с)
+  const touched = useRef(Date.now()), wasToday = useRef(today);
+  useEffect(() => {
+    const f = () => { touched.current = Date.now(); };
+    addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
+    return () => { removeEventListener('pointerdown', f, true); removeEventListener('keydown', f, true); };
+  }, []);
+  useEffect(() => {
+    const was = wasToday.current; if (was === today || voice || Date.now() - touched.current < 6e5) return;
+    wasToday.current = today;
+    if (date === was) setDate(today);
+    if (yr === +was.slice(0, 4)) setYr(+today.slice(0, 4));
+  });
 
   // без входу закрито асистента й більшість «Профілю»: замість дії — віконце «увійди» (ask = 'lock').
   // Записи гостя це не чіпає. Без налаштованого Supabase (st = 'off') входу немає — тож і замків немає.
@@ -66,6 +87,13 @@ export function App() {
     document.documentElement.dataset.dir = dir > 0 ? 'next' : dir < 0 ? 'prev' : 'fade';
     const vt = document.startViewTransition(() => new Promise(r => { paintDone = r; fn(); setTimeout(r, 200); }));
     vt.ready.catch(() => {});   // швидкі перемикання переривають попередній перехід — це нормально
+    // поки йде перехід (0,4 с), дотики до екрана й вкладок браузер віддає <html>, тобто губить (зокрема другий тап подвійного):
+    // завершуємо анімацію й передаємо дотик кнопці, що під пальцем
+    const miss = e => {
+      if (e.target !== document.documentElement) return;
+      vt.skipTransition(); requestAnimationFrame(() => document.elementFromPoint(e.clientX, e.clientY)?.closest('button')?.click());
+    };
+    addEventListener('click', miss); vt.finished.finally(() => removeEventListener('click', miss));
   };
   const setDay = (d, dir) => { if (d !== st.current.date) go(() => setDate(d), dir); };
   // крок свайпу / стрілок: на «Сьогодні» — день, на «Тижні» — тиждень
@@ -195,8 +223,8 @@ export function App() {
   useEffect(() => {
     if (date < today) return;
     const d = structuredClone(cur.current.days[date] || { tasks: [] });
-    if (addRegular(d, cur.current.settings.regular, weekday(date), newId)) update(n => { n.days[date] = d; });
-  }, [date, s.settings.regular]);
+    if (addRegular(d, cur.current.settings.regular, weekday(date), date)) update(n => { n.days[date] = d; });
+  }, [date, s.settings.regular, s.days[date]]);   // days — бо день із хмари може прийти без них
 
   // підказка «тап — виконано» зникає після 3 відміток звичок
   const onHabit = () => cur.current.settings.hint < 3 && update(n => { n.settings.hint++; });
@@ -294,7 +322,7 @@ export function App() {
 
   return (
     <div id="app" class={`app ${dark ? 'dark' : ''} ${welcomed ? '' : 'welcome-mode'}`} style={themeVars(dark, acc, weekday(date))}>
-      <div class="scroll" id="scroll" ref={scroll}>
+      <div class="scroll" id="scroll" role="main" ref={scroll}>
         {welcomed && TIPS[tab] && !s.settings.tips?.includes(tab) && (
           <div class="tip" role="note"><span>💡 {t(TIPS[tab])}</span>
             <button onClick={e => fadeOut(e, n => { n.settings.tips = [...(n.settings.tips || []), tab]; })}>{t('got_it')}</button></div>

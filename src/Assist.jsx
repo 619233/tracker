@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
 import { newId } from './store.js';
 import { speak, hush } from './voice.js';
@@ -113,7 +113,7 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
     const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...lines].join('; ') || '—' });
     if (!got.length && !r.ops.length) { bot(t('as_none') + more, 'none', ...then); return report(); }
-    if (got.length) say({ rows, prev, keys: got, st: 'on' });
+    if (got.length) say({ rows, r, prev, keys: got, st: 'on' });
     if (r.ops.length) { say({ ops: r.ops, lines, st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
        bot(t('as_confirm') + more, ...then, 'confirm'); }
     else { const k = saved.current++ ? 'ok' : 'saved'; bot(t('as_' + k) + more, k, ...then); }   // довга підказка про виправлення — лише вперше
@@ -122,7 +122,7 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
   // «Скасувати»: повертаємо поля дня, як були до цієї відповіді
   const revert = i => {
     const m = msgs[i]; if (m.st !== 'on') return;
-    editDay(date, d => { for (const k of m.keys) if (m.prev[k] === undefined) delete d[k]; else d[k] = m.prev[k]; });
+    editDay(date, d => undoDay(d, m.r, m.prev, m.keys));
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: 'off' } : x)));
     asking.current = []; bot(t('as_undone'), 'undone');
   };

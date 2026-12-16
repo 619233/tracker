@@ -5,7 +5,7 @@
 //   days:  {'2026-12-14':{tasks:[{id,text,done}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
 // Формат близький до таблиць Supabase (етап 4): рядок задачі = id + дата + текст + done + порядок у масиві.
 import { NORM } from './calc.js';
-import { HABIT_EMOJI, setLang, tl } from './i18n.js';
+import { HABIT_EMOJI, LANGS, setLang, tl } from './i18n.js';
 
 const KEY = 'tracker-v1';
 
@@ -30,7 +30,8 @@ export function load() {
 // Етап 2 зберігав звички за позицією: settings.habits = [[емодзі, назва]], day.habits = [true, false…] → тепер id.
 export function migrate(s) {
   const st = s.settings;
-  st.lang ??= 'uk';
+  if (!LANGS.includes(st.lang)) st.lang = 'uk';
+  st.acc ??= 0; st.dark ??= false;   // без кольору екран не намалювався б зовсім
   st.norm = { ...NORM, ...st.norm };
   st.regular ??= [];
   st.remindAt ??= '21:00';
