@@ -10,7 +10,7 @@ import { pic, picUrl, preload, picText, EMO } from './fluent.js';
 import { WOLF, DOG } from './pals.js';
 import { t, li } from './i18n.js';
 import { buzz, calm } from './fx.js';
-import { findAward, findFam, findCount, findsClosed } from './calc.js';
+import { clamp, findAward, findFam, findCount, findsClosed } from './calc.js';
 
 // рядок 'УКР|РУС|EN|ITA'; якщо перекладу немає — береться англійський
 const P4 = s => { const a = s.split('|'); while (a.length < 4) a.push(a[2] ?? ''); return a; };
@@ -936,6 +936,33 @@ const SAKURA = (() => {
   });
   return s + `<g class="ea-fall">${[[96, 50], [20, 58], [104, 30], [84, 60]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.3" ry="1.4" fill="#f3a5bd"/>`).join('')}</g><path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`;
 })();
+// осіннє дерево: стовбур із корою й корінням, гілки, крона з окремих листків (світліша з боку сонця), ловець снів на гілці, листя на землі
+const AUTUMN = (() => {
+  const R = rng('autumn'), n = v => +v.toFixed(1);
+  const leaf = (x, y, l, a, c) => {   // листок довжиною l під кутом a, загострений з обох кінців
+    const X = Math.cos(a) * l / 2, Y = Math.sin(a) * l / 2, w = .62;
+    return `<path d="M${n(x - X)} ${n(y - Y)}Q${n(x - Y * 2 * w)} ${n(y + X * 2 * w)} ${n(x + X)} ${n(y + Y)}Q${n(x + Y * 2 * w)} ${n(y - X * 2 * w)} ${n(x - X)} ${n(y - Y)}Z" fill="${c}"/>`;
+  };
+  const TONE = [['#f6cf5a', '#f2bb3c', '#f0a63a'], ['#eda02f', '#e58a2b', '#e07a2c'], ['#d9642a', '#cc4f2a', '#b8402a'], ['#9c3524', '#8a3a22', '#a5482a']];   // від світла до тіні
+  const C = [[60, 15, 13], [43, 21, 12], [77, 22, 12], [32, 33, 10], [88, 34, 10], [60, 29, 14], [46, 37, 9], [75, 38, 9]];   // гілки, навколо яких росте листя
+  const crown = (per, dark, size) => C.map(([cx, cy, r]) => Array.from({ length: per }, () => {
+    const a = R() * Math.PI * 2, d = Math.sqrt(R()) * r, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .82;
+    const shade = (x - 60) / 45 + (y - 24) / 26 + Math.sin(a) * .5 + dark + (R() - .5) * .9;   // праворуч і нижче — темніше
+    return leaf(x, y, size + R() * 1.6, R() * Math.PI, pick(R, TONE[clamp(Math.round(shade + 1), 0, 3)]));
+  }).join('')).join('');
+  const twig = 'stroke="#7a4f33" stroke-linecap="round"';
+  return `<ellipse cx="62" cy="69" rx="34" ry="2.6" fill="#0002"/>${crown(16, 1.3, 4)}
+    <path d="M50 70c4-1.5 5.5-5 5.8-11 .3-7-.8-12-3.3-17l2.3-1c2 3 3.2 6 3.9 9.5.5-5 .8-11 .3-17h2.4c.3 6 .2 11.5.3 16 1.5-4 4-7.5 7.3-10.5l1.7 1.600c-4.5 5-6.200 11-6 18 .2 6 2 10 6.3 11.4-3 .6-5.5 0-7.3-1.200-1 1-2.700 1.5-4.2 1.200-1.600.3-3 0-4-.9-1.400 1-3.3 1.400-5.5.9Z" fill="#7a4f33"/>
+    <path d="M58 66c.8-5 .8-10 .2-15M61.5 67c-.6-5-.5-9 .2-14M59.8 60c.4-2 .4-4 .2-6" stroke="#55331f" stroke-width=".8"/><path d="M56.6 64c.6-4 .6-7 .2-11" stroke="#a67550" stroke-width=".8"/>
+    <path d="M53.5 42c-4-5-9-7-16-8M54 41c-2-6-5-11-9-15M60 35c-.5-7 0-12 1-18M68 41c4-4 9-6 16-6M67 41c2-6 5-11 9-16" ${twig} stroke-width="1.7"/><path d="M43 36c-2-3-4-4-7-5M61 25c3-3 5-5 8-6M77 36c2-3 4-4 6-5M50 33c0-4-1-7-2-9" ${twig} stroke-width="1"/>
+    <g class="ea-swing"><path d="M86 38v10" stroke="var(--sub)" stroke-width=".8"/><circle cx="86" cy="53" r="5" stroke="#b07a4a" stroke-width="1.5"/><path d="M86.0 48.0L87.2 50.1L89.5 49.5L88.9 51.8L91.0 53.0L88.9 54.2L89.5 56.5L87.2 55.9L86.0 58.0L84.8 55.9L82.5 56.5L83.1 54.2L81.0 53.0L83.1 51.8L82.5 49.5L84.8 50.1ZM87.2 50.1L87.1 51.9L88.9 51.8L87.5 53.0L88.9 54.2L87.1 54.1L87.2 55.9L86.0 54.5L84.8 55.9L84.9 54.1L83.1 54.2L84.5 53.0L83.1 51.8L84.9 51.9L84.8 50.1L86.0 51.5Z" stroke="var(--sub)" stroke-width=".4"/><circle cx="86" cy="53" r=".9" fill="#4bb3c4"/>
+      <path d="M82.3 56.5v3.5M86 58v4M89.7 56.5v3.5" stroke="var(--sub)" stroke-width=".7"/><g fill="#4bb3c4"><circle cx="82.3" cy="59" r=".8"/><circle cx="86" cy="60.5" r=".8"/><circle cx="89.7" cy="59" r=".8"/></g>
+      <path d="M82.3 59.8q-1.6 2.8 0 5.6 1.6-2.8 0-5.6ZM89.7 59.8q-1.6 2.8 0 5.6 1.6-2.8 0-5.6Z" fill="#e07a2c"/><path d="M86 61.3q-1.8 3 0 6 1.8-3 0-6Z" fill="#f2bb3c"/></g>
+    ${crown(19, 0, 3.6)}
+    ${Array.from({ length: 26 }, () => leaf(60 + (R() - .5) * 76 * Math.sqrt(R()), 68.8 - R() * 2, 3.4 + R() * 1.4, (R() - .5) * .9, pick(R, TONE[Math.floor(R() * 3)]))).join('')}
+    <g class="ea-fall">${[[24, 46], [98, 44], [36, 54], [104, 54]].map(([x, y], i) => leaf(x, y, 4.4, i * 1.3 + .5, pick(R, TONE[i % 3]))).join('')}</g>
+    <path d="M4 70.5h112" stroke="var(--acc)" stroke-width="2.5"/>`;
+})();
 const SCENE = {
   winter: `${FIR}<path d="M45 28c3-2 6-1 8 0M40 44c4-2 7-1 10 0M70 44c3-2 7-2 10 0M67 28c3-2 5-2 7 0" stroke="#fff" stroke-width="3"/>
     ${sunMoon(98, 16, 8, '<circle cx="98" cy="16" r="8" fill="color-mix(in srgb,var(--sun) 35%,transparent)" stroke="var(--sun)" stroke-width="2"/>')}
@@ -952,12 +979,7 @@ const SCENE = {
     <path d="M34 26c-8-6-18-4-22 2M34 26c-2-8-10-14-18-12M34 26c6-7 16-8 22-3M34 26c8-2 16 2 18 9M34 26c-6 2-12 8-12 15" stroke="#5aa86a" stroke-width="3"/>
     <path class="ea-wave" d="M50 60c8-4 14-4 22 0s14 4 22 0 14-4 22 0" stroke="#7cc4e8" stroke-width="2.5"/>
     <path d="M0 68h120" stroke="#e9c98a" stroke-width="4"/><path d="M78 30l3 2 3-2M90 36l2 1.5 2-1.5" stroke="var(--sub)" stroke-width="1.5"/>`,
-  autumn: `<path d="M44 70c2-12 0-22-4-30M42 50c8-6 16-8 26-8" stroke="#8a5a3c" stroke-width="3"/>
-    <g stroke-width="1.5"><circle cx="36" cy="28" r="13" fill="#e9b53a" stroke="#c8862a"/><circle cx="52" cy="20" r="11" fill="#e07a2c" stroke="#b85a1c"/><circle cx="26" cy="40" r="8" fill="#c8452c" stroke="#9a3420"/></g>
-    <g class="ea-swing"><path d="M68 42v8" stroke="var(--sub)"/><circle cx="68" cy="55" r="5" stroke="var(--acc)" stroke-width="1.5"/><path d="M64 53l8 4M64 57l8-4M68 50v10" stroke="var(--acc)" stroke-width=".8"/>
-      <path d="M64 60l-1 7M68 60v8M72 60l1 7" stroke="var(--sub)" stroke-width="1.2"/><path d="M62 67l1 3 1-3M67 68l1 3 1-3M72 67l1 3 1-3" fill="#e07a2c" stroke="none"/></g>
-    <g class="ea-fall"><path d="M88 30c4 2 4 6 0 8-4-2-4-6 0-8Z" fill="#e07a2c"/><path d="M102 46c4 2 4 6 0 8-4-2-4-6 0-8Z" fill="#c8452c"/><path d="M14 54c3 2 3 5 0 7-3-2-3-5 0-7Z" fill="#e9b53a"/></g>
-    <path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`,
+  autumn: AUTUMN,
   easter: `<path d="M4 66c10-6 14 0 22-4s14 2 22-2 16 2 24-2 18 2 26-2 12 2 18 0v12H4Z" fill="#9ad18b" stroke="#6aa85c"/>
     <ellipse cx="34" cy="56" rx="8" ry="11" fill="#f4c542"/><path d="M26 54l4-3 4 3 4-3 4 3" stroke="#e5737f" stroke-width="2"/>
     <ellipse cx="52" cy="58" rx="7" ry="9.5" fill="#7cc4e8"/><path d="M46 60h12M47 55h10" stroke="#fff" stroke-width="2"/>

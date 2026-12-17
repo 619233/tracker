@@ -180,7 +180,7 @@ function Season({ st, update }) {
         <select aria-label={t('s_easter')} value={st.easter || 'west'} onChange={e => set('easter', e.currentTarget.value)}>
           {['west', 'orth'].map(c => <option key={c} value={c}>{t('e_' + c)}</option>)}</select></label>}
       {st.country === 'none' && <label class="switch"><span>{t('s_south')}</span>
-        <select aria-label={t('s_south')} value={st.south ? 'south' : 'north'} onChange={e => set('south', e.currentTarget.value === 'south')}>
+        <select style={{ maxWidth: 'none' }} aria-label={t('s_south')} value={st.south ? 'south' : 'north'} onChange={e => set('south', e.currentTarget.value === 'south')}>
           {['north', 'south'].map(c => <option key={c} value={c}>{t('h_' + c)}</option>)}</select></label>}
       <div class="switch"><span>{t('s_bday')}</span><span class="bd">
         <select aria-label={`${t('s_bday')}: ${t('bd_day')}`} value={dd} onChange={e => bd(mm, e.currentTarget.value)}>
