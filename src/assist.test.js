@@ -90,7 +90,7 @@ describe('асистент: зміни трекера (ops)', () => {
       { op: 'add_goal', scope: 'month', text: 'Пробігти 50 км' }, { op: 'done_goal', scope: 'week', id: 'g1' },
       { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'del_habit', id: 'h4' },
       { op: 'add_regular', wd: 4, text: 'Спортзал' }, { op: 'del_regular', id: 'r1' },
-      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі', done: false }, { op: 'add_task', date: '2026-12-16', text: 'Полити квіти', done: true },
+      { op: 'add_task', date: '2026-12-18', text: 'Подзвонити бабусі', done: false, rem: 0 }, { op: 'add_task', date: '2026-12-16', text: 'Полити квіти', done: true },
     ]);
     expect(cleanOps('x', ctx)).toEqual([]);
   });

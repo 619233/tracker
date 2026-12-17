@@ -9,6 +9,8 @@ import { newId } from './store.js';
 import { buzz, bump } from './fx.js';
 import { dm, weekLabel } from './Today.jsx';
 import { fmt, MOOD, WELL } from './State.jsx';
+import { Plans } from './Plans.jsx';
+import { Lock } from './Profile.jsx';
 
 export const pc = p => Math.round(p * 100) + '%';
 export const mName = (y, m, month = 'long') => new Date(y, m, 1).toLocaleDateString(locale(), { month });
@@ -127,7 +129,7 @@ function AiWeek({ s, mon, update }) {
   return <AiCard s={s} slot={mon} update={update} mode="week" data={data} sub={t('aw_sub')} openKey="tracker-aw-open" />;
 }
 
-export function Week({ s, date, today, update, step, openDay, goToday, onDeleted }) {
+export function Week({ s, date, today, update, step, openDay, goToday, onDeleted, locked, onLock, notify }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, N = s.settings.norm;
   const DAYS = tl('days'), SHORT = tl('short'), MOOD_LB = tl('mood'), WELL_LB = tl('well');
   const week = weekDates(date), mon = week[0], days = week.map(d => fullDay(s.days[d], H));
@@ -168,6 +170,7 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
       {days.some(d => d.sleep != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
       <div class="grid"><div class="col">
         <section class="card o2"><Goals s={s} update={update} k={mon} f="goals" title={t('goals')} onDeleted={onDeleted} empty={<EmptyArt title={t('no_goals')} sub={t('no_goals_sub')} />} /></section>
+        <section class="card o2"><Lock on={locked} ask={onLock}><Plans s={s} today={today} update={update} onDeleted={onDeleted} {...notify} /></Lock></section>
         {/* цілі місяця — поруч із цілями тижня (місяць — за понеділком тижня, як у «Році») */}
         <section class="card o2"><Goals s={s} update={update} k={monthKey(+mon.slice(0, 4), +mon.slice(5, 7) - 1)} f="mgoals"
           title={t('month_goals', mName(+mon.slice(0, 4), +mon.slice(5, 7) - 1))} ph={t('new_goal_any')} onDeleted={onDeleted} /></section>

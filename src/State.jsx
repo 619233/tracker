@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { level, sleepLevel, stressLevel, sleepMax, clash, addEmo } from './calc.js';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { buzz, bump } from './fx.js';
+import { Range } from './Range.jsx';
 
 export const ENERGY = ['🚀', '⚡⚡⚡⚡', '⚡⚡⚡', '⚡⚡', '🪫'];   // індекс 0 = найбільше; максимум — ракета
 export const MOOD = ['😄', '🙂', '😐', '😕', '😞'];
@@ -55,9 +56,7 @@ function Slider({ k, v, set, N }) {
         <span><span key={ico} class="sic swap" id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
         <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>} <small>{c.hint(val)}</small></span>
       </div>
-      <input type="range" min={c.min} max={c.max} step={c.step} value={val} aria-label={c.lb}
-        style={{ '--p': ((val - c.min) / (c.max - c.min)) * 100 + '%', '--c': v == null ? 'var(--sub)' : c.col(val) }}
-        onInput={e => set(k, +e.currentTarget.value)} />
+      <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(val)} set={x => set(k, x)} />
     </div>
   );
 }

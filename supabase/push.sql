@@ -1,7 +1,7 @@
--- Етап 7: нагадування, які приходять і при закритому трекері (Web Push). Можна запускати повторно.
+-- Етап 7: нагадування, які приходять і при закритому трекері (Web Push): вечірнє й плани. Можна запускати повторно.
 -- Перед запуском PROJECT_URL замінюється на адресу проєкту (команда в етапи/етап-7.md робить це сама).
 
--- Підписки пристроїв. Вмісту в push немає, тому ключі шифрування (p256dh, auth) не зберігаємо.
+-- Підписки пристроїв. p256dh і auth — ключі, якими шифруємо текст плану для цього пристрою; відкрити ними нічого не можна.
 -- Адресу перевіряємо за списком сервісів сповіщень: сервер ніколи не звертається на довільну адресу.
 create table if not exists public.push_subs (
   endpoint text primary key,
@@ -18,6 +18,8 @@ begin
   delete from public.push_subs where endpoint !~ re or length(endpoint) > 1000;
   execute format('alter table public.push_subs add constraint push_subs_endpoint_check check (length(endpoint) <= 1000 and endpoint ~ %L)', re);
 end $$;
+alter table public.push_subs add column if not exists p256dh text, add column if not exists auth text,
+  add column if not exists told text[] not null default '{}';   -- про які плани (за останні 15 хв) уже нагадано
 create index if not exists push_subs_user on public.push_subs (user_id);
 alter table public.push_subs enable row level security;
 drop policy if exists own_select on public.push_subs;
@@ -28,20 +30,24 @@ revoke all on public.push_subs from anon, authenticated;
 grant select, delete on public.push_subs to authenticated;   -- додає рядки лише push_save
 
 -- Записати цей пристрій за собою. Якщо на ньому раніше був інший акаунт — підписка переходить до нового.
-create or replace function public.push_save(p_endpoint text, p_tz text) returns void
+-- Старий застосунок передає лише перші два параметри — тоді плани на цей пристрій не йдуть, доки він не оновиться.
+drop function if exists public.push_save(text, text);
+create or replace function public.push_save(p_endpoint text, p_tz text, p_key text default null, p_auth text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'auth'; end if;
   perform now() at time zone p_tz;            -- невідомий часовий пояс — помилка тут, а не в remind_due для всіх
-  insert into public.push_subs as p (endpoint, user_id, tz) values (p_endpoint, me, p_tz)
+  if p_key !~ '^[A-Za-z0-9_-]{87}$' or p_auth !~ '^[A-Za-z0-9_-]{22}$' then raise exception 'keys'; end if;
+  insert into public.push_subs as p (endpoint, user_id, tz, p256dh, auth) values (p_endpoint, me, p_tz, p_key, p_auth)
     on conflict (endpoint) do update set tz = excluded.tz, seen = now(), user_id = me,
+      p256dh = coalesce(excluded.p256dh, p.p256dh), auth = coalesce(excluded.auth, p.auth), told = case when p.user_id = me then p.told else '{}' end,
       reminded = case when p.user_id = me then p.reminded end;
   delete from public.push_subs where user_id = me and endpoint not in   -- не більше 10 пристроїв на людину
     (select endpoint from public.push_subs where user_id = me order by seen desc limit 10);
 end $$;
-revoke all on function public.push_save(text, text) from public, anon;
-grant execute on function public.push_save(text, text) to authenticated;
+revoke all on function public.push_save(text, text, text, text) from public, anon;
+grant execute on function public.push_save(text, text, text, text) to authenticated;
 
 -- Кому час нагадати: позначає «нагадано» і повертає адреси одним запитом, тож повторний виклик нічого не дасть.
 -- hm — час із налаштувань; d — день останнього настання цього часу (враховує північ); порожній день — як dayEmpty у src/calc.js.
@@ -73,6 +79,49 @@ revoke all on function public.remind_due() from public, anon, authenticated;
 revoke all on function public.remind_fix(text[], text[]) from public, anon, authenticated;
 grant execute on function public.remind_due() to service_role;
 grant execute on function public.remind_fix(text[], text[]) to service_role;
+
+-- Плани, про які час нагадати (та сама логіка, що в src/plans.js — міняти разом): задачі дня з rem і щорічні дати з налаштувань.
+-- Мить нагадування: день + at (або 9:00) − rem хвилин, за часом пристрою. Запізнитися можна на 15 хв; told не дає нагадати двічі.
+-- case замість «умова and перетворення»: порядок перевірок база не гарантує, а зіпсований запис однієї людини не має спиняти всіх.
+-- shortcut: щохвилини читаємо 10 днів кожної підписаної людини; коли їх стане тисячі — окрема таблиця з готовим часом
+create or replace function public.plan_due() returns table (endpoint text, p256dh text, auth text, lang text, list jsonb)
+language sql security definer set search_path = '' as $$
+  with u as (
+    select p.endpoint, p.user_id, p.told, now() at time zone p.tz as ts, s.data as st
+    from public.push_subs p join public.settings s on s.user_id = p.user_id where p.p256dh is not null and p.auth is not null
+  ), t as (
+    select u.endpoint, u.ts, u.told, d.day, v, false as yearly from u join public.days d on d.user_id = u.user_id and d.day between u.ts::date - 1 and u.ts::date + 8
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(d.data->'tasks') = 'array' then d.data->'tasks' else '[]' end) v
+      where (v->'done') is distinct from 'true'::jsonb
+    union all
+    select u.endpoint, u.ts, u.told, g.day, v, true from u
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(u.st->'yearly') = 'array' then u.st->'yearly' else '[]' end) v
+      cross join lateral (select u.ts::date - 1 + i as day from generate_series(0, 9) i) g
+      where g.day = case when v->>'md' ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'   -- 29 лютого у звичайний рік — 1 березня
+          then make_date(extract(year from g.day)::int, left(v->>'md', 2)::int, 1) + right(v->>'md', 2)::int - 1 end
+        and not exists (select 1 from public.days x where x.user_id = u.user_id and x.day = g.day
+          and jsonb_path_exists(x.data, '$.tasks[*] ? (@.id == $id && @.done == true)', jsonb_build_object('id', (v->>'id') || '-' || g.day), true))
+  ), f as (
+    select t.*, t.day + (case when v->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then v->>'at' else '09:00' end)::time
+      - make_interval(mins => case when v->>'rem' ~ '^[0-9]{1,5}$' then (v->>'rem')::int end) as fire from t
+  ), n as (
+    select f.endpoint, f.told, array_agg(k) as keys, jsonb_agg(jsonb_build_object('id', left(v->>'id', 64), 'text', left(v->>'text', 200), 'date', day, 'at', left(v->>'at', 5), 'yearly', yearly)
+      order by fire, k) filter (where k <> all (f.told)) as list
+    from f cross join lateral (select (v->>'id') || ' ' || fire as k) q
+    where fire <= ts and fire > ts - interval '15 minutes' and v->>'id' is not null and v->>'text' is not null group by f.endpoint, f.told
+  )
+  update public.push_subs p set told = n.keys from n, u
+  where n.list is not null and p.endpoint = n.endpoint and u.endpoint = n.endpoint
+  returning p.endpoint, p.p256dh, p.auth, coalesce(case when u.st->>'lang' in ('uk', 'ru', 'en', 'it') then u.st->>'lang' end, 'uk'), n.list
+$$;
+-- не вдалося надіслати план — спробувати ще через хвилину (поки не минуло 15 хв)
+create or replace function public.plan_retry(urls text[]) returns void language sql security definer set search_path = '' as $$
+  update public.push_subs set told = '{}' where endpoint = any(urls);
+$$;
+revoke all on function public.plan_due() from public, anon, authenticated;
+revoke all on function public.plan_retry(text[]) from public, anon, authenticated;
+grant execute on function public.plan_due() to service_role;
+grant execute on function public.plan_retry(text[]) to service_role;
 
 -- Запуск щохвилини, щоб нагадування приходило у вибраний час; раз на добу прибираємо журнал запусків, щоб не ріс
 create extension if not exists pg_cron;

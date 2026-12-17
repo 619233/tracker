@@ -3,12 +3,13 @@
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
 import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
+import { fixRem, findPlan, savePlan, removePlan, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
 //              tasks:[id виконаних], habits:[id виконаних], thought } — чого не сказано, того немає (null / []).
 //              ops:[зміни трекера] — їх застосунок спершу показує й робить лише після «Так» (applyOps).
-// ctx = { date, tasks:[{id,text}], habits:[{id,n}], goals:{week,month,year:[{id,text}]}, regular:[{id,wd,text}] } —
+// ctx = { date, now:'YYYY-MM-DDTHH:MM', tasks:[{id,text}], habits:[{id,n}], goals:{week,month,year:[{id,text}]}, regular:[{id,wd,text}], plans:[{id,date,at,text,yearly}] } —
 //       що вже є в трекері, щоб ШІ і правила знали, що відмічати й що можна прибрати.
 
 // назва функції в Supabase (редактор дав її сам, змінити не можна; код — supabase/functions/assistant)
@@ -29,24 +30,42 @@ export function clean(r, ctx) {
   return o;
 }
 
-// Зміни трекера від ШІ — лише відомі дії, тексти до 200 знаків, id — лише наявні, дата — ±1 рік від дня, не більше 10 змін.
+// Зміни трекера від ШІ — лише відомі дії, тексти до 200 знаків, id — лише наявні, дата — ±1 рік від дня, не більше 30 змін (дні народження часто диктують списком).
 const SCOPES = ['week', 'month', 'year'];
 const NORMS = { sleep: [5, 10, 0.5], water: [0.5, 4, 0.25], stress: [1, 10, 1] };   // межі — як повзунки норм у «Профілі»
 const up = t => t[0].toUpperCase() + t.slice(1);   // ШІ часто пише «біг» — у трекері назви з великої
 const txt = x => (typeof x === 'string' && x.trim() ? up(x.trim().slice(0, 200)) : null);
+// план: at — 'HH:MM', rem — за скільки хвилин нагадати (до тижня), false — не нагадувати
+const tm = x => { const m = typeof x === 'string' && x.match(/^(\d{1,2}):(\d\d)$/); return m && m[1] < 24 && m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : null; };
+const mins = x => (Number.isInteger(x) && x >= 0 && x <= 10080 ? x : null);
+const opt = (at, rem) => ({ ...(at && { at }), ...(rem != null && { rem }) });
 export function cleanOps(ops, ctx) {
   if (!Array.isArray(ops)) return [];
   const has = (l, id) => (l || []).some(x => x.id === id);
   // addDays(d, 0) === d — день справжній: «30 лютого» база відхилила б, і синхронізація стала б
-  const near = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && addDays(d, 0) === d && d >= addDays(ctx.date, -366) && d <= addDays(ctx.date, 366);
-  const out = [];
+  const near = (d, any) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && addDays(d, 0) === d && (any || d >= addDays(ctx.date, -366) && d <= addDays(ctx.date, 366));
+  const out = [], now = new Date(ctx.now || ctx.date + 'T00:00');
+  // «27 квітня», а ШІ дав квітень, що вже минув, — це наступний рік
+  const ahead = d => { const n = typeof d === 'string' && d < addDays(ctx.date, -31) ? String(+d.slice(0, 4) + 1) + d.slice(4) : d; return near(n) ? n : d; };
   for (const o of ops.slice(0, 30)) {
     if (!o || typeof o !== 'object') continue;
     const t = txt(o.text);
     // «резюме закінчив», а «Резюме» — ціль: це виконана ціль, а не нова задача
     const sc = o.op === 'add_task' && t && o.done === true && SCOPES.find(k => same(ctx.goals?.[k] || [], t));
     if (sc) out.push({ op: 'done_goal', scope: sc, id: ctx.goals[sc].find(g => same([g], t)).id });
-    else if (o.op === 'add_task' && t && near(o.date)) out.push({ op: o.op, date: o.date, text: t, done: o.done === true });
+    else if (o.op === 'add_task' && t && near(o.date)) {
+      // записане наперед або з часом нагадуємо завжди, якщо не сказано «без нагадування»
+      const done = o.done === true, date = done ? o.date : ahead(o.date), at = tm(o.at), rem = o.rem === false || done ? null : mins(o.rem) ?? (at || date > ctx.date ? 0 : null);
+      out.push({ op: o.op, date, text: t, done, ...opt(at, fixRem(date, at, rem, now)) });
+    }
+    else if (o.op === 'add_yearly' && t && near(`2028-${o.md}`, true)) {   // 2028 — високосний: 29 лютого теж справжнє
+      if (!(ctx.plans || []).some(p => p.yearly && p.date.slice(5) === o.md && same([p], t))) { const at = tm(o.at); out.push({ op: o.op, md: o.md, text: t, ...opt(at, o.rem === false ? null : fixRem(nextYearly(o.md, ctx.date), at, mins(o.rem) ?? 0, now)) }); }
+    }
+    else if (o.op === 'edit_plan' && has(ctx.plans, o.id)) {
+      const e = { ...(near(ahead(o.date)) && { date: ahead(o.date) }), ...(tm(o.at) && { at: tm(o.at) }), ...(t && { text: t }), ...(o.rem === false ? { rem: false } : mins(o.rem) != null && { rem: o.rem }) };
+      if (Object.keys(e).length) out.push({ op: o.op, id: o.id, ...e });
+    }
+    else if (o.op === 'del_plan' && has(ctx.plans, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'add_goal' && t && SCOPES.includes(o.scope)) out.push({ op: o.op, scope: o.scope, text: t });
     else if (o.op === 'done_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
     else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
@@ -61,7 +80,7 @@ export function cleanOps(ops, ctx) {
       const [a, b, st] = NORMS[o.key]; out.push({ op: o.op, key: o.key, value: clamp(Math.round(o.value / st) * st, a, b) });
     }
   }
-  return out.slice(0, 10);
+  return out;
 }
 
 // де лежать цілі: ключ у s.weeks і поле (як у «Тижні» й «Році»)
@@ -74,7 +93,10 @@ export const goalSlot = (scope, date) => {
 const same = (l, text) => l.some(x => x.text.trim().toLowerCase() === text.toLowerCase());   // така сама вже є — не дублюємо
 export function applyOps(n, ops, date, mkId) {
   for (const o of ops) {
-    if (o.op === 'add_task') { const l = (n.days[o.date] ??= { tasks: [] }).tasks ??= []; const x = l.find(x => same([x], o.text)); if (!x) l.push({ id: mkId(), text: o.text, done: !!o.done }); else if (o.done) x.done = true; }
+    if (o.op === 'add_task') { const l = (n.days[o.date] ??= { tasks: [] }).tasks ??= []; const x = l.find(x => same([x], o.text)), p = opt(o.at, o.rem); if (!x) l.push({ id: mkId(), text: o.text, done: !!o.done, ...p }); else Object.assign(x, p, o.done && { done: true }); }
+    else if (o.op === 'add_yearly') { if ((n.settings.yearly?.length || 0) < YEARLY_MAX) savePlan(n, { id: mkId(), text: o.text, date: '2028-' + o.md, at: o.at, rem: o.rem, yearly: true }, date); }
+    else if (o.op === 'del_plan') removePlan(n, o.id, date);
+    else if (o.op === 'edit_plan') { const p = findPlan(n, o.id); if (p) savePlan(n, { ...p, date: p.date || '2028-' + p.md, ...o, rem: o.rem === false ? null : o.rem ?? p.rem }, date); }
     else if (o.op === 'add_goal' || o.op === 'done_goal') {
       const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
       if (o.op === 'add_goal') { if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: false }); }
@@ -180,7 +202,9 @@ export function quickAnswer(key, text, ctx) {
 // «пропусти», «не знаю», «ні» — лише коли це вся відповідь: «пропустив тренування, стрес 5» — уже розповідь
 export const isSkip = text => /^(пропусти(ти|мо)?|пропуск|далі|не знаю|не памʼятаю|ні|не хочу|потім|skip|next|no|later|i donʼt know|дальше|не знаю|не помню|нет|потом|salta|avanti|no grazie|non so)( це| усе| все| it| это)?[\s.!]*$/.test(low(text.trim()));
 // прохання змінити трекер («додай…», «прибери…») — це завжди до ШІ, а не в поле дня
-export const isCommand = text => has(low(text), ['дода(й|ти)', 'прибер', 'видал', 'перенес', 'постав', 'зміни(?!в)', 'скасу', 'створ(и|іть)', 'запиши', 'нагада',
+export const isPlan = text => has(low(text), ['нагада', 'напомн', 'заплан', 'remind', 'ricorda']);
+// «о 17:00», «в 13» — схоже на план або розпорядок: нехай розбирає ШІ, а не правила
+export const isCommand = text => /(?<!\p{L})(о|об|в|at|alle)\s+\d{1,2}(?![\d.,]|\s*(год|час|хв|мин|hour|min|ore|л|l))/u.test(low(text)) || has(low(text), ['дода(й|ти)', 'прибер', 'видал', 'перенес', 'постав', 'зміни(?!в)', 'скасу', 'створ(и|іть)', 'запиши', 'нагада', 'напомн', 'заплан', 'remind', 'ricorda',
   'добавь', 'убери', 'удали', 'измени', 'поставь', 'add ', 'remove', 'delete', 'move ', 'change ', 'set ', 'aggiungi', 'rimuovi', 'elimina', 'sposta', 'cambia']);
 
 // Текст з усіх шматків розпізнавання (SpeechRecognitionResultList або [[{transcript}]]).
@@ -204,7 +228,7 @@ const has = (s, stems) => rx(stems).test(s);
 
 // заперечення («не читав»), плани («хочу випити два літри») і «вчора» — не те, що зроблено сьогодні
 const NOT = /(?<![\p{L}ʼ])(не|ні|нет|not|never|non|mai)(?!\p{L})|nʼt(?!\p{L})/u;
-const PLAN = ['хочу', 'хотів', 'хотіл', 'планую', 'треба', 'потрібно', 'збираюс', 'буду', 'завтра', 'надо', 'нужно', 'собираюс', 'want', 'need to', 'going to', 'tomorrow', 'voglio', 'vorrei', 'devo', 'domani'];
+const PLAN = ['нагада', 'напомн', 'remind', 'ricorda', 'хочу', 'хотів', 'хотіл', 'планую', 'треба', 'потрібно', 'збираюс', 'буду', 'завтра', 'надо', 'нужно', 'собираюс', 'want', 'need to', 'going to', 'tomorrow', 'voglio', 'vorrei', 'devo', 'domani'];
 const YEST = ['вчора', 'учора', 'вчера', 'yesterday', 'ieri'];
 // склянка / чашка води ≈ 0,25 л; кава, чай, сік — не вода
 const GLASS = ['склян', 'стакан', 'горнят', 'чаш', 'glass', 'cup', 'bicchier', 'tazz'], DRINK = ['кав(а|и|у)', 'ча(й|ю)(?!\\p{L})', 'сік', 'соку', 'пив(о|а)(?!\\p{L})', 'вин(о|а)(?!\\p{L})', 'coffee', 'tea(?!\\p{L})', 'juice', 'beer', 'wine', 'кофе', 'сок(?!\\p{L})', 'caff', 'tè(?!\\p{L})', 'succo', 'birra'];

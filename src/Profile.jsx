@@ -6,6 +6,7 @@ import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
+import { Range } from './Range.jsx';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
 import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
@@ -82,7 +83,7 @@ function DeleteAccount({ email }) {
 }
 
 // закрите для гостя: вміст видно розмитим, натиснути не можна (inert), дотик відкриває віконце «увійди»
-const Lock = ({ on, ask, children }) => (on ? <div class="lock">
+export const Lock = ({ on, ask, children }) => (on ? <div class="lock">
   <div class="lock-in" inert>{children}</div>
   <div class="lock-over"><button onClick={ask}><span><Icon n="lock" />{t('lock_open')}</span></button></div>
 </div> : children);
@@ -156,8 +157,7 @@ function Norm({ k, lb, v, min, max, step, unit, set }) {
   return (
     <div class="sl">
       <div class="h"><span>{lb}</span><b class="val">{fmt(v)}{unit}</b></div>
-      <input type="range" min={min} max={max} step={step} value={v} aria-label={lb}
-        style={{ '--p': ((v - min) / (max - min)) * 100 + '%', '--c': 'var(--acc)' }} onInput={e => set(k, +e.currentTarget.value)} />
+      <Range min={min} max={max} step={step} value={v} label={lb} color="var(--acc)" set={x => set(k, x)} />
     </div>
   );
 }

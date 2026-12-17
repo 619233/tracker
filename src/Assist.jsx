@@ -4,8 +4,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, aiLeft } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
+import { upcoming, nextYearly, findPlan } from './plans.js';
+import { bell } from './Plans.jsx';
 import { newId } from './store.js';
 import { speak, hush } from './voice.js';
 import { sb } from './sync.js';
@@ -37,6 +39,8 @@ function row(k, r, day, s) {
 // опис зміни трекера для картки «Зробити?»
 const SCOPES = ['week', 'month', 'year'];
 const day_ = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' });
+// «пн, 27 квітня, 17:00» і « · 🔔 16:00»
+const when = o => day_(o.date) + (o.at ? ', ' + o.at : ''), rings = o => (o.rem == null || o.rem === false ? '' : ' · ' + bell(o));
 function opText(o, s, date) {
   const find = (l, id) => l.find(x => x.id === id) || {};
   switch (o.op) {
@@ -44,7 +48,10 @@ function opText(o, s, date) {
     case 'move_task': return t('op_move', find(s.days[date]?.tasks || [], o.id).text, day_(o.date));
     case 'habit_done': { const h = find(s.settings.habits, o.id); return t('op_habit_day', h.e + ' ' + h.n, day_(o.date)); }
     case 'set_norm': return t('op_norm', t(o.key), o.key === 'sleep' ? fmt(o.value) + t('u_h') : o.key === 'water' ? fmt(o.value) + t('u_l') : o.value + ' / 10');
-    case 'add_task': return (o.done ? '✓ ' : '') + t('op_task', day_(o.date), o.text);
+    case 'add_task': return (o.done ? '✓ ' : '') + t('op_task', when(o), o.text) + rings(o);
+    case 'add_yearly': { const d = nextYearly(o.md, date); return t('op_yearly', parseIso(d).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) + (o.at ? ', ' + o.at : ''), o.text) + rings({ ...o, date: d }); }
+    case 'edit_plan': { const p = findPlan(s, o.id) || {}, x = { ...p, date: p.date || nextYearly(p.md || '01-01', date), ...o }; return t('op_plan', x.text, when(x)) + rings(x); }
+    case 'del_plan': return t('op_plan_del', findPlan(s, o.id)?.text);
     case 'add_goal': return t('op_goal', tl('as_scope')[SCOPES.indexOf(o.scope)], o.text);
     case 'done_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_done', find(s.weeks[k]?.[f] || [], o.id).text); }
     case 'add_habit': return t('op_habit_add', o.emoji + ' ' + o.name);
@@ -54,7 +61,7 @@ function opText(o, s, date) {
   }
 }
 
-export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
+export function Assist({ s, date, day, editDay, update, canReport, allow, onClose }) {
   const [msgs, setMsgs] = useState(() => [{ bot: t('as_hello') }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,7 +98,8 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
     setBusy(true);
     const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
     const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })),
-      goals, regular: s.settings.regular.map(x => ({ id: x.id, wd: x.wd, text: x.text })) };
+      goals, regular: s.settings.regular.map(x => ({ id: x.id, wd: x.wd, text: x.text })),
+      now: `${isoDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`, plans: upcoming(s, isoDate(new Date())).slice(0, 50).map(({ rem, ...x }) => x) };
     // інакше ШІ (для одного поля й короткої відповіді — з назвою поля: «Енергія: так собі»)
     // бракує одного поля і відповідь коротка («сім», «так собі») — розбираємо самі, без ШІ
     const q = asking.current.length === 1 ? asking.current[0] : null;
@@ -100,6 +108,7 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
       : await understand(q && q !== 'thought' && !isCommand(txt) && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, ctx);
     setBusy(false); setLeft(aiLeft(isoDate(new Date())));
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
+    if (why && isPlan(txt)) return bot(t('as_byhand'));
     // запамʼятовуємо, як було, — для кнопки «Скасувати»
     let got = [], prev = {}, ask = [];
     editDay(date, d => {
@@ -107,7 +116,8 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
       got = applyDay(d, r); ask = missing(d);
     });
     // далі питаємо про те, чого ще бракує, — по одному полю
-    const had = asking.current.length; asking.current = ask;
+    const had = asking.current.length; if (r.ops.length && !got.length && !had) ask = [];   // лише план чи зміна трекера — не час розпитувати про день
+    asking.current = ask;
     const more = ask.length ? ' ' + askAll(ask) : had ? ' ' + t('as_all') : '', then = ask.length ? ['missing', ...ask, 'tell'] : had ? ['all'] : [];
     const rows = got.map(k => ({ k, t: row(k, r, day, s) })), lines = r.ops.map(o => opText(o, s, date));
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
@@ -139,7 +149,7 @@ export function Assist({ s, date, day, editDay, update, canReport, onClose }) {
   const decide = (i, yes) => {
     const m = msgs[i]; if (m.st !== 'ask') return;
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: yes ? 'yes' : 'no' } : x)));
-    if (yes) update(n => applyOps(n, m.ops, date, newId));
+    if (yes) { update(n => applyOps(n, m.ops, date, newId)); if (m.ops.some(o => Number.isInteger(o.rem))) allow(); }
     bot(t(yes ? 'as_ops_done' : 'as_ops_no'), yes ? 'done' : 'no');
   };
 

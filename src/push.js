@@ -10,7 +10,8 @@ export async function pushOn(sb) {
   let sub = await pm.getSubscription();
   if (sub && b64(sub.options.applicationServerKey) !== VAPID) { await sub.unsubscribe(); sub = null; }   // ключ замінили
   sub ??= await pm.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID });
-  const { error } = await sb.rpc('push_save', { p_endpoint: sub.endpoint, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  const { error } = await sb.rpc('push_save', { p_endpoint: sub.endpoint, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    p_key: b64(sub.getKey('p256dh')), p_auth: b64(sub.getKey('auth')) });   // ними сервер шифрує текст плану для цього пристрою
   if (error) throw error;
   return true;
 }

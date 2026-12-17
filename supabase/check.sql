@@ -27,7 +27,9 @@ begin
   begin insert into public.weeks (week, data) select '1900-01-01'::date + g, '{}' from generate_series(1, 4001) g; ok := false; exception when check_violation then ok := true; end;
   assert ok, 'weeks: приймає забагато рядків';
   insert into public.weeks (week, data) values (ts::date, '{"goals":[]}') on conflict (user_id, week) do update set data = excluded.data;   -- звичайна правка проходить
-  perform public.push_save(ea, 'UTC');
+  perform public.push_save(ea, 'UTC', repeat('A', 87), repeat('B', 22));
+  begin perform public.push_save(ea, 'UTC', 'короткий', repeat('B', 22)); ok := false; exception when others then ok := true; end;
+  assert ok, 'push_save: приймає зіпсований ключ';
   for i in 1..20 loop perform public.feedback_add('фраза', 'сон', 'uk'); end loop;
   begin perform public.feedback_add('21-ша', '', 'uk'); ok := false; exception when others then ok := true; end;
   assert ok, 'ліміт 20 фраз на день не працює';
@@ -59,6 +61,10 @@ begin
   assert ok, 'remind_due: може викликати звичайний користувач';
   begin perform public.remind_fix('{}', '{}'); ok := false; exception when insufficient_privilege then ok := true; end;
   assert ok, 'remind_fix: може викликати звичайний користувач';
+  begin perform public.plan_due(); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'plan_due: може викликати звичайний користувач';
+  begin perform public.plan_retry('{}'); ok := false; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'plan_retry: може викликати звичайний користувач';
   begin perform public.push_save(eb, 'no/zone'); ok := false; exception when others then ok := true; end;
   assert ok, 'push_save: приймає неіснуючий часовий пояс';
   foreach tb in array array['https://evil.example/x', 'https://script.google.com/macros/s/x/exec', 'https://storage.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'http://fcm.googleapis.com/x'] loop
@@ -91,6 +97,24 @@ begin
   update public.days set data = '"зіпсовано"' where user_id = a;   -- дивні дані однієї людини не ламають нагадування всім
   select count(*) into n from public.remind_due() e where e = ea;
   assert n = 1, 'після збою надсилання не пробує ще раз';
+
+  -- плани: нагадуємо вчасний і щорічний «за день»; виконане, без нагадування й зіпсоване — ні; двічі — ні; чужому — ні
+  perform set_config('role', 'none', true);
+  update public.days set data = jsonb_build_object('tasks', jsonb_build_array(
+    jsonb_build_object('id', 'p', 'text', 'Дзвінок', 'at', to_char(ts, 'HH24:MI'), 'rem', 0),
+    jsonb_build_object('id', 'd', 'text', 'Зроблено', 'at', to_char(ts, 'HH24:MI'), 'rem', 0, 'done', true),
+    jsonb_build_object('id', 'n', 'text', 'Мовчки', 'at', to_char(ts, 'HH24:MI')),
+    jsonb_build_object('id', 'z', 'text', 'Зіпсоване', 'at', '99:99', 'rem', 'x'), 'рядок', 5)) where user_id = a;
+  update public.settings set data = data || jsonb_build_object('lang', 'it', 'yearly', jsonb_build_array('сміття', jsonb_build_object('id', 'q', 'md', '99-99', 'text', 'q', 'rem', 0),
+    jsonb_build_object('id', 'y', 'text', 'День народження', 'md', to_char(ts + interval '1 day', 'MM-DD'), 'at', to_char(ts, 'HH24:MI'), 'rem', 1440))) where user_id = a;
+  perform set_config('role', 'service_role', true);
+  select string_agg(x->>'text' || e.lang, ',' order by x->>'text') into tb from public.plan_due() e cross join jsonb_array_elements(e.list) x where e.endpoint in (ea, eb);
+  assert tb = 'День народженняit,Дзвінокit', 'плани: нагадано не те — ' || coalesce(tb, 'нічого');
+  select count(*) into n from public.plan_due() e where e.endpoint in (ea, eb);
+  assert n = 0, 'плани: нагадує двічі';
+  perform public.plan_retry(array[ea]);
+  select count(*) into n from public.plan_due() e where e.endpoint = ea;
+  assert n = 1, 'плани: після збою не пробує ще раз';
 
   -- видалення акаунта: зникає все A і нічого від B
   perform set_config('role', 'authenticated', true);

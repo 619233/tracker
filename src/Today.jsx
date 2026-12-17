@@ -91,6 +91,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
             <div key={tk.id} class={`task ${tk.done ? 'done' : ''}`} data-id={tk.id} data-i={i}>
               <button class="tick" onClick={() => toggle(tk.id)} aria-pressed={tk.done} aria-label={t('done_x', tk.text)}><Check /></button>
               <span class="txt">{tk.text}</span>
+              {(tk.at || tk.rem != null) && <small class="at">{tk.rem != null && !tk.done && '🔔 '}{tk.at}</small>}
               <button class="del" onClick={e => del(e, tk.id)} aria-label={t('del', tk.text)}><Icon n="x" /></button>
             </div>
           )) : <EmptyArt title={tl('empty')[wd % 3]} sub={t('add_hint')} />}

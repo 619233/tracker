@@ -103,7 +103,7 @@ export function addRegular(day, regular, wd, date) {
   const add = regular.filter(r => r.wd === wd && !(day.reg || []).includes(r.id));
   if (!add.length) return false;
   day.tasks ??= [];
-  add.forEach(r => day.tasks.push({ id: regId(r.id, date), text: r.text, done: false }));
+  add.forEach(r => day.tasks.push({ id: regId(r.id, date), text: r.text, done: false, ...(r.at && { at: r.at }) }));
   day.reg = [...(day.reg || []), ...add.map(r => r.id)];
   return true;
 }

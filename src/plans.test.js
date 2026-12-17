@@ -1,0 +1,114 @@
+// Плани з часом і щорічні дати: коли нагадати, що попереду, збереження, зміни від асистента
+import { describe, it, expect, vi } from 'vitest';
+vi.mock('./sync.js', () => ({ sb: null }));
+import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan } from './plans.js';
+import { addRegular, regId } from './calc.js';
+import { cleanOps, applyOps } from './assist.js';
+
+const S = (days = {}, yearly = []) => ({ days, weeks: {}, settings: { habits: [], regular: [], yearly } });
+const at = s => new Date(s);
+
+describe('плани: дати й час', () => {
+  it('29 лютого у звичайний рік — 1 березня', () => {
+    expect(yearOn('02-29', 2028)).toBe('2028-02-29'); expect(yearOn('02-29', 2027)).toBe('2027-03-01');
+  });
+  it('наступне настання щорічної дати', () => {
+    expect(nextYearly('12-16', '2026-12-16')).toBe('2026-12-16'); expect(nextYearly('12-15', '2026-12-16')).toBe('2027-12-15');
+  });
+  it('мить нагадування: у час, за годину, за день; без часу — о 9:00', () => {
+    expect(fireAt('2027-04-27', '17:00', 60)).toEqual(at('2027-04-27T16:00')); expect(fireAt('2027-04-27', null, 0)).toEqual(at('2027-04-27T09:00'));
+    expect(fireAt('2027-01-01', '08:00', 1440)).toEqual(at('2026-12-31T08:00'));
+  });
+  it('«за годину», коли лишилось 30 хв, — нагадуємо в сам час', () => {
+    expect(fixRem('2026-12-16', '17:00', 60, at('2026-12-16T16:30'))).toBe(0); expect(fixRem('2026-12-16', '17:00', 60, at('2026-12-16T12:00'))).toBe(60);
+    expect(fixRem('2026-12-16', '17:00', null, at('2026-12-16T16:30'))).toBe(null);
+  });
+});
+
+describe('плани: що нагадати зараз', () => {
+  const day = t => S({ '2026-12-16': { tasks: [{ id: 'a', text: 'Подзвонити', done: false, at: '13:00', rem: 0, ...t }] } });
+  const n = (s, t) => duePlans(s, at(t)).map(x => x.text);
+  it('рівно в час і ще 15 хв, не раніше й не пізніше', () => {
+    expect(n(day(), '2026-12-16T12:59')).toEqual([]); expect(n(day(), '2026-12-16T13:00')).toEqual(['Подзвонити']);
+    expect(n(day(), '2026-12-16T13:14')).toEqual(['Подзвонити']); expect(n(day(), '2026-12-16T13:15')).toEqual([]);
+  });
+  it('виконане й без нагадування — мовчимо', () => {
+    expect(n(day({ done: true }), '2026-12-16T13:00')).toEqual([]); expect(n(day({ rem: null }), '2026-12-16T13:00')).toEqual([]);
+  });
+  it('за тиждень і через північ', () => {
+    expect(n(day({ rem: 10080 }), '2026-12-09T13:05')).toEqual(['Подзвонити']); expect(n(day({ at: '23:55' }), '2026-12-17T00:05')).toEqual(['Подзвонити']);
+  });
+  it('щорічне — щороку, і за день через Новий рік', () => {
+    const s = S({}, [{ id: 'y', md: '01-01', text: 'Привітати Олю', rem: 1440 }]);
+    expect(n(s, '2026-12-31T09:00')).toEqual(['Привітати Олю']); expect(n(s, '2030-12-31T09:00')).toEqual(['Привітати Олю']); expect(n(s, '2027-01-01T09:00')).toEqual([]);
+  });
+  it('щорічне вже відмічене як зроблене — мовчимо', () => {
+    const s = S({ '2026-12-16': { tasks: [{ id: regId('y', '2026-12-16'), done: true, text: 'П' }] } }, [{ id: 'y', md: '12-16', text: 'П', rem: 0 }]);
+    expect(n(s, '2026-12-16T09:00')).toEqual([]);
+  });
+});
+
+describe('плани: список і збереження', () => {
+  const T = '2026-12-16';
+  it('попереду: за датою й часом; без минулих, виконаних і звичайних задач', () => {
+    const s = S({ '2026-12-15': { tasks: [{ id: '0', text: 'було', at: '10:00' }] }, '2026-12-20': { tasks: [{ id: '2', text: 'Б', at: '18:00' }, { id: '1', text: 'А', at: '09:30' }, { id: '3', text: 'хліб' }, { id: '4', text: 'г', at: '10:00', done: true }] } },
+      [{ id: 'y', md: '12-18', text: 'Оля' }]);
+    expect(upcoming(s, T).map(x => [x.date, x.text, !!x.yearly])).toEqual([['2026-12-18', 'Оля', true], ['2026-12-20', 'А', false], ['2026-12-20', 'Б', false]]);
+  });
+  it('нове, правка дати, з разового — у щорічне, видалення', () => {
+    const s = S();
+    savePlan(s, { id: 'p', text: 'Ресторан', date: '2027-04-27', at: '17:00', rem: 60 }, T);
+    expect(s.days['2027-04-27'].tasks).toEqual([{ id: 'p', text: 'Ресторан', done: false, at: '17:00', rem: 60 }]);
+    savePlan(s, { id: 'p', text: 'Ресторан', date: '2027-04-28', at: null, rem: 0 }, T);
+    expect(s.days['2027-04-27'].tasks).toEqual([]); expect(s.days['2027-04-28'].tasks).toEqual([{ id: 'p', text: 'Ресторан', done: false, rem: 0 }]);
+    savePlan(s, { id: 'p', text: 'Річниця', date: '2027-04-28', at: null, rem: 0, yearly: true }, T);
+    expect(s.days['2027-04-28'].tasks).toEqual([]); expect(s.settings.yearly).toEqual([{ id: 'p', md: '04-28', text: 'Річниця', rem: 0 }]);
+    removePlan(s, 'p', T); expect(s.settings.yearly).toEqual([]);
+  });
+  it('щорічне стає задачею дня один раз; після видалення невиконане зникає і з дня, а минуле лишається', () => {
+    const s = S({}, [{ id: 'y', md: '12-16', text: 'Оля', at: '10:00' }]);
+    for (const d of ['2025-12-16', T]) { const x = { tasks: [] }; addRegular(x, yearlyOn(s.settings, d), new Date(d + 'T12:00').getDay() === 0 ? 6 : new Date(d + 'T12:00').getDay() - 1, d); s.days[d] = x; }
+    expect(s.days[T].tasks).toEqual([{ id: regId('y', T), text: 'Оля', done: false, at: '10:00' }]);
+    removePlan(s, 'y', T); expect(s.days[T].tasks).toEqual([]); expect(s.days[T].reg).toEqual([]); expect(s.days['2025-12-16'].tasks).toHaveLength(1);
+  });
+});
+
+describe('асистент: плани', () => {
+  const ctx = { date: '2026-12-16', now: '2026-12-16T12:00', tasks: [], habits: [], goals: {}, regular: [], plans: [{ id: 'p', date: '2026-12-20', at: '18:00', text: 'Кіно' }, { id: 'y', date: '2027-05-05', text: 'Оля', yearly: true }] };
+  const one = o => cleanOps([o], ctx)[0];
+  it('дата, час і нагадування', () => {
+    expect(one({ op: 'add_task', date: '2027-04-27', text: 'ресторан', at: '17:00', rem: 60 })).toEqual({ op: 'add_task', date: '2027-04-27', text: 'Ресторан', done: false, at: '17:00', rem: 60 });
+    expect(one({ op: 'add_task', date: '2026-12-16', text: 'А', at: '9:30' })).toMatchObject({ at: '09:30' });
+  });
+  it('записане наперед нагадуємо завжди, якщо не просили інакше; звичайна задача на сьогодні — без нагадування', () => {
+    expect(one({ op: 'add_task', date: '2026-12-18', text: 'Одяг' }).rem).toBe(0);
+    expect(one({ op: 'add_task', date: '2026-12-18', text: 'Одяг', rem: false })).not.toHaveProperty('rem');
+    expect(one({ op: 'add_task', date: '2026-12-16', text: 'Хліб' })).toEqual({ op: 'add_task', date: '2026-12-16', text: 'Хліб', done: false });
+  });
+  it('нісенітниця від ШІ: час і «за скільки» поза межами', () => {
+    const o = one({ op: 'add_task', date: '2026-12-18', text: 'А', at: '25:00', rem: 99999 }); expect(o).not.toHaveProperty('at'); expect(o.rem).toBe(0);
+  });
+  it('минула дата без року — це наступний рік', () => expect(one({ op: 'add_task', date: '2026-04-27', text: 'Річниця', at: '17:00' }).date).toBe('2027-04-27'));
+  it('щорічне: справжня дата, без повторів', () => {
+    expect(one({ op: 'add_yearly', md: '05-06', text: 'привітати Іру' })).toEqual({ op: 'add_yearly', md: '05-06', text: 'Привітати Іру', rem: 0 });
+    for (const md of ['02-30', '13-01', '5-5', null]) expect(cleanOps([{ op: 'add_yearly', md, text: 'x' }], ctx)).toEqual([]);
+    expect(cleanOps([{ op: 'add_yearly', md: '05-05', text: 'оля' }], ctx)).toEqual([]);
+  });
+  it('змінити й прибрати — лише наявне', () => {
+    expect(one({ op: 'edit_plan', id: 'p', at: '19:00' })).toEqual({ op: 'edit_plan', id: 'p', at: '19:00' });
+    expect(cleanOps([{ op: 'edit_plan', id: 'p' }, { op: 'edit_plan', id: 'нема', at: '10:00' }, { op: 'del_plan', id: 'нема' }], ctx)).toEqual([]);
+    expect(one({ op: 'del_plan', id: 'y' })).toEqual({ op: 'del_plan', id: 'y' });
+  });
+  it('застосування: додати, змінити час, прибрати', () => {
+    let i = 0; const n = S({ '2026-12-20': { tasks: [{ id: 'p', text: 'Кіно', done: false, at: '18:00', rem: 60 }] } }, [{ id: 'y', md: '05-05', text: 'Оля', rem: 0 }]);
+    applyOps(n, cleanOps([{ op: 'add_task', date: '2027-04-27', text: 'Ресторан', at: '17:00', rem: 60 }, { op: 'add_yearly', md: '05-06', text: 'Іра' }, { op: 'edit_plan', id: 'p', at: '19:00' }, { op: 'del_plan', id: 'y' }], ctx), ctx.date, () => 'new' + ++i);
+    expect(n.days['2027-04-27'].tasks).toEqual([{ id: 'new1', text: 'Ресторан', done: false, at: '17:00', rem: 60 }]);
+    expect(n.days['2026-12-20'].tasks).toEqual([{ id: 'p', text: 'Кіно', done: false, at: '19:00', rem: 60 }]);
+    expect(n.settings.yearly).toEqual([{ id: 'new2', md: '05-06', text: 'Іра', rem: 0 }]);
+  });
+  it('те саме вже є — не дублюємо, а доповнюємо часом', () => {
+    const n = S({ '2026-12-18': { tasks: [{ id: 'a', text: 'Одяг', done: false }] } });
+    applyOps(n, [{ op: 'add_task', date: '2026-12-18', text: 'Одяг', done: false, at: '10:00', rem: 0 }], ctx.date, () => 'new');
+    expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'a', text: 'Одяг', done: false, at: '10:00', rem: 0 }]);
+  });
+});

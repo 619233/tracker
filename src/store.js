@@ -1,8 +1,8 @@
 // Дані в localStorage за датами:
-//   settings: { dark, acc, lang:'uk'|'ru'|'en'|'it', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}],
+//   settings: { dark, acc, lang:'uk'|'ru'|'en'|'it', norm:{sleep,water,stress}, habits:[{id,e,n}], regular:[{id,wd,text}], yearly:[{id,md:'MM-DD',text,at,rem}] (щорічні дати, plans.js),
 //               remind, remindAt:'21:00', season, sound, birthday:'MM-DD', south (true — Південна півкуля, лише для «Інша країна»), findDays:{'YYYY-MM-DD':тема} (знахідки), finds:{тема:к-сть} (знахідки до етапу 8, без дат), hint (скільки разів тапнули звичку — для підказки), welcomed, toured (знайомство пройдено), touredAt:'YYYY-MM-DD' (коли — кнопка повтору 14 днів) }
 //   weeks: {'2026-12-14':{goals:[{id,text,done}]}, '2026-01-01':{ygoals:[…]} (цілі року)}
-//   days:  {'2026-12-14':{tasks:[{id,text,done}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
+//   days:  {'2026-12-14':{tasks:[{id,text,done,at:'HH:MM',rem (за скільки хв нагадати)}], habits:{[id]:true}, reg (регулярні вже додано), sleep, water, stress, energy, mood, well, emo:[], thought}}
 // Формат близький до таблиць Supabase (етап 4): рядок задачі = id + дата + текст + done + порядок у масиві.
 import { NORM } from './calc.js';
 import { HABIT_EMOJI, LANGS, setLang, tl } from './i18n.js';
@@ -34,6 +34,7 @@ export function migrate(s) {
   st.acc ??= 0; st.dark ??= false;   // без кольору екран не намалювався б зовсім
   st.norm = { ...NORM, ...st.norm };
   st.regular ??= [];
+  st.yearly ??= [];       // дні народження й інші щорічні дати (plans.js)
   st.remindAt ??= '21:00';
   st.hint ??= 0;
   st.season ??= true;     // сезонне оформлення

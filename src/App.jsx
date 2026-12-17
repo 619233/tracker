@@ -9,6 +9,7 @@ import { sb, startSync, track, adopt } from './sync.js';
 import { pushOn, pushTexts } from './push.js';
 import { notifyTexts } from './notify.js';
 import { Ask } from './Ask.jsx';
+import { yearlyOn, duePlans, fireAt } from './plans.js';
 import { Profile, Welcome } from './Profile.jsx';
 import { buzz, bump, flushBumps, celebrate } from './fx.js';
 import { Today } from './Today.jsx';
@@ -34,11 +35,12 @@ export function App() {
     m.addEventListener('change', f); return () => m.removeEventListener('change', f);
   }, []);
   const [voice, setVoice] = useState(false);   // вікно асистента дня (етап 6) — для дня, вибраного на екрані
-  // тап по вечірньому нагадуванню: асистент на сьогодні (застосунок закритий — ?assist=1, відкритий — повідомлення від service worker)
+  // тап по вечірньому нагадуванню: асистент на сьогодні; по плану — його день (застосунок закритий — ?assist=1 / ?day=…, відкритий — повідомлення від service worker)
   const openAssist = () => { setDate(isoDate(new Date())); setTab('today'); setVoice(true); };
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('assist')) { history.replaceState(null, '', location.pathname); openAssist(); }
-    const f = e => e.data?.assist && openAssist();
+    const q = new URLSearchParams(location.search), show = d => { if (/^\d{4}-\d\d-\d\d$/.test(d) && addDays(d, 0) === d) { setDate(d); setTab('today'); setVoice(false); } };
+    if (q.has('assist') || q.has('day')) { history.replaceState(null, '', location.pathname); q.has('day') ? show(q.get('day')) : openAssist(); }
+    const f = e => (e.data?.assist ? openAssist() : e.data?.day && show(e.data.day));
     navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f);
   }, []);
   const [undo, setUndo] = useState(null);   // { text, restore, n } — останнє видалене (задача, звичка…) і як його повернути
@@ -210,6 +212,16 @@ export function App() {
     };
   }, []);
 
+  // Палець, який гортав екран або спинив його на ходу, нічого не натискає: ні настрій, ні звичку, ні задачу
+  useEffect(() => {
+    const el = scroll.current; let p = null, scrolled = 0;
+    const on = { scroll: () => { scrolled = Date.now(); },
+      pointerdown: e => { p = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, run: Date.now() - scrolled < 120 }; },
+      click: e => { if (p && e.detail && (p.run || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10)) { e.preventDefault(); e.stopPropagation(); } } };
+    for (const k in on) el.addEventListener(k, on[k], true);
+    return () => { for (const k in on) el.removeEventListener(k, on[k], true); };
+  }, []);
+
   // «Задачу видалено · Повернути» з таймером 5 с
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 5000); return () => clearTimeout(t); }, [undo]);
   const onDeleted = (text, restore) => setUndo({ text, restore, n: Date.now() });   // n — щоб таймер стартував заново
@@ -223,8 +235,8 @@ export function App() {
   useEffect(() => {
     if (date < today) return;
     const d = structuredClone(cur.current.days[date] || { tasks: [] });
-    if (addRegular(d, cur.current.settings.regular, weekday(date), date)) update(n => { n.days[date] = d; });
-  }, [date, s.settings.regular, s.days[date]]);   // days — бо день із хмари може прийти без них
+    if (addRegular(d, [...cur.current.settings.regular, ...yearlyOn(cur.current.settings, date)], weekday(date), date)) update(n => { n.days[date] = d; });
+  }, [date, s.settings.regular, s.settings.yearly, s.days[date]]);   // days — бо день із хмари може прийти без них
 
   // підказка «тап — виконано» зникає після 3 відміток звичок
   const onHabit = () => cur.current.settings.hint < 3 && update(n => { n.settings.hint++; });
@@ -245,11 +257,11 @@ export function App() {
   const perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;   // none — iPhone, де трекер не додано на екран
   const [pushed, setPushed] = useState(null);   // true — цей пристрій підписано, false — не вдалося
   useEffect(() => {
-    if (!sync.email || !s.settings.remind || perm !== 'granted') return setPushed(null);
+    if (!sync.email || perm !== 'granted') return setPushed(null);   // і без вечірнього: плани нагадуємо окремо
     let live = true;
     pushOn(sb).catch(e => (console.warn('push', e), false)).then(ok => live && setPushed(ok));
     return () => { live = false; };
-  }, [sync.email, s.settings.remind, perm]);
+  }, [sync.email, perm]);
   useEffect(() => { pushTexts(notifyTexts(s.settings.lang)); }, [s.settings.lang]);
   // після входу один раз на пристрій — одразу запит браузера. Він дозволений лише після дотику:
   // якщо «Увійти» натиснули щойно — питаємо зараз, інакше — з першим дотиком
@@ -262,7 +274,15 @@ export function App() {
     addEventListener('click', req, { once: true });
     return () => removeEventListener('click', req);
   }, [sync.st, s.settings.welcomed, s.settings.toured, voice]);
+  // план із нагадуванням: потрібен лише дозвіл браузера, вечірнє сповіщення (settings.remind) не чіпаємо
+  const forPlan = useRef(false);
+  const allow = async () => {
+    if (perm === 'granted' || perm === 'none') return;
+    forPlan.current = true; const slow = setTimeout(() => setAsk('blocked'), 6000), got = await Notification.requestPermission();
+    clearTimeout(slow); setAsk(got === 'granted' ? null : 'blocked'); update(() => {});
+  };
   const setRemind = async on => {
+    forPlan.current = false;
     if (on && perm !== 'granted' && perm !== 'none') {
       // заборонено або браузер тихо сховав запит (відповіді немає) — показуємо, де дозволити
       const slow = setTimeout(() => setAsk('blocked'), 6000), got = await Notification.requestPermission();
@@ -274,7 +294,7 @@ export function App() {
   };
   // дозвіл змінили в налаштуваннях браузера — підхоплюємо одразу, без перезапуску
   useEffect(() => {
-    let st; const on = () => { if (st.state === 'granted') { setAsk(null); update(n => { n.settings.remind = true; }); } else update(() => {}); };
+    let st; const on = () => { if (st.state === 'granted') { setAsk(null); update(n => { if (!forPlan.current) n.settings.remind = true; }); } else update(() => {}); };
     navigator.permissions?.query({ name: 'notifications' }).then(x => { st = x; st.addEventListener('change', on); }).catch(() => {});
     return () => st?.removeEventListener('change', on);
   }, []);
@@ -290,6 +310,19 @@ export function App() {
     }, ms);
     return () => clearTimeout(tm);
   }, [member, s.settings.remind, s.settings.remindAt, perm, pushed]);
+
+  // Плани, коли push на пристрої немає: перевіряємо самі, поки трекер відкритий або згорнутий
+  useEffect(() => {
+    if (!member || perm !== 'granted' || pushed) return;
+    const f = async () => {
+      let told = []; try { told = JSON.parse(localStorage.getItem('tracker-told')) || []; } catch {}
+      const due = duePlans(cur.current, new Date()).map(x => ({ ...x, key: x.id + fireAt(x.date, x.at, x.rem).getTime() })), list = due.filter(x => !told.includes(x.key));
+      if (!list.length) return;
+      localStorage.setItem('tracker-told', JSON.stringify(due.map(x => x.key)));
+      (await navigator.serviceWorker?.getRegistration())?.active?.postMessage({ plans: { lang: cur.current.settings.lang, list } });
+    };
+    const tm = setInterval(f, 20000); return () => clearInterval(tm);   // не одразу: спершу дамо push підключитися, щоб не нагадати двічі
+  }, [member, perm, pushed]);
 
   // підказка плавно згортається, потім зберігаємо, що її закрили
   const fadeOut = (e, fn) => { e.currentTarget.parentElement.classList.add('out'); setTimeout(() => update(fn), 420); };
@@ -336,7 +369,8 @@ export function App() {
             toggleTheme={toggleTheme} onHabit={onHabit} goToday={goToday}
             editHabits={() => { if (!member) return setAsk('lock'); go(() => setTab('set'), 0); setTimeout(() => document.getElementById('habits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }} />
         ) : tab === 'week' ? (
-          <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted} />
+          <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted}
+            locked={!member} onLock={() => setAsk('lock')} notify={{ perm, pushed, allow }} />
         ) : tab === 'set' ? (
           <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind} locked={!member} onLock={() => setAsk('lock')}
             replayTour={() => update(n => { n.settings.toured = false; })} />
@@ -356,7 +390,7 @@ export function App() {
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
         onYes={() => { setAsk(null); go(() => setTab('set'), 0); setTimeout(() => document.querySelector('#account input')?.focus(), 450); }} />}
       {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}
-      {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} onClose={() => setVoice(false)} />}
+      {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} allow={allow} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">
         {shown.current && <>
           <span>{shown.current.text}</span>

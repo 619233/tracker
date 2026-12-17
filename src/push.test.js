@@ -70,6 +70,48 @@ describe('remind', () => {
   });
 });
 
+// розшифрування як у браузері (RFC 8291): перевіряємо ним і приклад зі стандарту, і власне шифрування
+const u8 = s => new Uint8Array(Buffer.from(s, 'base64url')), b64u = b => Buffer.from(b).toString('base64url'), join = (...l) => new Uint8Array(Buffer.concat(l.map(x => Buffer.from(x))));
+async function open(body, pub, d, auth) {
+  const raw = u8(pub), key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64u(raw.slice(1, 33)), y: b64u(raw.slice(33)), d }, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const salt = body.slice(0, 16), as = body.slice(21, 86), their = await crypto.subtle.importKey('raw', as, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const hkdf = async (salt, ikm, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+  const ikm = await hkdf(u8(auth), new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: their }, key, 256)), join('WebPush: info\0', raw, as), 32);
+  const cek = await crypto.subtle.importKey('raw', await hkdf(salt, ikm, join('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['decrypt']);
+  const out = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: await hkdf(salt, ikm, join('Content-Encoding: nonce\0'), 12) }, cek, body.slice(86)));
+  expect(out.at(-1)).toBe(2); return Buffer.from(out.slice(0, -1)).toString();
+}
+const UA = { p: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', d: 'q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94', a: 'BTBZMqHH6r4Tts7J_aSIgg' };
+describe('remind: плани', () => {
+  it('приклад зі стандарту RFC 8291 розшифровується (тобто перевірка чесна)', async () => {
+    const body = u8('DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');
+    expect(await open(body, UA.p, UA.d, UA.a)).toBe('When I grow up, I want to be a watermelon');
+  });
+  const plans = (list, extra = {}) => ({ endpoint: 'https://fcm.googleapis.com/ok', p256dh: UA.p, auth: UA.a, lang: 'uk', list, ...extra });
+  const serve = (due, calls, push = () => 201) => { globalThis.fetch = vi.fn(async (url, o) => { calls.push([url, o]);
+    if (url.endsWith('/remind_due')) return Response.json([]); if (url.endsWith('/plan_due')) return due === 'old' ? new Response('{}', { status: 404 }) : Response.json(due);
+    if (/\/(remind_fix|plan_retry)$/.test(url)) return new Response(null, { status: 204 }); return new Response('', { status: push(url) }); }); };
+  it('текст плану їде зашифрованим, людина отримує саме його', async () => {
+    const calls = [], list = [{ id: 'p', text: 'Ресторан 🍝', date: '2027-04-27', at: '17:00' }]; serve([plans(list)], calls); await call();
+    const o = calls.find(c => c[0].endsWith('/ok'))[1]; expect(o.headers['Content-Encoding']).toBe('aes128gcm'); expect(Buffer.from(o.body).toString('latin1')).not.toContain('2027');
+    expect(JSON.parse(await open(new Uint8Array(o.body), UA.p, UA.d, UA.a))).toEqual({ lang: 'uk', list });
+  });
+  it('багато планів — кілька сповіщень, кожне в межах 4 КБ', async () => {
+    const calls = []; serve([plans(Array.from({ length: 9 }, (_, i) => ({ id: 'id'.repeat(18), text: '🎉'.repeat(100) + i, date: '2027-04-27', at: null })))], calls); await call();
+    const b = calls.filter(c => c[0].endsWith('/ok')).map(c => c[1].body); expect(b.length).toBe(3); for (const x of b) expect(x.length).toBeLessThanOrEqual(4096);
+  });
+  it('мертве — прибрати, збій — повторити план, а вечірнє не чіпати', async () => {
+    const calls = []; serve([plans([], { endpoint: 'https://fcm.googleapis.com/gone', list: [{ id: 'a', text: 'a', date: '2027-01-01' }] }), plans([{ id: 'a', text: 'a', date: '2027-01-01' }], { endpoint: 'https://fcm.googleapis.com/busy' })], calls, u => (u.endsWith('gone') ? 410 : 503)); await call();
+    expect(JSON.parse(calls.find(c => c[0].endsWith('/remind_fix'))[1].body)).toEqual({ gone: ['https://fcm.googleapis.com/gone'], retry: [] });
+    expect(JSON.parse(calls.find(c => c[0].endsWith('/plan_retry'))[1].body)).toEqual({ urls: ['https://fcm.googleapis.com/busy'] });
+  });
+  it('зіпсовані ключі в одного чи стара база — інші нагадування йдуть', async () => {
+    const calls = []; serve([plans([{ id: 'a', text: 'a' }], { p256dh: 'xx' }), plans([{ id: 'a', text: 'a' }])], calls); expect((await call()).status).toBe(200);
+    expect(calls.filter(c => c[0].endsWith('/ok'))).toHaveLength(1);
+    serve('old', calls); expect((await call()).status).toBe(200);
+  });
+});
+
 describe('sw.js', () => {
   const run = async (texts, times = 1) => {
     const on = {}, shown = [], store = { './remind': texts };
@@ -83,6 +125,18 @@ describe('sw.js', () => {
     const shown = await run(JSON.stringify(NOTIFY.uk), NOTIFY.uk.length + 1);
     expect(new Set(shown.slice(0, -1).map(x => x[0])).size).toBe(NOTIFY.uk.length);
     expect(shown.at(-1)[1]).toMatchObject({ tag: 'evening' });   // коло почалось знову
+  });
+  it('план: свій заголовок, «завтра» мовою людини, другий сигнал; прибране між сигналами — не повертаємо', async () => {
+    const sw = async (tags, data, renotify = true) => {
+      const on = {}, shown = [], self = { addEventListener: (k, f) => { on[k] = f; }, Notification: { prototype: renotify ? { renotify: 1 } : {} }, registration: { showNotification: (...a) => shown.push(a), getNotifications: async () => tags } };
+      new Function('self', 'caches', 'setTimeout', readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'))(self, {}, f => f());
+      let p; on.push({ data: { json: () => data }, waitUntil: x => { p = x; } }); await p; return shown;
+    };
+    const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+    const one = n => ({ lang: 'uk', list: [{ id: 'p', text: 'Ресторан', date: day(n), at: '17:00' }] });
+    const a = await sw([1], one(1)); expect(a).toHaveLength(2); expect(a[0]).toEqual(['⏰ Ресторан', expect.objectContaining({ body: 'Завтра, 17:00', tag: 'plan-p', renotify: true, requireInteraction: true, data: { day: day(1) } })]);
+    expect(await sw([], one(0))).toHaveLength(1); expect(await sw([1], one(0), false)).toHaveLength(1);
+    expect((await sw([], { lang: 'uk', list: [{ id: 'y', text: 'Привітати Олю', date: day(0), at: null, yearly: true }] }))[0]).toMatchObject(['🎉 Привітати Олю', { body: 'Сьогодні' }]);
   });
   it('без текстів чи із зіпсованими — все одно показує (вимога браузерів)', async () => {
     for (const x of [null, 'не json', '[]']) expect((await run(x))[0][0]).toBe('Tracker');
