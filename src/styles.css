@@ -745,3 +745,11 @@ button.msg.saved:hover{background:var(--soft)}
 .pl-f{margin-top:8px;animation:taskIn .34s cubic-bezier(.2,.8,.2,1)}
 .switch input[type=date]{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
 .app.dark .switch input[type=date]{color-scheme:dark}
+/* «Про що нагадати й коли?» в асистенті */
+.msg.ar{width:85%}
+.ar-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-bottom:10px}
+.ar-r > span:first-child{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
+.ar-t{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ar-t input{border:0;background:var(--soft);border-radius:12px;padding:7px 8px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
+.app.dark .ar-t input{color-scheme:dark}
+.msg.ar p{margin:0 0 8px;color:var(--low);font-size:13px}

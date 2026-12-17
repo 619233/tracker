@@ -37,7 +37,7 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
 - ops: list of changes to the tracker itself, ONLY when the user clearly asks for them (else []). The app asks the user to confirm. Each item is one of:
   {"op":"add_task","date":"YYYY-MM-DD","text":"...","done":false,"at":"HH:MM"|null,"rem":minutes|false|null}   a one-off task or plan on a date ("tomorrow", "on Friday" — count from "date"/"weekday" in the input).
      If the user says they DID something today that is not in "tasks", add it for "date" with "done":true.
-  {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}   also when the user just names one: "ціль на рік — …", "мета на місяць …", "goal for the week …"
+  {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}   also when the user just names one: "ціль на рік — …", "мета на місяць …", "goal for the week …". If a reminder was asked for, also "date":"YYYY-MM-DD" and "at":"HH:MM"
   {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   when the user says a goal from "goals" is finished
   {"op":"add_habit","name":"...","emoji":"<one fitting emoji>"}
   {"op":"del_habit","id":"<id from habits>"}
@@ -58,6 +58,8 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
      A single dinner or meeting on an anniversary is add_task; use add_yearly when the date itself should be remembered every year.
   {"op":"edit_plan","id":"<id from plans>","date":"YYYY-MM-DD"?,"at":"HH:MM"?,"text":"..."?,"rem":minutes|false?}   change an existing plan, only the changed keys ("ресторан перенесли на 18:00")
   {"op":"del_plan","id":"<id from plans>"}   cancel a plan or a yearly date ("скасуй ресторан 27 квітня"); prefer it to del_task for anything in "plans"
+  {"op":"remind_goal","scope":"week"|"month"|"year","id":"<id from goals>","date":"YYYY-MM-DD","at":"HH:MM"|null}   remind about an existing goal ("про резюме нагадай у пʼятницю о 10"); no day said → "date"
+  "plans" also holds today's open tasks. The app asks "what should I remind you about, and when?", so the story may be just an answer: "звіт — о 18:00", "про все о 9", "першу через годину". Match it to "plans" → edit_plan with "at" and "rem":0 (or to "goals" → remind_goal), one op per item. NEVER add a second task with the same meaning.
   Write texts in the user's language, short, capitalized. Today's tasks done/habits done go to "tasks"/"habits", not to ops.`;
 
 // Висновок про тиждень: дані 14 днів → кілька речень мовою користувача

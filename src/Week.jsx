@@ -1,11 +1,12 @@
 // Екран «Тиждень» і картка «Підсумок тижня»
 import { useRef, useState } from 'preact/hooks';
-import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty, findGoals } from './calc.js';
+import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty, findGoals, isoDate } from './calc.js';
 import { aiAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
 import { newId } from './store.js';
+import { dropGoalPlan } from './plans.js';
 import { buzz, bump } from './fx.js';
 import { dm, weekLabel } from './Today.jsx';
 import { fmt, MOOD, WELL } from './State.jsx';
@@ -28,13 +29,14 @@ export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDel
     edit(l => l.push({ id, text, done: false }));
     input.current.value = ''; bump(`.goal[data-id="${id}"]`, 'in'); input.current.focus();
   };
-  const tick = id => { edit(l => { const g = l.find(x => x.id === id); g.done = !g.done; }); buzz(); bump(`.goal[data-id="${id}"]`); };
+  const today = isoDate(new Date());
+  const tick = id => { update(n => { const g = n.weeks[k][f].find(x => x.id === id); g.done = !g.done; if (g.done) dropGoalPlan(n, id, today); }); buzz(); bump(`.goal[data-id="${id}"]`); };
   const del = (e, id) => {
     const row = e.currentTarget.closest('.goal'); if (row.classList.contains('out')) return;
     row.classList.add('out');
     const i = list.findIndex(g => g.id === id), g = list[i];
     setTimeout(() => {
-      edit(l => { const j = l.findIndex(x => x.id === id); if (j >= 0) l.splice(j, 1); });
+      edit(l => { const j = l.findIndex(x => x.id === id); if (j >= 0) l.splice(j, 1); }); update(n => dropGoalPlan(n, id, today));
       // «Ціль видалено · Повернути» — як у задач
       onDeleted?.(t('deleted_goal'), () => { update(n => { ((n.weeks[k] ??= {})[f] ??= []).splice(i, 0, g); }); bump(`.goal[data-id="${g.id}"]`, 'in'); });
     }, 260);

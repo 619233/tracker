@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
 import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan } from './plans.js';
 import { addRegular, regId } from './calc.js';
-import { cleanOps, applyOps } from './assist.js';
+import { cleanOps, applyOps, remindable, setRemind, isSkip } from './assist.js';
 
 const S = (days = {}, yearly = []) => ({ days, weeks: {}, settings: { habits: [], regular: [], yearly } });
 const at = s => new Date(s);
@@ -106,6 +106,24 @@ describe('асистент: плани', () => {
     expect(n.days['2026-12-20'].tasks).toEqual([{ id: 'p', text: 'Кіно', done: false, at: '19:00', rem: 60 }]);
     expect(n.settings.yearly).toEqual([{ id: 'new2', md: '05-06', text: 'Іра', rem: 0 }]);
   });
+  it('про що спитати після запису: задачі й цілі без названого часу', () => {
+    const n = S(); let i = 0; const ops = cleanOps([{ op: 'add_task', date: ctx.date, text: 'Звіт' }, { op: 'add_task', date: ctx.date, text: 'Дзвінок', at: '15:00' }, { op: 'add_task', date: ctx.date, text: 'Вже', done: true },
+      { op: 'add_task', date: '2026-12-18', text: 'Одяг' }, { op: 'add_goal', scope: 'year', text: 'Італійська' }, { op: 'add_task', date: '2026-12-18', text: 'Тихо', rem: false }], ctx);
+    applyOps(n, ops, ctx.date, () => 'i' + ++i);
+    expect(remindable(n, ops, ctx.date)).toEqual([{ id: 'i1', text: 'Звіт', date: '2026-12-16', at: '' }, { id: 'i4', text: 'Одяг', date: '2026-12-18', at: '09:00' }, { id: 'i5', text: 'Італійська', goal: true, date: '2026-12-16', at: '' }, { id: 'i6', text: 'Тихо', date: '2026-12-18', at: '' }]);
+    setRemind(n, { id: 'i1', text: 'Звіт', date: '2026-12-16', at: '15:30' }, ctx.date); expect(n.days['2026-12-16'].tasks[0]).toEqual({ id: 'i1', text: 'Звіт', done: false, at: '15:30', rem: 0 });
+    setRemind(n, { id: 'i4', text: 'Одяг', date: '2026-12-18', at: '' }, ctx.date); expect(n.days['2026-12-18'].tasks[0]).toEqual({ id: 'i4', text: 'Одяг', done: false });
+    setRemind(n, { id: 'i5', text: 'Італійська', goal: true, date: '2027-01-10', at: '10:00' }, ctx.date); expect(n.days['2027-01-10'].tasks).toEqual([{ id: 'goal-i5', text: '🎯 Італійська', done: false, at: '10:00', rem: 0 }]);
+    applyOps(n, [{ op: 'done_goal', scope: 'year', id: 'i5' }], ctx.date, () => 'x'); expect(n.days['2027-01-10'].tasks).toEqual([]);   // ціль виконано — більше не нагадуємо
+  });
+  it('ціль із нагадуванням: нова й наявна', () => {
+    const n = S(); n.weeks['2026-12-14'] = { goals: [{ id: 'g', text: 'Резюме', done: false }] }; let i = 0;
+    const ops = cleanOps([{ op: 'add_goal', scope: 'month', text: 'біг', date: '2026-12-20', at: '8:00' }, { op: 'remind_goal', scope: 'week', id: 'g', date: '2026-12-18' }, { op: 'remind_goal', scope: 'week', id: 'нема', date: '2026-12-18' }], { ...ctx, goals: { week: [{ id: 'g', text: 'Резюме' }] } });
+    expect(ops).toEqual([{ op: 'add_goal', scope: 'month', text: 'Біг', date: '2026-12-20', at: '08:00', rem: 0 }, { op: 'remind_goal', scope: 'week', id: 'g', date: '2026-12-18', rem: 0 }]);
+    applyOps(n, ops, ctx.date, () => 'n' + ++i); expect(remindable(n, ops, ctx.date)).toEqual([]);
+    expect(n.days['2026-12-20'].tasks[0]).toMatchObject({ id: 'goal-n1', at: '08:00', rem: 0 }); expect(n.days['2026-12-18'].tasks[0]).toEqual({ id: 'goal-g', text: '🎯 Резюме', done: false, rem: 0 });
+  });
+  it.each(['не треба', 'ні, не треба', 'ні', 'не нужно', 'no thanks', 'non serve'])('«%s» — це відмова', x => expect(isSkip(x)).toBe(true));
   it('те саме вже є — не дублюємо, а доповнюємо часом', () => {
     const n = S({ '2026-12-18': { tasks: [{ id: 'a', text: 'Одяг', done: false }] } });
     applyOps(n, [{ op: 'add_task', date: '2026-12-18', text: 'Одяг', done: false, at: '10:00', rem: 0 }], ctx.date, () => 'new');

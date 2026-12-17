@@ -93,6 +93,16 @@ const D = {
   op_plan_del: ['Прибрати план: «{0}»', 'Убрать план: «{0}»', 'Remove plan: “{0}”', 'Rimuovi impegno: «{0}»'],
   as_byhand: ['План без ШІ не запишу, щоб не наплутати з датою. Додай його сам: «Тиждень» → «Плани».', 'План без ИИ не запишу, чтобы не напутать с датой. Его можно добавить вручную: «Неделя» → «Планы».',
     'I can’t save a plan without AI — I might get the date wrong. Add it by hand: “Week” → “Plans”.', 'Senza IA non salvo impegni: potrei sbagliare la data. Aggiungilo a mano: «Settimana» → «Impegni».'],
+  op_goal_rem: ['Нагадати про ціль «{0}»: {1}', 'Напомнить о цели «{0}»: {1}', 'Remind about goal “{0}”: {1}', 'Ricorda l’obiettivo «{0}»: {1}'],
+  // після запису задач і цілей: про що й коли нагадати
+  ar_q: ['Про що нагадати й коли? Вибери час або скажи, наприклад: «{0} — о 18:00». Не потрібно — «не треба».', 'О чём напомнить и когда? Выбери время или скажи, например: «{0} — в 18:00». Не нужно — «не надо».',
+    'What should I remind you about, and when? Pick a time or say, e.g. “{0} — at 18:00”. Or “no thanks”.', 'Cosa ti ricordo e quando? Scegli l’ora o di’, ad es.: «{0} — alle 18:00». Oppure «non serve».'],
+  ar_yes: ['Нагадати', 'Напомнить', 'Remind me', 'Ricordamelo'],
+  ar_no: ['Не треба', 'Не надо', 'No thanks', 'Non serve'],
+  ar_past: ['Цей час уже минув — вибери пізніший.', 'Это время уже прошло — выбери более позднее.', 'That time has already passed — pick a later one.', 'Quest’ora è già passata: scegline una più tardi.'],
+  ar_empty: ['Вибери час хоча б в одному рядку.', 'Выбери время хотя бы в одной строке.', 'Pick a time in at least one row.', 'Scegli l’ora in almeno una riga.'],
+  ar_done: ['Нагадаю 🔔', 'Напомню 🔔', 'I’ll remind you 🔔', 'Te lo ricorderò 🔔'],
+  ar_kept: ['Добре, лишаю як є.', 'Хорошо, оставляю как есть.', 'OK, leaving it as is.', 'Va bene, lascio così.'],
   // картка «Плани» (Plans.jsx)
   pl_h: ['Плани', 'Планы', 'Plans', 'Impegni'],
   pl_empty: ['Зустріч, дзвінок, день народження — у призначений час прийде сповіщення. Можна просто сказати асистенту.', 'Встреча, звонок, день рождения — в назначенное время придёт уведомление. Можно просто сказать ассистенту.',

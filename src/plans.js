@@ -45,6 +45,9 @@ export function removePlan(s, id, today) {
   s.settings.yearly = l.filter(x => x.id !== id);
   for (const [date, d] of Object.entries(s.days)) if (date >= today && d.reg?.includes(id)) { d.tasks = d.tasks.filter(x => x.done || x.id !== regId(id, date)); d.reg = d.reg.filter(x => x !== id); }
 }
+// Ціль нагадуємо звичайною задачею дня «🎯 …» (id — goal-<id цілі>); виконали чи прибрали ціль — невиконане нагадування зникає
+export const goalPlan = (s, g, p, today) => savePlan(s, { id: 'goal-' + g.id, text: '🎯 ' + g.text, rem: 0, ...p }, today);
+export const dropGoalPlan = (s, id, today) => { const p = findPlan(s, 'goal-' + id); if (p && !p.done) removePlan(s, 'goal-' + id, today); };
 // Новий план або зміна наявного (той самий id). p = { id, text, date, at, rem, yearly }
 export function savePlan(s, p, today) {
   const was = findPlan(s, p.id), x = { ...(p.at && { at: p.at }), ...(p.rem != null && { rem: p.rem }) };
