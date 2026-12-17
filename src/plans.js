@@ -18,21 +18,34 @@ export const fireAt = (date, at, rem) => { const [y, m, d] = date.split('-'), [h
 // «за годину», а до події лишилось 30 хв: той час уже минув, тож нагадаємо в сам час події
 export const fixRem = (date, at, rem, now) => (rem > 0 && fireAt(date, at, rem) <= now && fireAt(date, at, 0) > now ? 0 : rem ?? null);
 
+// задача дня з регулярної чи щорічної; власний rem — людина змінила час саме цього дня, тоді нагадує вона, а не регулярна
+const own = (s, id, date) => s.days[date]?.tasks?.find(x => x.id === regId(id, date));
 // усі невиконані плани від дня from до to: [{ id, date, text, at, rem, yearly }]
 function list(s, from, to) {
   const out = [];
   for (const [date, d] of Object.entries(s.days)) if (date >= from && date <= to)
-    for (const x of d.tasks || []) if (!x.done && (x.at || x.rem != null) && !d.reg?.some(id => regId(id, date) === x.id)) out.push({ id: x.id, date, text: x.text, at: x.at, rem: x.rem });
+    for (const x of d.tasks || []) if (!x.done && (x.at || x.rem != null) && (x.rem != null || !d.reg?.some(id => regId(id, date) === x.id))) out.push({ id: x.id, date, text: x.text, at: x.at, rem: x.rem });
   for (const x of s.settings.yearly || []) {
-    const date = nextYearly(x.md, from); if (date > to || s.days[date]?.tasks?.some(y => y.id === regId(x.id, date) && y.done)) continue;
+    const date = nextYearly(x.md, from), o = own(s, x.id, date); if (date > to || o?.done || o?.rem != null) continue;
     out.push({ id: x.id, date, text: x.text, at: x.at, rem: x.rem, yearly: true });
   }
   return out;
 }
 export const upcoming = (s, today) => list(s, today, '9999').sort((a, b) => ((a.date + (a.at || '')) < (b.date + (b.at || '')) ? -1 : 1));
 // про що нагадати цієї миті — для таймера відкритого трекера, коли push на пристрої не працює
-export const duePlans = (s, now) => { const t = isoDate(now);
-  return list(s, addDays(t, -1), addDays(t, 8)).filter(x => { if (x.rem == null) return false; const f = fireAt(x.date, x.at, x.rem); return f <= now && now - f < LATE; }); };
+// і звички з часом (settings.habits[].at) — щодня, поки не відмічені
+const habits = (s, date) => s.settings.habits.filter(h => h.at && !s.days[date]?.habits?.[h.id]).map(h => ({ id: 'h-' + h.id, date, text: h.n, e: h.e, at: h.at, rem: 0 }));
+// регулярні з часом (settings.regular[].at) — щотижня; видалена з дня — мовчимо
+const regular = (s, date) => (s.settings.regular || []).filter(r => { if (!r.at || r.wd !== weekday(date)) return false; const o = own(s, r.id, date); return o ? !o.done && o.rem == null : !s.days[date]?.reg?.includes(r.id); })
+  .map(r => ({ id: 'r-' + r.id, date, text: r.text, at: r.at, rem: 0 }));
+// settings.quiet — людина не хоче нагадувань (вечірнє вмикається окремо: settings.remind)
+export const duePlans = (s, now) => { if (s.settings.quiet) return []; const t = isoDate(now), y = addDays(t, -1);
+  return [...list(s, y, addDays(t, 8)), ...[y, t].flatMap(d => [...habits(s, d), ...regular(s, d)])].filter(x => { if (x.rem == null) return false; const f = fireAt(x.date, x.at, x.rem); return f <= now && now - f < LATE; }); };
+
+const setAt = (x, at) => { if (x) { if (at) x.at = at; else delete x.at; } };
+export const setHabitAt = (s, id, at) => setAt(s.settings.habits.find(x => x.id === id), at);
+export const setRegAt = (s, id, at, today) => { setAt(s.settings.regular.find(x => x.id === id), at);   // і в задачах, які вже стали в дні
+  for (const d of Object.keys(s.days)) if (d >= today) { const o = own(s, id, d); if (o && !o.done && o.rem == null) setAt(o, at); } };
 
 export function findPlan(s, id) {
   const y = (s.settings.yearly || []).find(x => x.id === id); if (y) return { ...y, date: null, yearly: true };

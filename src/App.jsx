@@ -28,6 +28,7 @@ export function App() {
   const today = isoDate(new Date());
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState('today');
+  const [sec, setSec] = useState(null);   // відкритий розділ «Профілю» або null — меню
   const [yr, setYr] = useState(+today.slice(0, 4));   // рік на вкладці «Рік» (тут, щоб гортати свайпом і стрілками)
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   useEffect(() => {
@@ -281,6 +282,8 @@ export function App() {
     forPlan.current = true; const slow = setTimeout(() => setAsk('blocked'), 6000), got = await Notification.requestPermission();
     clearTimeout(slow); setAsk(got === 'granted' ? null : 'blocked'); update(() => {});
   };
+  // «Увімкнути» нагадування про плани, задачі й звички
+  const loud = () => { update(n => { n.settings.quiet = false; }); allow(); };
   const setRemind = async on => {
     forPlan.current = false;
     if (on && perm !== 'granted' && perm !== 'none') {
@@ -345,9 +348,13 @@ export function App() {
   const tabTap = k => {
     const now = Date.now(), dbl = lastTap.current.k === k && now - lastTap.current.t < 400;
     lastTap.current = { k, t: dbl ? 0 : now };
-    if (k !== st.current.tab) go(() => setTab(k), 0);
+    if (k !== st.current.tab) go(() => { setTab(k); setSec(null); }, 0); else if (k === 'set' && sec) openSec(null);
     if (dbl) k === 'year' ? goYear() : goToday();
   };
+  const openSec = k => { go(() => setSec(k), k ? 1 : -1); document.getElementById('scroll').scrollTo({ top: 0, behavior: 'instant' }); };
+  // системна «Назад» повертає з розділу в меню, а не закриває трекер
+  useEffect(() => { if (sec && !history.state?.sec) history.pushState({ sec: 1 }, ''); else if (!sec && history.state?.sec) history.back(); }, [sec]);
+  useEffect(() => { const f = () => setSec(null); addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
   const toggleTheme = () => { update(n => { n.settings.dark = !dark; n.settings.auto = false; }); bump('.top .icon-btn'); };
   const tabBtn = (k, l) => (
     <button class={tab === k ? 'on' : ''} aria-current={tab === k} onClick={() => tabTap(k)}><Icon n={k} />{l}</button>
@@ -367,12 +374,12 @@ export function App() {
         : tab === 'today' ? (
           <Today s={v} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
             toggleTheme={toggleTheme} onHabit={onHabit} goToday={goToday}
-            editHabits={() => { if (!member) return setAsk('lock'); go(() => setTab('set'), 0); setTimeout(() => document.getElementById('habits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }} />
+            editHabits={() => { if (!member) return setAsk('lock'); go(() => { setTab('set'); setSec('habits'); }, 0); }} />
         ) : tab === 'week' ? (
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted}
-            locked={!member} onLock={() => setAsk('lock')} notify={{ perm, pushed, allow }} />
+            locked={!member} onLock={() => setAsk('lock')} notify={{ perm, pushed, allow, loud }} />
         ) : tab === 'set' ? (
-          <Profile s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind} locked={!member} onLock={() => setAsk('lock')}
+          <Profile sec={sec} setSec={openSec} s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind} allow={allow} loud={loud} locked={!member} onLock={() => setAsk('lock')}
             replayTour={() => update(n => { n.settings.toured = false; })} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} />
@@ -388,7 +395,7 @@ export function App() {
       {/* знайомство для новачка — один раз, на «Сьогодні»; підказка «Сьогодні» після нього вже не потрібна */}
       {welcomed && !s.settings.toured && !voice && !settling && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.tips = [...new Set([...(n.settings.tips || []), 'today'])]; })} />}
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
-        onYes={() => { setAsk(null); go(() => setTab('set'), 0); setTimeout(() => document.querySelector('#account input')?.focus(), 450); }} />}
+        onYes={() => { setAsk(null); go(() => { setTab('set'); setSec('account'); }, 0); setTimeout(() => document.querySelector('[data-sec=account] input')?.focus(), 450); }} />}
       {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}
       {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} allow={allow} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">

@@ -39,15 +39,22 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
      If the user says they DID something today that is not in "tasks", add it for "date" with "done":true.
   {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}   also when the user just names one: "ціль на рік — …", "мета на місяць …", "goal for the week …". If a reminder was asked for, also "date":"YYYY-MM-DD" and "at":"HH:MM"
   {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   when the user says a goal from "goals" is finished
-  {"op":"add_habit","name":"...","emoji":"<one fitting emoji>"}
+  {"op":"del_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   remove a goal the user no longer wants
+  {"op":"add_habit","name":"...","emoji":"<one fitting emoji>","at":"HH:MM"|null}   at: a daily reminder time, only if said ("щодня о 8 пити вітаміни")
+  {"op":"habit_time","id":"<id from habits>","at":"HH:MM"|null}   remind about an existing habit every day at this time ("нагадуй про читання о 21"); null = stop reminding. Reminders for a habit are always this op, never add_task
+  {"op":"rename_habit","id":"<id from habits>","name":"..."}
   {"op":"del_habit","id":"<id from habits>"}
-  {"op":"add_regular","wd":0-6,"text":"..."}   a task repeating every week; wd 0 = Monday … 6 = Sunday
+  {"op":"add_regular","wd":0-6,"text":"...","at":"HH:MM"|null}   a task repeating every week; wd 0 = Monday … 6 = Sunday; at: the time, if said ("щочетверга о 18 спортзал")
+  {"op":"regular_time","id":"<id from regular>","at":"HH:MM"|null}   weekly reminder time of an existing regular task; null = stop reminding about it
+  {"op":"reminders","on":true|false}   all reminders about plans, tasks, goals and habits: "не хочу сповіщень", "вимкни нагадування" → false; "нагадуй мені знову" → true. "Не нагадуй про X" is only about X: habit_time / regular_time with null, or edit_plan with "rem":false
+     If the input has "reminders": false and the user asks to be reminded about something, add {"op":"reminders","on":true} before that op
+  {"op":"evening","on":true|false,"at":"HH:MM"|null}   the separate evening reminder to fill in an empty day ("нагадуй заповнити день о 22"). "Вимкни ВСІ сповіщення", "нічого мені не надсилай" → both reminders false and evening false
   {"op":"del_regular","id":"<id from regular>"}
   {"op":"del_task","id":"<id from tasks>"}   remove a one-off task of "date" ("прибери / скасуй задачу …")
   {"op":"move_task","id":"<id from tasks>","date":"YYYY-MM-DD"}   move a task of "date" to another day ("перенеси на завтра")
   {"op":"habit_done","id":"<id from habits>","date":"YYYY-MM-DD"}   a habit done on ANOTHER day: "вчора теж читав" → id of "Читання", date = "date" minus 1 day. Never put it in "habits" (that is only for today).
   {"op":"set_norm","key":"sleep"|"water"|"stress","value":number}   change the daily target (sleep hours 5–10, water litres 0.5–4, stress threshold 1–10)
-  "треба / не забути X завтра" is add_task. Several weekdays → one add_regular for each. If the change is not in this list (e.g. renaming a habit), return no op for it — never imitate it by deleting and adding.
+  "треба / не забути X завтра" is add_task. Several weekdays → one add_regular for each. If the change is not in this list (e.g. changing the theme), return no op for it — never imitate it by deleting and adding.
   PLANS. Any concrete plan, meeting, call, booking or "remind me" is a request to record it, even without "add": "у вівторок о 13 подзвонити керівнику про звіти", "5 травня конференція, приготувати одяг". Do not put such plans in other fields.
   - at: the time of the event itself, 24h ("о 13" → "13:00", "о 5 вечора" → "17:00"); null if no time was said. Put the time in "at", not in "text". Keep useful details in "text" ("Ресторан з дружиною, річниця").
   - rem: how many minutes BEFORE "at" to notify, 0–10080. If the user says when ("за годину" 60, "за день" 1440, "нагадай о 12" for an event at 13:00 → 60), use that. Otherwise: 0 for something done on the spot (a call, a pill, a message);
@@ -109,10 +116,11 @@ Deno.serve(async req => {
   if (!text) return out({ error: 'empty' }, 400);
   const list = (l: unknown, f: string) => (Array.isArray(l) ? l.slice(0, 50).map(x => ({ id: String(x?.id).slice(0, 64), name: String(x?.[f] ?? '').slice(0, 200) })) : []);
   const cut = (x: unknown) => String(x ?? '').slice(0, 16), g = b.goals ?? {}, day = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : null;
+  const at = (l: unknown, i: number) => cut((l as { at?: string }[])?.[i]?.at) || null;
   const input = { lang: String(b.lang).slice(0, 5), date: day, weekday: day ? new Date(day + 'T12:00Z').toLocaleDateString('en', { weekday: 'long' }) : null,
-    tasks: list(b.tasks, 'text'), habits: list(b.habits, 'n'),
+    tasks: list(b.tasks, 'text'), habits: list(b.habits, 'n').map((x, i) => ({ ...x, at: at(b.habits, i) })), reminders: b.reminders !== false,
     goals: { week: list(g.week, 'text'), month: list(g.month, 'text'), year: list(g.year, 'text') },
-    regular: Array.isArray(b.regular) ? list(b.regular, 'text').map((x, i) => ({ ...x, wd: Number(b.regular[i]?.wd) })) : [],
+    regular: Array.isArray(b.regular) ? list(b.regular, 'text').map((x, i) => ({ ...x, wd: Number(b.regular[i]?.wd), at: at(b.regular, i) })) : [],
     now: cut(b.now) || null, plans: Array.isArray(b.plans) ? list(b.plans, 'text').map((x, i) => ({ ...x, date: cut(b.plans[i]?.date), at: cut(b.plans[i]?.at) || null, yearly: b.plans[i]?.yearly === true })) : [], story: text };
   return ai(JSON.stringify(input), PROMPT, b.only, left);
 });

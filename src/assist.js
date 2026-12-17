@@ -1,9 +1,9 @@
 // Асистент дня (етап 6): вільна розповідь → поля дня.
 // Головний спосіб — ШІ через Edge Function «assistant» (ключ ШІ лише на сервері, у Supabase Secrets).
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
-import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey } from './calc.js';
+import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey, regId } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
-import { fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, nextYearly, YEARLY_MAX } from './plans.js';
+import { fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
@@ -70,11 +70,18 @@ export function cleanOps(ops, ctx) {
       const date = near(ahead(o.date)) && ahead(o.date), at = tm(o.at); out.push({ op: o.op, scope: o.scope, text: t, ...(date && { date, ...opt(at, fixRem(date, at, mins(o.rem) ?? 0, now)) }) }); }
     else if (o.op === 'remind_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id) && near(ahead(o.date))) {
       const date = ahead(o.date), at = tm(o.at); out.push({ op: o.op, scope: o.scope, id: o.id, date, ...opt(at, fixRem(date, at, mins(o.rem) ?? 0, now)) }); }
-    else if (o.op === 'done_goal' && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
+    else if ((o.op === 'done_goal' || o.op === 'del_goal') && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
     else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
-      out.push({ op: o.op, name: txt(o.name), emoji: typeof o.emoji === 'string' && o.emoji.trim() && o.emoji.length <= 8 ? o.emoji.trim() : '✅' });
+      out.push({ op: o.op, name: txt(o.name), emoji: typeof o.emoji === 'string' && o.emoji.trim() && o.emoji.length <= 8 ? o.emoji.trim() : '✅', ...opt(tm(o.at)) });
+    // нагадувати про наявну звичку щодня; at: null — більше не нагадувати
+    else if ((o.op === 'habit_time' || o.op === 'add_habit') && (tm(o.at) || (o.op === 'habit_time' && o.at === null))) { const h = ctx.habits.find(x => (o.op === 'add_habit' ? x.n.toLowerCase() === o.name?.trim?.().toLowerCase() : x.id === o.id)); if (h) out.push({ op: 'habit_time', id: h.id, at: tm(o.at) }); }
     else if (o.op === 'del_habit' && has(ctx.habits, o.id)) out.push({ op: o.op, id: o.id });
-    else if (o.op === 'add_regular' && t && Number.isInteger(o.wd) && o.wd >= 0 && o.wd <= 6) out.push({ op: o.op, wd: o.wd, text: t });
+    else if (o.op === 'add_regular' && t && Number.isInteger(o.wd) && o.wd >= 0 && o.wd <= 6) out.push({ op: o.op, wd: o.wd, text: t, ...opt(tm(o.at)) });
+    else if (o.op === 'regular_time' && has(ctx.regular, o.id) && (tm(o.at) || o.at === null)) out.push({ op: o.op, id: o.id, at: tm(o.at) });
+    // «не хочу сповіщень» / «нагадуй знову»; вечірнє (про порожній день) — окремо
+    else if (o.op === 'reminders' && typeof o.on === 'boolean') out.push({ op: o.op, on: o.on });
+    else if (o.op === 'evening' && (typeof o.on === 'boolean' || tm(o.at))) out.push({ op: o.op, on: o.on !== false, ...opt(tm(o.at)) });
+    else if (o.op === 'rename_habit' && has(ctx.habits, o.id) && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase())) out.push({ op: o.op, id: o.id, name: txt(o.name).slice(0, 40) });
     else if (o.op === 'del_regular' && has(ctx.regular, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'del_task' && has(ctx.tasks, o.id)) out.push({ op: o.op, id: o.id });
     else if (o.op === 'move_task' && has(ctx.tasks, o.id) && near(o.date) && o.date !== ctx.date) out.push({ op: o.op, id: o.id, date: o.date });
@@ -100,19 +107,25 @@ export function applyOps(n, ops, date, mkId) {
     else if (o.op === 'add_yearly') { if ((n.settings.yearly?.length || 0) < YEARLY_MAX) savePlan(n, { id: mkId(), text: o.text, date: '2028-' + o.md, at: o.at, rem: o.rem, yearly: true }, date); }
     else if (o.op === 'del_plan') removePlan(n, o.id, date);
     else if (o.op === 'edit_plan') { const p = findPlan(n, o.id); if (p) savePlan(n, { ...p, date: p.date || '2028-' + p.md, ...o, rem: o.rem === false ? null : o.rem ?? p.rem }, date); }
-    else if (o.op === 'add_goal' || o.op === 'done_goal' || o.op === 'remind_goal') {
+    else if (o.op === 'add_goal' || o.op === 'done_goal' || o.op === 'del_goal' || o.op === 'remind_goal') {
       const [k, f] = goalSlot(o.scope, date), l = ((n.weeks ??= {})[k] ??= {})[f] ??= [];
       if (o.op === 'add_goal') { if (!same(l, o.text)) l.push({ id: mkId(), text: o.text, done: false }); if (o.date) goalPlan(n, l.find(x => same([x], o.text)), { date: o.date, at: o.at, rem: o.rem }, date); }
-      else { const g = l.find(x => x.id === o.id); if (g && o.op === 'remind_goal') goalPlan(n, g, { date: o.date, at: o.at, rem: o.rem }, date); else if (g) { g.done = true; dropGoalPlan(n, g.id, date); } }
+      else { const g = l.find(x => x.id === o.id); if (g && o.op === 'remind_goal') goalPlan(n, g, { date: o.date, at: o.at, rem: o.rem }, date); else if (g) { if (o.op === 'del_goal') l.splice(l.indexOf(g), 1); else g.done = true; dropGoalPlan(n, g.id, date); } }
     }
-    else if (o.op === 'add_habit') n.settings.habits.push({ id: mkId(), e: o.emoji, n: o.name });
+    else if (o.op === 'add_habit') n.settings.habits.push({ id: mkId(), e: o.emoji, n: o.name, ...opt(o.at) });
+    else if (o.op === 'habit_time') setHabitAt(n, o.id, o.at);
     else if (o.op === 'del_habit') n.settings.habits = n.settings.habits.filter(h => h.id !== o.id);   // відмітки в днях лишаються, як у «Профілі»
-    else if (o.op === 'add_regular') !n.settings.regular.some(r => r.wd === o.wd && r.text.toLowerCase() === o.text.toLowerCase()) && n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text });
+    else if (o.op === 'add_regular') !n.settings.regular.some(r => r.wd === o.wd && r.text.toLowerCase() === o.text.toLowerCase()) && n.settings.regular.push({ id: mkId(), wd: o.wd, text: o.text, ...opt(o.at) });
+    else if (o.op === 'regular_time') setRegAt(n, o.id, o.at, date);
+    else if (o.op === 'reminders') n.settings.quiet = !o.on;
+    else if (o.op === 'evening') { n.settings.remind = o.on; if (o.at) n.settings.remindAt = o.at; }
+    else if (o.op === 'rename_habit') { const h = n.settings.habits.find(x => x.id === o.id); if (h) h.n = o.name; }
     else if (o.op === 'del_regular') n.settings.regular = n.settings.regular.filter(r => r.id !== o.id);
     else if (o.op === 'del_task') { const d = n.days[date]; if (d?.tasks) d.tasks = d.tasks.filter(x => x.id !== o.id); }
     else if (o.op === 'move_task') {
       const from = n.days[date]?.tasks || [], i = from.findIndex(x => x.id === o.id); if (i < 0) continue;
-      const [tk] = from.splice(i, 1); ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ ...tk, done: false });
+      const [tk] = from.splice(i, 1), reg = tk.rem == null && n.settings.regular?.find(r => r.at && regId(r.id, date) === tk.id);   // регулярна з часом нагадає й у новий день
+      ((n.days[o.date] ??= { tasks: [] }).tasks ??= []).push({ ...tk, done: false, ...(reg && { rem: 0 }) });
     }
     else if (o.op === 'habit_done') ((n.days[o.date] ??= { tasks: [] }).habits ??= {})[o.id] = true;
     else if (o.op === 'set_norm') n.settings.norm[o.key] = o.value;
@@ -123,14 +136,19 @@ export function applyOps(n, ops, date, mkId) {
 // at — час нагадування, який уже стоїть (задача наперед — 9:00), або ''. Для цілі дату людина вибирає сама, спершу — today
 export function remindable(n, ops, date, today = date) {
   const out = [], add = x => x && !x.done && !out.some(y => y.id === x.id) && out.push(x), pick = (l, o) => l?.find(x => same([x], o.text));
+  if (n.settings.quiet) return out;   // людина не хоче нагадувань — не питаємо
   for (const o of ops) {
     if (o.op === 'add_task') { const x = pick(n.days[o.date]?.tasks, o); if (x && !x.done && !x.at && o.date >= today) add({ id: x.id, text: x.text, date: o.date, at: x.rem != null ? '09:00' : '' }); }
+    else if (o.op === 'add_habit' && !o.at) { const h = n.settings.habits.find(x => x.n === o.name); if (h && !h.at) add({ id: h.id, text: `${h.e} ${h.n}`, habit: true, at: '' }); }
+    else if (o.op === 'add_regular' && !o.at) { const r = n.settings.regular.find(x => x.wd === o.wd && same([x], o.text)); if (r && !r.at) add({ id: r.id, text: r.text, regular: true, at: '' }); }
     else if (o.op === 'add_goal' && !o.date) { const [k, f] = goalSlot(o.scope, date), g = pick(n.weeks?.[k]?.[f], o); if (g && !g.done && !findPlan(n, 'goal-' + g.id)) add({ id: g.id, text: g.text, goal: true, date: today, at: '' }); }
   }
   return out;
 }
 // відповідь на це питання (мутує n): порожній час — не нагадувати
 export function setRemind(n, x, today) {
+  if (x.habit) return setHabitAt(n, x.id, x.at);
+  if (x.regular) return setRegAt(n, x.id, x.at, today);
   if (x.goal) return x.at ? goalPlan(n, x, { date: x.date, at: x.at }, today) : undefined;
   if (findPlan(n, x.id)) savePlan(n, { id: x.id, text: x.text, date: x.date, at: x.at || null, rem: x.at ? 0 : null }, today);
 }
@@ -221,9 +239,9 @@ export function quickAnswer(key, text, ctx) {
 // «пропусти», «не знаю», «ні» — лише коли це вся відповідь: «пропустив тренування, стрес 5» — уже розповідь
 export const isSkip = text => /^((ні|нет|no),? )?(не треба|не потрібно|не нужно|не надо|no thanks|non serve|non importa|пропусти(ти|мо)?|пропуск|далі|не знаю|не памʼятаю|ні|не хочу|потім|skip|next|no|later|i donʼt know|дальше|не знаю|не помню|нет|потом|salta|avanti|no grazie|non so)( це| усе| все| it| это)?[\s.!]*$/.test(low(text.trim()));
 // прохання змінити трекер («додай…», «прибери…») — це завжди до ШІ, а не в поле дня
-export const isPlan = text => has(low(text), ['нагада', 'напомн', 'заплан', 'remind', 'ricorda']);   // без ШІ такого не запишемо
+export const isPlan = text => has(low(text), ['нагада', 'напомн', 'заплан', 'remind', 'ricorda', 'сповіщ', 'уведомл', 'notif', 'promemoria']);   // без ШІ такого не запишемо
 // «о 17:00», «в 13» — схоже на план або розпорядок: нехай розбирає ШІ, а не правила
-export const isCommand = text => /(?<!\p{L})(о|об|в|at|alle)\s+\d{1,2}(?![\d.,]|\s*(год|час|хв|мин|hour|min|ore|л|l))/u.test(low(text)) || has(low(text), ['дода(й|ти)', 'прибер', 'видал', 'перенес', 'постав', 'зміни(?!в)', 'скасу', 'створ(и|іть)', 'запиши', 'нагада', 'напомн', 'заплан', 'remind', 'ricorda',
+export const isCommand = text => /(?<!\p{L})(о|об|в|at|alle)\s+\d{1,2}(?![\d.,]|\s*(год|час|хв|мин|hour|min|ore|л|l))/u.test(low(text)) || has(low(text), ['дода(й|ти)', 'прибер', 'видал', 'перенес', 'постав', 'зміни(?!в)', 'скасу', 'створ(и|іть)', 'запиши', 'нагада', 'напомн', 'заплан', 'remind', 'ricorda', 'сповіщ', 'уведомл', 'notif', 'promemoria', 'перейм', 'переимен', 'rename', 'rinomina',
   'добавь', 'убери', 'удали', 'измени', 'поставь', 'add ', 'remove', 'delete', 'move ', 'change ', 'set ', 'aggiungi', 'rimuovi', 'elimina', 'sposta', 'cambia']);
 
 // Текст з усіх шматків розпізнавання (SpeechRecognitionResultList або [[{transcript}]]).

@@ -104,17 +104,25 @@ begin
     jsonb_build_object('id', 'p', 'text', 'Дзвінок', 'at', to_char(ts, 'HH24:MI'), 'rem', 0),
     jsonb_build_object('id', 'd', 'text', 'Зроблено', 'at', to_char(ts, 'HH24:MI'), 'rem', 0, 'done', true),
     jsonb_build_object('id', 'n', 'text', 'Мовчки', 'at', to_char(ts, 'HH24:MI')),
-    jsonb_build_object('id', 'z', 'text', 'Зіпсоване', 'at', '99:99', 'rem', 'x'), 'рядок', 5)) where user_id = a;
-  update public.settings set data = data || jsonb_build_object('lang', 'it', 'yearly', jsonb_build_array('сміття', jsonb_build_object('id', 'q', 'md', '99-99', 'text', 'q', 'rem', 0),
+    jsonb_build_object('id', 'z', 'text', 'Зіпсоване', 'at', '99:99', 'rem', 'x'), 'рядок', 5), 'reg', jsonb_build_array('k'), 'habits', jsonb_build_object('w', true)) where user_id = a;
+  update public.settings set data = data || jsonb_build_object('lang', 'it', 'habits', jsonb_build_array('сміття', jsonb_build_object('id', 'x', 'n', 'Я-звичка', 'e', '📖', 'at', to_char(ts, 'HH24:MI')),
+    jsonb_build_object('id', 'w', 'n', 'Відмічена', 'at', to_char(ts, 'HH24:MI')), jsonb_build_object('id', 'v', 'n', 'Без часу')), 'regular', jsonb_build_array('сміття', jsonb_build_object('id', 'r', 'wd', extract(isodow from ts)::int - 1, 'text', 'Я-регулярна', 'at', to_char(ts, 'HH24:MI')),
+    jsonb_build_object('id', 'k', 'wd', extract(isodow from ts)::int - 1, 'text', 'Видалена', 'at', to_char(ts, 'HH24:MI')), jsonb_build_object('id', 'o', 'wd', extract(isodow from ts)::int % 7, 'text', 'Інший день', 'at', to_char(ts, 'HH24:MI'))), 'yearly', jsonb_build_array('сміття', jsonb_build_object('id', 'q', 'md', '99-99', 'text', 'q', 'rem', 0),
     jsonb_build_object('id', 'y', 'text', 'День народження', 'md', to_char(ts + interval '1 day', 'MM-DD'), 'at', to_char(ts, 'HH24:MI'), 'rem', 1440))) where user_id = a;
   perform set_config('role', 'service_role', true);
   select string_agg(x->>'text' || e.lang, ',' order by x->>'text') into tb from public.plan_due() e cross join jsonb_array_elements(e.list) x where e.endpoint in (ea, eb);
-  assert tb = 'День народженняit,Дзвінокit', 'плани: нагадано не те — ' || coalesce(tb, 'нічого');
+  assert tb = 'День народженняit,Дзвінокit,Я-звичкаit,Я-регулярнаit', 'плани: нагадано не те — ' || coalesce(tb, 'нічого');
   select count(*) into n from public.plan_due() e where e.endpoint in (ea, eb);
   assert n = 0, 'плани: нагадує двічі';
   perform public.plan_retry(array[ea]);
   select count(*) into n from public.plan_due() e where e.endpoint = ea;
   assert n = 1, 'плани: після збою не пробує ще раз';
+  perform public.plan_retry(array[ea]);
+  perform set_config('role', 'none', true);
+  update public.settings set data = data || '{"quiet":true}' where user_id = a;
+  perform set_config('role', 'service_role', true);
+  select count(*) into n from public.plan_due() e where e.endpoint = ea;
+  assert n = 0, 'плани: нагадує, хоча нагадування вимкнено';
 
   -- видалення акаунта: зникає все A і нічого від B
   perform set_config('role', 'authenticated', true);

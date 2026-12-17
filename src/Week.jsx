@@ -42,7 +42,7 @@ export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDel
     }, 260);
   };
   return <>
-    <h2>{title} <span class="n">{t('n_of', done, list.length)}</span></h2>
+    <h2>{title} {list.length > 0 && <span class="n">{t('n_of', done, list.length)}</span>}</h2>
     {list.length ? list.map(g => (
       <div key={g.id} class={`task goal ${g.done ? 'done' : ''}`} data-id={g.id} data-k={k} data-f={f}>
         <button class="tick" onClick={() => tick(g.id)} aria-pressed={g.done} aria-label={t('goal_done', g.text)}><Check /></button>
@@ -171,18 +171,14 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
       <WeekWrap s={s} monday={mon} title={t(when === 'last_week' ? 'wrap' : when)} />
       {days.some(d => d.sleep != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
       <div class="grid"><div class="col">
+        <h3 class="grp o2">{t('wk_ahead')}</h3>
         <section class="card o2"><Goals s={s} update={update} k={mon} f="goals" title={t('goals')} onDeleted={onDeleted} empty={<EmptyArt title={t('no_goals')} sub={t('no_goals_sub')} />} /></section>
         <section class="card o2"><Lock on={locked} ask={onLock}><Plans s={s} today={today} update={update} onDeleted={onDeleted} {...notify} /></Lock></section>
         {/* цілі місяця — поруч із цілями тижня (місяць — за понеділком тижня, як у «Році») */}
         <section class="card o2"><Goals s={s} update={update} k={monthKey(+mon.slice(0, 4), +mon.slice(5, 7) - 1)} f="mgoals"
           title={t('month_goals', mName(+mon.slice(0, 4), +mon.slice(5, 7) - 1))} ph={t('new_goal_any')} onDeleted={onDeleted} /></section>
-        <section class="card o4"><h2>{t('state')} <span class="n">{t('avg_week')}</span></h2>
-          <div class="tiles">{stats.map(([e, v, val, lb, col]) => (
-            <div key={lb} class="tile"><span class="e" aria-hidden="true">{e}</span>
-              <b style={{ color: v == null ? 'var(--sub)' : col }}>{v == null ? '—' : val()}</b><small>{lb}</small></div>
-          ))}</div>
-        </section>
       </div><div class="col">
+        <h3 class="grp o3">{t('wk_how')}</h3>
         <section class="card o3"><h2>{t('habits')}</h2>
           <div class="hm" role="group" aria-label={t('habits_week')}>
             {SHORT.map(d => <span key={d} class="hd">{d}</span>)}<span />
@@ -200,7 +196,12 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
             })}
           </div>
         </section>
-
+        <section class="card o4"><h2>{t('state')} <span class="n">{t('avg_week')}</span></h2>
+          <div class="tiles">{stats.map(([e, v, val, lb, col]) => (
+            <div key={lb} class="tile"><span class="e" aria-hidden="true">{e}</span>
+              <b style={{ color: v == null ? 'var(--sub)' : col }}>{v == null ? '—' : val()}</b><small>{lb}</small></div>
+          ))}</div>
+        </section>
       </div></div>
     </div>
   );

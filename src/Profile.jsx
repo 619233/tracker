@@ -7,6 +7,10 @@ import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
+import { isoDate } from './calc.js';
+import { TimeField } from './Picker.jsx';
+import { NotifyNote } from './Plans.jsx';
+import { setHabitAt, setRegAt } from './plans.js';
 import { bump } from './fx.js';
 import { VOICES, speak, hush } from './voice.js';
 import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
@@ -93,9 +97,8 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
   const on = !!st.remind && perm === 'granted', list = notifyTexts(st.lang);
   const [n] = useState(Math.random), [title, body] = list[Math.floor(n * list.length)].split('|');
   return <>
-    <Pick label={t('remind')} items={[t('allow'), t('deny')]} on={on ? 0 : 1} set={i => setRemind(!i)} />
-    {on && <label class="switch"><span>{t('remind_at')}</span>
-      <input type="time" value={st.remindAt} onChange={e => { const v = e.currentTarget.value; v && update(n => { n.settings.remindAt = v; }); }} /></label>}
+    <label class="switch"><span>{t('rm_eve')}</span><input type="checkbox" role="switch" checked={on} onChange={e => setRemind(e.currentTarget.checked)} /></label>
+    {on && <div class="switch"><span>{t('remind_at')}</span><TimeField label={t('remind_at')} value={st.remindAt} set={v => update(n => { n.settings.remindAt = v; })} /></div>}
     <p class="note">{t(perm === 'denied' ? 'remind_off' : perm === 'none' ? 'remind_ios' : !on ? 'remind_why' : email && pushed === false ? 'remind_fail' : 'remind_note')}</p>
     {on && <div class="note-ex"><small>{t('remind_ex')}</small><b>{title}</b><span>{body}</span></div>}
   </>;
@@ -105,9 +108,9 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
 const first = v => [...new Intl.Segmenter().segment(v.trim())][0]?.segment || '';
 
 // вибір одного з кількох варіантів (мова, тема) — той самий вигляд, що й емоції
-const Pick = ({ items, on, set, label }) => (
+export const Pick = ({ items, on, set, label }) => (
   <div class="tags" role="group" aria-label={label}>
-    {items.map((x, i) => <button key={i} class={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => set(i)}>{x}</button>)}
+    {items.map((x, i) => <button type="button" key={i} class={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => set(i)}>{x}</button>)}
   </div>
 );
 
@@ -193,7 +196,18 @@ function Season({ st, update }) {
   </>;
 }
 
-export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushed, setRemind, locked, onLock, replayTour }) {
+// меню «Профілю»: [група, розділи]; sec — відкритий розділ (живе в App: туди ведуть кнопки з інших вкладок)
+const MENU = [[null, ['account']], ['pm_day', ['habits', 'regular', 'norms']], ['pm_app', ['remind', 'look', 'season', 'voice']], ['pm_more', ['app', 'privacy']]];
+const TITLE = { account: 'acc', habits: 'habits_list', regular: 's_regular', norms: 'norms', remind: 'rm_h', look: 's_look', season: 's_season', voice: 's_voice', app: 'app', privacy: 'privacy' };
+const ICON = { account: 'set', habits: 'habit', regular: 'repeat', norms: 'norm', remind: 'bell', look: 'look', season: 'flake', voice: 'vol', app: 'phone', privacy: 'lock' };
+const WIDE = '(min-width:900px)';   // ПК: меню й розділ поруч
+function useWide() {
+  const [w, setW] = useState(() => matchMedia(WIDE).matches);
+  useEffect(() => { const m = matchMedia(WIDE), f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return w;
+}
+
+export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushed, setRemind, allow, loud, locked, onLock, replayTour, sec, setSec }) {
   const st = s.settings, dark = st.dark, SHORT = tl('short');
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
@@ -225,55 +239,30 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     onDeleted(t('deleted_x', u[1].text), () => update(n => { n.settings.regular.splice(u[0], 0, u[1]); }));
   };
 
-  return (
-    <div>
-      <header class="top"><div class="t"><h1>{t('tab_set')}</h1></div></header>
-      <div class="grid"><div class="col">
-        {sync.st !== 'off' && <section class="card" id="account"><h2>{t('acc')}</h2><Account sync={sync} />{sync.email && <DeleteAccount email={sync.email} />}</section>}
-        <section class="card"><h2>{t('s_look')}</h2>
-          <Look st={st} update={update} />
-          <Lock on={locked} ask={onLock}>
-          <div class="sub-h">{t('s_accent')} · <b>{tl('accents')[st.acc]}</b></div>
-          <div class="swatches" role="group" aria-label={t('s_accent')}>
-            {ACCENTS.map((a, i) => <button key={i} class={i === st.acc ? 'on' : ''} title={tl('accents')[i]} aria-label={tl('accents')[i]} aria-pressed={i === st.acc}
-              style={{ background: a[dark ? 2 : 1] }} onClick={() => update(n => { n.settings.acc = i; })} />)}
-          </div>
-          <Season st={st} update={update} /></Lock>
-        </section>
-
-        <section class="card"><h2>{t('s_voice')}</h2><Lock on={locked} ask={onLock}><Voice v={st.voice} update={update} /></Lock></section>
-
-        <section class="card"><h2>{t('norms')}</h2><Lock on={locked} ask={onLock}>
-          <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
-          <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} />
-          <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} /></Lock>
-        </section>
-
-        <section class="card"><h2>{t('remind')}</h2><Lock on={locked} ask={onLock}>
-          <Remind st={st} update={update} email={sync.email} perm={notifyPerm} pushed={pushed} setRemind={setRemind} />
-          <div class="sub-h">{t('plan_h')}</div>
-          <label class="switch"><span>{t('plan_on')}</span>
-            <input type="checkbox" role="switch" checked={st.planRemind} onChange={e => { const v = e.currentTarget.checked; update(n => { n.settings.planRemind = v; }); }} /></label></Lock>
-        </section>
-      </div><div class="col">
-        <section class="card" id="habits"><h2>{t('habits_list')} <span class="n">{st.habits.length}</span></h2><Lock on={locked} ask={onLock}>
+  // розділи: вміст кожного — одна картка; на телефоні меню → розділ, на ПК — поруч
+  const VIEW = {
+    account: () => <><Account sync={sync} />{sync.email && <DeleteAccount email={sync.email} />}</>,
+    habits: () => <><Lock on={locked} ask={onLock}>
           {st.habits.length ? st.habits.map(h => (
             <div key={h.id} class="row" data-id={h.id}>
               <input class="emo" value={h.e} aria-label={t('habit_emoji')} onChange={e => { const v = first(e.currentTarget.value); if (v) editHabit(h.id, x => { x.e = v; }); else e.currentTarget.value = h.e; }} />
               <input value={h.n} maxLength={40} aria-label={t('habit_name')} onChange={e => { const v = e.currentTarget.value.trim(); if (v) editHabit(h.id, x => { x.n = v; }); else e.currentTarget.value = h.n; }} />
+              {!st.quiet && <TimeField short clear value={h.at || ''} label={`${t('pl_rem')}, ${h.n}`} set={at => { update(n => setHabitAt(n, h.id, at)); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
             </div>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
+          {st.habits.length > 0 && !st.quiet && <p class="note">{t('hb_hint')}</p>}
+          {!st.quiet && st.habits.some(h => h.at) && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}
           <form class="add" onSubmit={addHabit}>
             <input ref={hIn} placeholder={t('new_habit')} maxLength={40} aria-label={t('new_habit')} autocomplete="off" />
             <button aria-label={t('add_habit')}><Icon n="plus" /></button>
           </form></Lock>
-        </section>
-
-        <section class="card"><h2>{t('s_regular')}</h2><Lock on={locked} ask={onLock}>
+        </>,
+    regular: () => <><Lock on={locked} ask={onLock}>
           <p class="note">{t('reg_hint')}</p>
           {st.regular.map(r => (
             <div key={r.id} class="row"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
+              {!st.quiet && <TimeField short clear value={r.at || ''} label={`${t('pl_rem')}, ${r.text}`} set={at => { update(n => setRegAt(n, r.id, at, isoDate(new Date()))); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
           ))}
           <form class="add" onSubmit={addReg}>
@@ -281,21 +270,57 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
             <input ref={rIn} placeholder={t('new_reg')} maxLength={120} aria-label={t('new_reg')} autocomplete="off" />
             <button aria-label={t('add')}><Icon n="plus" /></button>
           </form></Lock>
-        </section>
-
-        <section class="card"><h2>{t('app')}</h2>
+        </>,
+    norms: () => <><Lock on={locked} ask={onLock}>
+          <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
+          <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} />
+          <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} /></Lock>
+        </>,
+    remind: () => <><Lock on={locked} ask={onLock}>
+          <Remind st={st} update={update} email={sync.email} perm={notifyPerm} pushed={pushed} setRemind={setRemind} />
+          <label class="switch sep"><span>{t('q_sw')}</span>
+            <input type="checkbox" role="switch" checked={!st.quiet} onChange={e => (e.currentTarget.checked ? loud() : update(n => { n.settings.quiet = true; }))} /></label>
+          <p class="note">{t('q_note')}</p>
+          {!st.quiet && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}
+          <label class="switch sep"><span>{t('plan_on')}</span>
+            <input type="checkbox" role="switch" checked={st.planRemind} onChange={e => { const v = e.currentTarget.checked; update(n => { n.settings.planRemind = v; }); }} /></label></Lock></>,
+    look: () => <>
+          <Look st={st} update={update} />
+          <Lock on={locked} ask={onLock}>
+          <div class="sub-h">{t('s_accent')} · <b>{tl('accents')[st.acc]}</b></div>
+          <div class="swatches" role="group" aria-label={t('s_accent')}>
+            {ACCENTS.map((a, i) => <button key={i} class={i === st.acc ? 'on' : ''} title={tl('accents')[i]} aria-label={tl('accents')[i]} aria-pressed={i === st.acc}
+              style={{ background: a[dark ? 2 : 1] }} onClick={() => update(n => { n.settings.acc = i; })} />)}
+          </div></Lock>
+        </>,
+    season: () => <Lock on={locked} ask={onLock}><Season st={st} update={update} /></Lock>,
+    voice: () => <><Lock on={locked} ask={onLock}><Voice v={st.voice} update={update} /></Lock></>,
+    app: () => <>
           {install.installed ? <p class="note">{t('installed')}</p>
             : install.prompt ? <button class="primary" onClick={install.run}>{t('install')}</button>
             : <p class="note">{t('install_hint')}</p>}
           <p class="note">{t('offline')}</p>
           {/* повтор знайомства — лише перші 14 днів після нього, далі він уже не потрібен */}
           {!(Date.now() - Date.parse(st.touredAt) > 14 * 864e5) && <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>}
-        </section>
-        {/* чесно про те, куди йдуть дані; згорнуто — лише заголовок і один рядок */}
-        <details class="card priv"><summary><h2>🔒 {t('privacy')}</h2><small>{t('priv_short')}</small></summary>
-          {[1, 2, 5, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}
-        </details>
-      </div></div>
+        </>,
+    privacy: () => <div class="priv"><p>{t('priv_short')}</p>{[1, 2, 5, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}</div>,
+  };
+  const oo = v => t(v ? 'on_s' : 'off_s');
+  // що зараз вибрано — праворуч у рядку меню
+  const now = { habits: st.habits.length, regular: st.regular.length || '', season: oo(st.season), voice: st.voice.off ? oo(false) : t('v_n', st.voice.v + 1),
+    remind: oo(notifyPerm === 'granted' && (st.remind || !st.quiet)), look: LANG_LB[LANGS.indexOf(st.lang)] };
+  const wide = useWide(), cur = sec || (wide ? 'habits' : null), title = k => t(TITLE[k]);
+  const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
+  const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
+    {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (
+      <button key={k} class={`mi ${k === cur ? 'on' : ''}`} aria-current={k === cur} onClick={() => setSec(k)}><i><Icon n={ICON[k]} /></i>
+        <span>{title(k)}<small>{k === 'account' ? sync.email || t('acc_have') : t('pd_' + k)}</small></span><em>{now[k]}</em><Icon n="next" /></button>))}</div></section>)}</div>;
+  const view = cur && <section class="card" data-sec={cur} key={cur}>{wide && <h2>{title(cur)}</h2>}{VIEW[cur]()}</section>;
+  return (
+    <div class="prof">
+      <header class="top">{sec && !wide && <button class="icon-btn" onClick={() => setSec(null)} aria-label={t('pk_prev')}><Icon n="prev" /></button>}
+        <div class="t"><h1 ref={h1} tabIndex={-1}>{sec && !wide ? title(sec) : t('tab_set')}</h1></div></header>
+      {wide ? <div class="pgrid">{menu}{view}</div> : view || menu}
     </div>
   );
 }

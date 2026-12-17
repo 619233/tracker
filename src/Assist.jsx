@@ -8,6 +8,7 @@ import { understand, applyDay, undoDay, joinSpeech, applyOps, remindable, setRem
 import { parseIso, isoDate } from './calc.js';
 import { upcoming, nextYearly, findPlan, fireAt } from './plans.js';
 import { bell } from './Plans.jsx';
+import { DateField, TimeField } from './Picker.jsx';
 import { newId } from './store.js';
 import { speak, hush } from './voice.js';
 import { sb } from './sync.js';
@@ -40,7 +41,7 @@ function row(k, r, day, s) {
 const SCOPES = ['week', 'month', 'year'];
 const day_ = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' });
 // «пн, 27 квітня, 17:00» і « · 🔔 16:00»
-const when = o => day_(o.date) + (o.at ? ', ' + o.at : ''), rings = o => (o.rem == null || o.rem === false ? '' : ' · ' + bell(o));
+const when = o => day_(o.date) + (o.at ? ', ' + o.at : ''), rings = (o, off) => (off || o.rem == null || o.rem === false ? '' : ' · ' + bell(o));
 function opText(o, s, date) {
   const find = (l, id) => l.find(x => x.id === id) || {};
   switch (o.op) {
@@ -48,16 +49,22 @@ function opText(o, s, date) {
     case 'move_task': return t('op_move', find(s.days[date]?.tasks || [], o.id).text, day_(o.date));
     case 'habit_done': { const h = find(s.settings.habits, o.id); return t('op_habit_day', h.e + ' ' + h.n, day_(o.date)); }
     case 'set_norm': return t('op_norm', t(o.key), o.key === 'sleep' ? fmt(o.value) + t('u_h') : o.key === 'water' ? fmt(o.value) + t('u_l') : o.value + ' / 10');
-    case 'add_task': return (o.done ? '✓ ' : '') + t('op_task', when(o), o.text) + rings(o);
-    case 'add_yearly': { const d = nextYearly(o.md, date); return t('op_yearly', parseIso(d).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) + (o.at ? ', ' + o.at : ''), o.text) + rings({ ...o, date: d }); }
-    case 'edit_plan': { const p = findPlan(s, o.id) || {}, x = { ...p, date: p.date || nextYearly(p.md || '01-01', date), ...o }; return t('op_plan', x.text, when(x)) + rings(x); }
+    case 'add_task': return (o.done ? '✓ ' : '') + t('op_task', when(o), o.text) + rings(o, s.settings.quiet);
+    case 'add_yearly': { const d = nextYearly(o.md, date); return t('op_yearly', parseIso(d).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) + (o.at ? ', ' + o.at : ''), o.text) + rings({ ...o, date: d }, s.settings.quiet); }
+    case 'edit_plan': { const p = findPlan(s, o.id) || {}, x = { ...p, date: p.date || nextYearly(p.md || '01-01', date), ...o }; return t('op_plan', x.text, when(x)) + rings(x, s.settings.quiet); }
     case 'del_plan': return t('op_plan_del', findPlan(s, o.id)?.text);
     case 'add_goal': return t('op_goal', tl('as_scope')[SCOPES.indexOf(o.scope)], o.text) + (o.date ? ` · ${when(o)}` + rings(o) : '');
     case 'remind_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_rem', find(s.weeks[k]?.[f] || [], o.id).text, when(o)) + rings(o); }
     case 'done_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_done', find(s.weeks[k]?.[f] || [], o.id).text); }
-    case 'add_habit': return t('op_habit_add', o.emoji + ' ' + o.name);
+    case 'add_habit': return t('op_habit_add', o.emoji + ' ' + o.name) + (o.at ? ' · 🔔 ' + o.at : '');
+    case 'habit_time': { const h = find(s.settings.habits, o.id); return t(o.at ? 'op_habit_at' : 'op_habit_off', h.e + ' ' + h.n, o.at); }
     case 'del_habit': { const h = find(s.settings.habits, o.id); return t('op_habit_del', h.e + ' ' + h.n); }
-    case 'add_regular': return t('op_reg_add', tl('days')[o.wd], o.text);
+    case 'add_regular': return t('op_reg_add', tl('days')[o.wd], o.text) + (o.at ? ' · 🔔 ' + o.at : '');
+    case 'regular_time': { const r = find(s.settings.regular, o.id), x = `${tl('days')[r.wd]}, ${r.text}`; return o.at ? t('op_reg_at', x, o.at) : t('op_habit_off', x); }
+    case 'reminders': return t(o.on ? 'op_rem_on' : 'op_rem_off');
+    case 'evening': return o.on ? t('op_eve_on') + ' · 🔔 ' + (o.at || s.settings.remindAt) : t('op_eve_off');
+    case 'rename_habit': { const h = find(s.settings.habits, o.id); return t('op_habit_ren', h.n, o.name); }
+    case 'del_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_del', find(s.weeks[k]?.[f] || [], o.id).text); }
     default: return t('op_reg_del', find(s.settings.regular, o.id).text);
   }
 }
@@ -66,19 +73,20 @@ function opText(o, s, date) {
 function AskRemind({ m, onDone }) {
   const [l, setL] = useState(m.remind), [err, setErr] = useState(''), today = isoDate(new Date());
   const set = (i, p) => { setErr(''); setL(x => x.map((y, j) => (j === i ? { ...y, ...p } : y))); };
-  if (m.st !== 'ask') return <div class={`msg ops ${m.st}`}><ul>{m.lines.map((x, i) => <li key={i}>{x}</li>)}</ul><small>{t(m.st === 'yes' ? 'ar_done' : 'ar_kept')}</small></div>;
+  if (m.st !== 'ask') return <div class={`msg ops ${m.st}`}><ul>{m.lines.map((x, i) => <li key={i}>{x}</li>)}</ul>{m.st !== 'off' && <small>{t(m.st === 'yes' ? 'ar_done' : 'ar_kept')}</small>}</div>;
   const save = () => {
     const ch = l.filter((x, i) => x.at !== m.remind[i].at || (x.goal && x.at && x.date !== m.remind[i].date));
     if (!ch.length) return l.some(x => x.at) ? onDone('yes', [], l) : setErr('ar_empty');
-    if (ch.some(x => x.at && (!x.date || fireAt(x.date, x.at, 0) <= new Date()))) return setErr('ar_past');
+    if (ch.some(x => x.at && x.date && (!x.date || fireAt(x.date, x.at, 0) <= new Date()))) return setErr('ar_past');
     onDone('yes', ch, l);
   };
   return <div class="msg ops ar">
-    {l.map((x, i) => <div key={x.id} class="ar-r"><span>{x.goal && '🎯 '}{x.text}{!x.goal && x.date !== today && <small> · {day_(x.date)}</small>}</span>
-      <span class="ar-t">{x.goal && <input type="date" value={x.date} min={today} max="2100-12-31" aria-label={`${t('pl_date')}: ${x.text}`} onChange={e => set(i, { date: e.currentTarget.value })} />}
-        <input type="time" value={x.at} aria-label={`${t('pl_rem')}: ${x.text}`} onChange={e => set(i, { at: e.currentTarget.value })} /></span></div>)}
+    {l.map((x, i) => <div key={x.id} class="ar-r"><span>{x.goal && '🎯 '}{x.text}{x.date && !x.goal && x.date !== today && <small> · {day_(x.date)}</small>}</span>
+      <span class="ar-t">{x.goal && <DateField value={x.date} min={today} label={`${t('pl_date')}, ${x.text}`} set={date => set(i, { date })} />}
+        <TimeField value={x.at} clear label={`${t('pl_rem')}, ${x.text}`} set={at => set(i, { at })} /></span></div>)}
     {err && <p role="alert">{t(err)}</p>}
     <div class="acts"><button class="yes" onClick={save}>{t('ar_yes')}</button><button onClick={() => onDone('no', [], l)}>{t('ar_no')}</button></div>
+    <button class="fbk ar-off" onClick={() => onDone('off', [], l)}>{t('ar_off')}</button>
   </div>;
 }
 
@@ -124,8 +132,8 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     if (ri >= 0 && isSkip(txt)) return reminded(ri, 'no', [], msgs[ri].remind);
     setBusy(true);
     const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
-    const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n })),
-      goals, regular: s.settings.regular.map(x => ({ id: x.id, wd: x.wd, text: x.text })),
+    const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n, at: x.at })), reminders: !s.settings.quiet,
+      goals, regular: s.settings.regular.map(x => ({ id: x.id, wd: x.wd, text: x.text, at: x.at })),
       now: `${isoDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`, plans: openPlans() };
     // інакше ШІ (для одного поля й короткої відповіді — з назвою поля: «Енергія: так собі»)
     // бракує одного поля і відповідь коротка («сім», «так собі») — розбираємо самі, без ШІ
@@ -176,17 +184,20 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const decide = (i, yes) => {
     const m = msgs[i]; if (m.st !== 'ask') return;
     setMsgs(l => l.map((x, j) => (j === i ? { ...x, st: yes ? 'yes' : 'no' } : x)));
-    let rem = [];
-    if (yes) { update(n => { applyOps(n, m.ops, date, newId); rem = remindable(n, m.ops, date, isoDate(new Date())); }); if (m.ops.some(o => Number.isInteger(o.rem))) allow(); }
+    // дозвіл сповіщень просимо, лише якщо нагадування ввімкнені; забороненим у браузері не докучаємо запитанням
+    let rem = [], quiet; const sw = m.ops.some(o => o.op === 'reminders'), bells = m.ops.some(o => Number.isInteger(o.rem) || (o.at && /habit|regular/.test(o.op)) || (o.op === 'reminders' && o.on)), eve = m.ops.some(o => o.op === 'evening' && o.on);
+    if (yes) { update(n => { applyOps(n, m.ops, date, newId); rem = remindable(n, m.ops, date, isoDate(new Date())); quiet = n.settings.quiet; }); if ((bells && !quiet) || eve) allow(); }
     bot(t(yes ? 'as_ops_done' : 'as_ops_no'), yes ? 'done' : 'no');
-    if (rem.length) { say({ bot: t('ar_q', rem[0].text) }); say({ remind: rem, st: 'ask' }); }
+    if (yes && quiet && !sw && /нагада|напомн|напомин|remind|ricord/i.test(last.current.txt)) say({ bot: t('ar_isoff') });
+    if (rem.length && window.Notification?.permission !== 'denied') { say({ bot: t('ar_q', rem[0].text) }); say({ remind: rem, st: 'ask' }); }
   };
   // відповідь на «про що нагадати?»: ch — змінені рядки, l — усі (для підсумку в чаті)
   const reminded = (i, st, ch, l) => {
-    const lines = (st === 'yes' ? l.filter(x => x.at) : l).map(x => (x.goal ? '🎯 ' : '') + x.text + (x.at ? ` · ${day_(x.date)}, 🔔 ${x.at}` : ''));
+    const lines = (st === 'yes' ? l.filter(x => x.at) : l).map(x => (x.goal ? '🎯 ' : '') + x.text + (x.at ? ` · ${x.date ? day_(x.date) + ', ' : ''}🔔 ${x.at}` : ''));
     setMsgs(a => a.map((x, j) => (j === i ? { ...x, st, lines } : x)));
     if (ch.length) update(n => ch.forEach(x => setRemind(n, x, isoDate(new Date()))));
     if (st === 'yes') allow();
+    if (st === 'off') { update(n => { n.settings.quiet = true; }); say({ bot: t('ar_quiet') }); }
   };
 
   // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).

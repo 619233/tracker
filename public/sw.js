@@ -61,7 +61,8 @@ async function remind() {
 // (вечірнє — один раз), своя вібрація, і сповіщення не зникає саме. Другий сигнал — лише де браузер уміє renotify, інакше була б копія.
 async function plans({ lang, list }) {
   const R = self.registration, day = d => new Date(d + 'T00:00').setHours(12), cap = s => s[0].toUpperCase() + s.slice(1);
-  const show = p => R.showNotification(`${p.yearly ? '🎉' : '⏰'} ${p.text}`, { icon: './icon-192.png', tag: 'plan-' + p.id, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600], data: { day: p.date },
+  // e — емодзі звички
+  const show = p => R.showNotification(`${p.e || (p.yearly ? '🎉' : '⏰')} ${p.text}`, { icon: './icon-192.png', tag: 'plan-' + p.id, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600], data: { day: p.date },
     body: cap(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(Math.round((day(p.date) - new Date().setHours(12, 0, 0, 0)) / 864e5), 'day')) + (p.at ? ', ' + p.at : '') });
   for (const p of list) await show(p);
   if (!('renotify' in (self.Notification?.prototype || {}))) return;

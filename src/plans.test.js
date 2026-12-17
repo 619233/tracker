@@ -48,6 +48,64 @@ describe('плани: що нагадати зараз', () => {
   });
 });
 
+describe('звички: щоденне нагадування', () => {
+  const s = (habits, days = {}) => ({ days, weeks: {}, settings: { habits, regular: [], yearly: [] } }), H = [{ id: 'a', e: '📖', n: 'Читання', at: '21:00' }, { id: 'b', e: '🚶', n: 'Рух' }];
+  it('щодня в свій час; відмічену й без часу — ні', () => {
+    for (const d of ['2026-12-16', '2026-12-17']) expect(duePlans(s(H), at(d + 'T21:03'))).toEqual([{ id: 'h-a', date: d, text: 'Читання', e: '📖', at: '21:00', rem: 0 }]);
+    expect(duePlans(s(H), at('2026-12-16T09:00'))).toEqual([]); expect(duePlans(s(H, { '2026-12-16': { habits: { a: true } } }), at('2026-12-16T21:03'))).toEqual([]);
+  });
+  it('нагадування вимкнено (settings.quiet) — нічого не нагадуємо й не питаємо', () => {
+    const n = s(structuredClone(H), { '2026-12-16': { tasks: [{ id: 't', text: 'Звіт', done: false, at: '21:00', rem: 0 }] } }), ops = [{ op: 'add_task', date: '2026-12-16', text: 'Хліб' }];
+    expect(duePlans(n, at('2026-12-16T21:03'))).toHaveLength(2); n.settings.quiet = true; expect(duePlans(n, at('2026-12-16T21:03'))).toEqual([]);
+    applyOps(n, ops, '2026-12-16', () => 'i'); expect(remindable(n, ops, '2026-12-16')).toEqual([]);
+  });
+  it('у списку планів звичок немає', () => expect(upcoming(s(H), '2026-12-16')).toEqual([]));
+  it('асистент: нова з часом, час наявній, прибрати час, питання про час нової', () => {
+    const c = { date: '2026-12-16', now: '2026-12-16T12:00', tasks: [], habits: [{ id: 'a', n: 'Читання' }, { id: 'b', n: 'Рух' }], goals: {}, regular: [], plans: [] }, n = s(structuredClone(H)); let i = 0;
+    const ops = cleanOps([{ op: 'add_habit', name: 'вітаміни', emoji: '💊', at: '8:00' }, { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'habit_time', id: 'b', at: '07:30' }, { op: 'habit_time', id: 'a', at: null }, { op: 'habit_time', id: 'нема', at: '07:30' }, { op: 'habit_time', id: 'a', at: '99:00' }, { op: 'add_habit', name: 'читання', emoji: '📖', at: '22:00' }], c);
+    expect(ops).toEqual([{ op: 'add_habit', name: 'Вітаміни', emoji: '💊', at: '08:00' }, { op: 'add_habit', name: 'Біг', emoji: '🏃' }, { op: 'habit_time', id: 'b', at: '07:30' }, { op: 'habit_time', id: 'a', at: null }, { op: 'habit_time', id: 'a', at: '22:00' }]);
+    applyOps(n, ops.slice(0, 4), c.date, () => 'n' + ++i); expect(n.settings.habits.map(h => h.at)).toEqual([undefined, '07:30', '08:00', undefined]);
+    expect(remindable(n, ops, c.date)).toEqual([{ id: 'n2', text: '🏃 Біг', habit: true, at: '' }]); setRemind(n, { id: 'n2', habit: true, at: '18:00' }, c.date); expect(n.settings.habits[3].at).toBe('18:00');
+  });
+});
+
+describe('регулярні задачі: нагадування щотижня', () => {
+  const R = [{ id: 'r', wd: 2, text: 'Спортзал', at: '18:00' }, { id: 'm', wd: 2, text: 'Мовчки' }], s = (days = {}) => ({ days, weeks: {}, settings: { habits: [], yearly: [], regular: structuredClone(R) } }), T = (...tasks) => ({ '2026-12-16': { reg: ['r'], tasks } });
+  const due = (n, t) => duePlans(n, at(t)).map(x => x.id + ' ' + x.at);
+  it('у свій день тижня, навіть якщо трекер ще не відкривали', () => { expect(due(s(), '2026-12-16T18:02')).toEqual(['r-r 18:00']); expect(due(s(), '2026-12-17T18:02')).toEqual([]); });
+  it('у дні вже є: невиконана — так; виконана чи видалена — ні', () => {
+    expect(due(s(T({ id: 'r-2026-12-16', text: 'Спортзал', done: false, at: '18:00' })), '2026-12-16T18:02')).toEqual(['r-r 18:00']);
+    expect(due(s(T({ id: 'r-2026-12-16', text: 'Спортзал', done: true, at: '18:00' })), '2026-12-16T18:02')).toEqual([]); expect(due(s(T()), '2026-12-16T18:02')).toEqual([]);
+  });
+  it('сьогодні інший час — нагадуємо лише о новому', () => { const n = s(T({ id: 'r-2026-12-16', text: 'Спортзал', done: false, at: '19:00', rem: 0 })); expect(due(n, '2026-12-16T18:02')).toEqual([]); expect(due(n, '2026-12-16T19:02')).toEqual(['r-2026-12-16 19:00']); });
+  it('щорічна з іншим часом цього року — теж лише раз', () => { const n = s({ '2026-12-16': { reg: ['y'], tasks: [{ id: 'y-2026-12-16', text: 'Оля', done: false, at: '12:00', rem: 0 }] } }); n.settings.yearly = [{ id: 'y', md: '12-16', text: 'Оля', at: '12:00', rem: 0 }]; expect(due(n, '2026-12-16T12:02')).toEqual(['y-2026-12-16 12:00']); });
+  it('асистент: час новій і наявній, перенесена не губить нагадування', () => {
+    const n = s(T({ id: 'r-2026-12-16', text: 'Спортзал', done: false, at: '18:00' })); let i = 0;
+    const ops = cleanOps([{ op: 'add_regular', wd: 3, text: 'Англійська', at: '19:00' }, { op: 'add_regular', wd: 4, text: 'Басейн' }, { op: 'regular_time', id: 'm', at: '7:00' }, { op: 'regular_time', id: 'нема', at: '07:00' }], { date: '2026-12-16', now: '2026-12-16T12:00', tasks: [], habits: [], goals: {}, plans: [], regular: R });
+    expect(ops).toEqual([{ op: 'add_regular', wd: 3, text: 'Англійська', at: '19:00' }, { op: 'add_regular', wd: 4, text: 'Басейн' }, { op: 'regular_time', id: 'm', at: '07:00' }]);
+    applyOps(n, ops, '2026-12-16', () => 'n' + ++i); expect(n.settings.regular.map(r => r.at)).toEqual(['18:00', '07:00', '19:00', undefined]);
+    expect(remindable(n, ops, '2026-12-16')).toEqual([{ id: 'n2', text: 'Басейн', regular: true, at: '' }]); setRemind(n, { id: 'n2', regular: true, at: '08:00' }, '2026-12-16'); expect(n.settings.regular[3].at).toBe('08:00');
+    applyOps(n, [{ op: 'move_task', id: 'r-2026-12-16', date: '2026-12-17' }], '2026-12-16', () => 'x'); expect(due(n, '2026-12-17T18:02')).toEqual(['r-2026-12-16 18:00']);
+  });
+  it('новий час видно й у вже доданій сьогоднішній задачі', () => { const n = s(T({ id: 'r-2026-12-16', text: 'Спортзал', done: false, at: '18:00' })); applyOps(n, [{ op: 'regular_time', id: 'r', at: '20:00' }], '2026-12-16', () => 'x'); expect(n.days['2026-12-16'].tasks[0].at).toBe('20:00'); });
+});
+
+describe('асистент: «хочу / не хочу»', () => {
+  const c = { date: '2026-12-16', tasks: [], habits: [{ id: 'a', n: 'Читання' }, { id: 'b', n: 'Рух' }], goals: { week: [{ id: 'g', text: 'Резюме' }] }, regular: [], plans: [] };
+  it('вимкнути й увімкнути нагадування, вечірнє — окремо', () => {
+    const n = S(); const run = l => applyOps(n, cleanOps(l, c), c.date, () => 'x');
+    run([{ op: 'reminders', on: false }, { op: 'evening', on: false }]); expect(n.settings).toMatchObject({ quiet: true, remind: false });
+    run([{ op: 'reminders', on: true }, { op: 'evening', at: '22:30' }]); expect(n.settings).toMatchObject({ quiet: false, remind: true, remindAt: '22:30' });
+    expect(cleanOps([{ op: 'reminders' }, { op: 'reminders', on: 'ні' }, { op: 'evening', at: '77:00' }], c)).toEqual([]);
+  });
+  it('прибрати ціль, перейменувати звичку', () => {
+    const n = S(); n.weeks['2026-12-14'] = { goals: [{ id: 'g', text: 'Резюме', done: false }] }; n.settings.habits = [{ id: 'a', e: '📖', n: 'Читання' }, { id: 'b', e: '🚶', n: 'Рух' }];
+    const ops = cleanOps([{ op: 'del_goal', scope: 'week', id: 'g' }, { op: 'del_goal', scope: 'year', id: 'g' }, { op: 'rename_habit', id: 'a', name: 'книга' }, { op: 'rename_habit', id: 'a', name: 'рух' }, { op: 'rename_habit', id: 'b', name: ' ' }], c);
+    expect(ops).toEqual([{ op: 'del_goal', scope: 'week', id: 'g' }, { op: 'rename_habit', id: 'a', name: 'Книга' }]); applyOps(n, ops, c.date, () => 'x');
+    expect(n.weeks['2026-12-14'].goals).toEqual([]); expect(n.settings.habits[0]).toEqual({ id: 'a', e: '📖', n: 'Книга' });
+  });
+});
+
 describe('плани: список і збереження', () => {
   const T = '2026-12-16';
   it('попереду: за датою й часом; без минулих, виконаних і звичайних задач', () => {

@@ -80,7 +80,7 @@ revoke all on function public.remind_fix(text[], text[]) from public, anon, auth
 grant execute on function public.remind_due() to service_role;
 grant execute on function public.remind_fix(text[], text[]) to service_role;
 
--- Плани, про які час нагадати (та сама логіка, що в src/plans.js — міняти разом): задачі дня з rem і щорічні дати з налаштувань.
+-- Плани, про які час нагадати (та сама логіка, що в src/plans.js — міняти разом): задачі дня з rem, щорічні дати, звички й регулярні з часом.
 -- Мить нагадування: день + at (або 9:00) − rem хвилин, за часом пристрою. Запізнитися можна на 15 хв; told не дає нагадати двічі.
 -- case замість «умова and перетворення»: порядок перевірок база не гарантує, а зіпсований запис однієї людини не має спиняти всіх.
 -- shortcut: щохвилини читаємо 10 днів кожної підписаної людини; коли їх стане тисячі — окрема таблиця з готовим часом
@@ -89,6 +89,7 @@ language sql security definer set search_path = '' as $$
   with u as (
     select p.endpoint, p.user_id, p.told, now() at time zone p.tz as ts, s.data as st
     from public.push_subs p join public.settings s on s.user_id = p.user_id where p.p256dh is not null and p.auth is not null
+      and (s.data->'quiet') is distinct from 'true'::jsonb   -- нагадування вимкнено в «Профілі»
   ), t as (
     select u.endpoint, u.ts, u.told, d.day, v, false as yearly from u join public.days d on d.user_id = u.user_id and d.day between u.ts::date - 1 and u.ts::date + 8
       cross join lateral jsonb_array_elements(case when jsonb_typeof(d.data->'tasks') = 'array' then d.data->'tasks' else '[]' end) v
@@ -100,12 +101,25 @@ language sql security definer set search_path = '' as $$
       where g.day = case when v->>'md' ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'   -- 29 лютого у звичайний рік — 1 березня
           then make_date(extract(year from g.day)::int, left(v->>'md', 2)::int, 1) + right(v->>'md', 2)::int - 1 end
         and not exists (select 1 from public.days x where x.user_id = u.user_id and x.day = g.day
-          and jsonb_path_exists(x.data, '$.tasks[*] ? (@.id == $id && @.done == true)', jsonb_build_object('id', (v->>'id') || '-' || g.day), true))
+          and jsonb_path_exists(x.data, '$.tasks[*] ? (@.id == $id && (@.done == true || exists(@.rem)))', jsonb_build_object('id', (v->>'id') || '-' || g.day), true))
+    union all   -- звички з часом: щодня, поки не відмічені
+    select u.endpoint, u.ts, u.told, g.day, jsonb_build_object('id', 'h-' || (h->>'id'), 'text', h->>'n', 'e', left(h->>'e', 16), 'at', h->>'at', 'rem', 0), false from u
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(u.st->'habits') = 'array' then u.st->'habits' else '[]' end) h
+      cross join lateral (values (u.ts::date - 1), (u.ts::date)) g(day)
+      where h->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        and not exists (select 1 from public.days x where x.user_id = u.user_id and x.day = g.day and x.data->'habits'->(h->>'id') = 'true'::jsonb)
+    union all   -- регулярні з часом: щотижня; виконана, видалена з дня або з іншим часом саме сьогодні — ні
+    select u.endpoint, u.ts, u.told, g.day, jsonb_build_object('id', 'r-' || (r->>'id'), 'text', r->>'text', 'at', r->>'at', 'rem', 0), false from u
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(u.st->'regular') = 'array' then u.st->'regular' else '[]' end) r
+      cross join lateral (values (u.ts::date - 1), (u.ts::date)) g(day)
+      where r->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and r->>'wd' = (extract(isodow from g.day)::int - 1)::text
+        and not exists (select 1 from public.days x where x.user_id = u.user_id and x.day = g.day and x.data->'reg' ? (r->>'id')
+          and not jsonb_path_exists(x.data, '$.tasks[*] ? (@.id == $id && !(@.done == true) && !exists(@.rem))', jsonb_build_object('id', (r->>'id') || '-' || g.day), true))
   ), f as (
     select t.*, t.day + (case when v->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then v->>'at' else '09:00' end)::time
       - make_interval(mins => case when v->>'rem' ~ '^[0-9]{1,5}$' then (v->>'rem')::int end) as fire from t
   ), n as (
-    select f.endpoint, f.told, array_agg(k) as keys, jsonb_agg(jsonb_build_object('id', left(v->>'id', 64), 'text', left(v->>'text', 200), 'date', day, 'at', left(v->>'at', 5), 'yearly', yearly)
+    select f.endpoint, f.told, array_agg(k) as keys, jsonb_agg(jsonb_build_object('id', left(v->>'id', 64), 'text', left(v->>'text', 200), 'date', day, 'at', left(v->>'at', 5), 'yearly', yearly, 'e', left(v->>'e', 16))
       order by fire, k) filter (where k <> all (f.told)) as list
     from f cross join lateral (select (v->>'id') || ' ' || fire as k) q
     where fire <= ts and fire > ts - interval '15 minutes' and v->>'id' is not null and v->>'text' is not null group by f.endpoint, f.told

@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 const STEPS = [['today', [], 'tour_0'], ['today', ['.card.hero'], 'tour_1'], ['today', ['nav.strip'], 'tour_2'],
   ['today', ['.card.o2'], 'tour_3'], ['today', ['.card.o3'], 'tour_4'], ['today', ['.card.o4'], 'tour_5'],
   ['today', ['nav.tabs .mic'], 'tour_6'], ['week', ['.card.wrap', 'header.top'], 'tour_w'],
-  ['year', ['.card.o1', 'header.top'], 'tour_y'], ['set', ['#habits', 'header.top'], 'tour_p'], ['today', [], 'tour_7']];
+  ['year', ['.card.o1', 'header.top'], 'tour_y'], ['set', ['.menu', 'header.top'], 'tour_p'], ['today', [], 'tour_7']];
 const PAD = 6, GAP = 14, W = 320, WAIT = 900, FADE = 260, OUT = 900, VEIL = 650;
 
 export function Tour({ tab, setTab, onDone }) {

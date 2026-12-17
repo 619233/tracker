@@ -306,8 +306,8 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .switch .bd select:first-child{flex:none}   /* а число видно завжди */
 .switch > span{min-width:0}
 .switch > select{flex:0 1 auto;min-width:0;max-width:62%;text-overflow:ellipsis}   /* довга назва країни не виходить за картку */
-.switch input[type=time],.switch select{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
-.app.dark .switch input[type=time],.app.dark .switch select{color-scheme:dark}
+.switch select{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
+.app.dark .switch select{color-scheme:dark}
 .primary{display:block;width:100%;border:0;border-radius:16px;background:var(--acc);color:var(--card);font-weight:700;font-size:15px;padding:13px;margin-top:16px;transition:transform .15s}
 .primary:active{transform:scale(.97)}
 .card .sl{margin-bottom:8px}
@@ -690,18 +690,9 @@ button.msg.saved:hover{background:var(--soft)}
 .tour-card button.go{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--text);font-weight:600}
 @media (prefers-reduced-motion:reduce){.tour,.tour-hole,.tour-card{transition:none;animation:none}}
 /* «Приватність»: питання жирним, відповідь звичайним */
-.card.priv p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--sub)}
-.card.priv p:last-child{margin-bottom:0}
-.card.priv b{display:block;color:var(--text);margin-bottom:2px}
-/* «Приватність» згортається: summary — заголовок + один рядок + стрілка */
-.card.priv summary{list-style:none;cursor:pointer;position:relative;padding-right:28px}
-.card.priv summary::-webkit-details-marker{display:none}
-.card.priv summary h2{margin-bottom:4px}
-.card.priv summary small{display:block;color:var(--sub);font-size:12.5px;line-height:1.4}
-.card.priv summary::after{content:'';position:absolute;right:4px;top:6px;width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
-.card.priv[open] summary::after{transform:rotate(-135deg);top:10px}
-.card.priv[open] summary small{display:none}
-.card.priv[open] summary{margin-bottom:10px}
+.card .priv p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--sub)}
+.card .priv p:last-child{margin-bottom:0}
+.card .priv b{display:block;color:var(--text);margin-bottom:2px}
 
 /* закриті для гостя розділи «Профілю»: розмито, зверху — кнопка «Увійди, щоб відкрити» */
 .lock{position:relative}
@@ -743,13 +734,70 @@ button.msg.saved:hover{background:var(--soft)}
 .pl-all{margin-top:4px}
 .lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;padding:4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pl-f{margin-top:8px;animation:taskIn .34s cubic-bezier(.2,.8,.2,1)}
-.switch input[type=date]{border:0;background:var(--soft);border-radius:12px;padding:6px 10px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
-.app.dark .switch input[type=date]{color-scheme:dark}
 /* «Про що нагадати й коли?» в асистенті */
 .msg.ar{width:85%}
 .ar-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-bottom:10px}
 .ar-r > span:first-child{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
 .ar-t{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.ar-t input{border:0;background:var(--soft);border-radius:12px;padding:7px 8px;font:inherit;font-size:14px;color:var(--text);color-scheme:light}
-.app.dark .ar-t input{color-scheme:dark}
 .msg.ar p{margin:0 0 8px;color:var(--low);font-size:13px}
+/* ── Вибір дати й часу (Picker.jsx) ── */
+.pk{border:0;border-radius:14px;background:var(--soft);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:9px 13px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .15s,box-shadow .2s}
+.pk:active{transform:scale(.96)}
+.pk[aria-haspopup]:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 45%,transparent)}
+.pk .ic{width:15px;height:15px;color:var(--acc)}
+.row .pk{flex:none;padding:10px 9px;font-size:13px;gap:4px}
+.row .pk.none .ic{color:var(--sub)}
+.pk.none{color:var(--sub);font-weight:400}
+.pkd{border:0;outline:none;padding:0;margin:auto auto 0;width:100%;max-width:100%;max-height:92dvh;overflow:hidden auto;border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:0 -10px 40px #0003;cursor:default;font-weight:400;animation:pkUp .32s cubic-bezier(.2,.9,.25,1)}
+.pkd::backdrop{background:#0006;backdrop-filter:blur(3px);animation:asFade .2s}
+@keyframes pkUp{from{transform:translateY(60%);opacity:0}}
+.pk-in{padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-width:380px;margin:auto}
+.pk-in::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:var(--ring);margin:-12px auto 16px}
+.pk-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pk-m{border:0;background:none;color:var(--text);font:inherit;font-size:17px;font-weight:700;padding:8px 14px;border-radius:14px;cursor:pointer}
+.pk-m::after{content:'';display:inline-block;width:7px;height:7px;margin:0 0 3px 9px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.pk-m[aria-expanded=true]::after{transform:rotate(225deg) translate(-3px,-3px)}
+.pk-ar{border:0;width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.pk-ar .ic{width:18px;height:18px}
+.pk-in button:disabled{opacity:.28;cursor:default}
+.pk-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px 0;justify-items:center;animation:asFade .22s}
+.pk-g small{font-size:11px;color:var(--sub);padding:4px 0 6px}
+.pk-g button{border:0;background:none;color:var(--text);font:inherit;font-size:15px;width:40px;height:40px;border-radius:50%;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,transform .15s}
+.pk-g button.now{color:var(--acc);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.pk-ms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;animation:asFade .22s}
+.pk-ms button{border:0;border-radius:16px;background:var(--soft);color:var(--text);font:inherit;font-size:14px;padding:16px 4px;cursor:pointer}
+.pk-g button:active,.pk-ms button:active{transform:scale(.92)}
+.pk-g button.on,.pk-ms button.on{background:var(--acc);color:var(--card);font-weight:700;box-shadow:none}
+@media (hover:hover){.pk-g button:not(.on):not(:disabled):hover{background:var(--soft)}}
+.pk-q{justify-content:center;margin-top:14px}
+.pk-q button{font-size:13px;padding:8px 12px;font-variant-numeric:tabular-nums}
+.pk-w{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:200px}
+.pk-w::before{content:'';position:absolute;top:80px;height:40px;width:min(220px,100%);border-radius:14px;background:var(--soft)}
+.pk-w > b{position:relative;font-size:24px;margin-bottom:4px}
+.wheel{position:relative;width:88px;height:200px;padding:80px 0;box-sizing:border-box;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;outline:none;border-radius:14px;
+  -webkit-mask:linear-gradient(transparent,#000 42%,#000 58%,transparent);mask:linear-gradient(transparent,#000 42%,#000 58%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{height:40px;display:grid;place-items:center;scroll-snap-align:center;font-size:20px;color:var(--sub);cursor:pointer;font-variant-numeric:tabular-nums;transition:font-size .12s,color .12s;user-select:none;-webkit-user-select:none}
+.wheel div.on{font-size:26px;font-weight:700;color:var(--text)}
+.wheel:focus-visible div.on{color:var(--acc);text-decoration:underline;text-underline-offset:5px}
+@media (min-width:760px){.pkd{margin:auto;width:380px;border-radius:28px;box-shadow:0 20px 60px #0005}.pk-in::before{display:none}}
+@media (prefers-reduced-motion:reduce){.pkd,.pk-g,.pk-ms{animation:none}}
+.ar-off{margin-top:10px}
+/* ── «Профіль»: меню розділів ── */
+.grp{margin:8px 4px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.menu .card{padding:6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:10px;border-radius:18px;transition:background .15s}
+.mi + .mi{margin-top:2px}
+.mi:active,.mi.on{background:var(--soft)}
+@media (hover:hover){.mi:hover{background:var(--soft)}}
+.mi i{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--acc)}
+.mi i .ic{width:19px;height:19px}
+.mi span{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.mi small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:2px}
+.mi em{flex:none;font-style:normal;font-size:13px;color:var(--sub)}
+.mi > .ic{flex:none;width:15px;height:15px;color:var(--sub);opacity:.6}
+.prof h1{outline:none}
+.switch.sep{margin-top:14px;padding-top:16px;border-top:1px solid var(--line,var(--ring))}
+.pgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.pgrid > .card{position:sticky;top:0}
+.app:has(#decor > *) .grp{margin-bottom:28px}   /* місце для фігурок, щоб не затуляли назву групи */

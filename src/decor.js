@@ -597,7 +597,7 @@ const MILK = () => `<span class="fe duo">${pic('🥛')}<span class="duo2">${pic(
 function figHTML(o) { const f = o.f; return (f.hot ? STEAM : '') + (f.k === 'jar' ? JAR : f.svg === 'mulled' ? MULLED : f.svg === 'santa' ? SANTA : f.svg === 'wolf' ? WOLF : f.svg === 'dog' ? DOG : f.svg === 'frog' ? FROG : f.svg === 'milk' ? MILK() : f.svg === 'sparkler' ? SPARKLER : f.svg === 'firework' ? FIREWORK : f.svg === 'toffee' ? TOFFEE : `<span class="fe">${f.e === '🦇' ? batHTML() : pic(f.k === 'hatch' ? ['🥚', '🐣', '🐥'][DS.hatch % 3] : f.e)}</span>`); }
 // фігурки на всіх вкладках; на картці-підсумку їх немає
 // картки й кнопки, що зʼявляються не завжди (вхід, порада тижня), рахуємо останніми — щоб через них сніг і фігурки не переїжджали на сусідні
-const steady = q => { const a = [...$('scroll').querySelectorAll(q)], odd = e => !!e.closest('#account,.ai-week'); return [...a.filter(e => !odd(e)), ...a.filter(odd)]; };
+const steady = q => { const a = [...$('scroll').querySelectorAll(q)], odd = e => !!e.closest('[data-sec=account],.ai-week'); return [...a.filter(e => !odd(e)), ...a.filter(odd)]; };
 const cardsNow = () => steady('.card:not(.wrap)');
 // сніг: мікрофон (однаковий на всіх вкладках), частина карток і кілька кнопок — завжди ті самі
 function placeSnow() {
@@ -1019,18 +1019,21 @@ const TAPS = 'button,input,textarea,select,label,a,summary,.task,.dot,.short';  
 export function initDecor() {
   const app = $('app'), sc = $('scroll');
   document.body.insertAdjacentHTML('beforeend', '<svg id="snowDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient></defs></svg>');
+  const hitAt = e => { const free = sc.contains(e.target) && (!e.target.closest(TAPS) || e.target.closest('.dz'));
+    return q => free && [...app.querySelectorAll(q)].find(p => { const r = p.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }); };
   const click = e => {
     const host = e.target.closest?.('button'), cap = host && [...host.children].find(c => c.dataset?.ck);
     if (cap) capFall(cap, e);   // кнопка працює як завжди, а сніг з неї осипається
-    const free = sc.contains(e.target) && (!e.target.closest(TAPS) || e.target.closest('.dz'));
-    const at = q => free && [...app.querySelectorAll(q)].find(p => { const r = p.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    const at = hitAt(e);
     const b = at('.fig.pal:not(.gone)') || e.target.closest?.('[data-act]') || at('#decor>.tap');
     if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](b);   // тап по порожньому місцю нічого не робить
   };
+  // вовк, Сірко й фон мишу пропускають крізь себе (щоб не заважати кнопкам), тож «руку» над ними показуємо самі
+  const hover = e => { if (e.pointerType === 'mouse') sc.style.cursor = hitAt(e)('.fig.pal:not(.gone),#decor>.tap') ? 'pointer' : ''; };
   let stirT; const onScroll = () => {   // прокрутка: легкий паралакс фону, світлячки «збурюються»
     const L = $('decor'); if (!L) return; L.style.setProperty('--scr', sc.scrollTop); L.classList.add('stir'); clearTimeout(stirT); stirT = setTimeout(() => L.classList.remove('stir'), 350);
   };
   let rzT; const onResize = () => { clearTimeout(rzT); rzT = setTimeout(placeDeco, 200); };
-  app.addEventListener('click', click); sc.addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onResize);
-  return () => { app.removeEventListener('click', click); sc.removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); $('snowDefs')?.remove(); };
+  app.addEventListener('click', click); app.addEventListener('pointermove', hover); sc.addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onResize);
+  return () => { app.removeEventListener('click', click); app.removeEventListener('pointermove', hover); sc.removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); $('snowDefs')?.remove(); };
 }
