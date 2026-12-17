@@ -7,7 +7,7 @@ import { newId, defHabits } from './store.js';
 import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
-import { isoDate } from './calc.js';
+import { isoDate, seasonOf, isSouth } from './calc.js';
 import { TimeField } from './Picker.jsx';
 import { NotifyNote } from './Plans.jsx';
 import { setHabitAt, setRegAt } from './plans.js';
@@ -24,7 +24,7 @@ function Account({ sync }) {
   const send = async () => sendLink(mail.trim(), await captcha(box.current, locale().slice(0, 2)));
   const act = async (fn, ok) => {
     setWait(true); setMsg('');
-    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/captcha/i.test(e.message) ? t('acc_captcha') : /rate limit|only request this after/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : e.own ? e.message : t('acc_err')); }
+    try { const r = await fn(); if (r?.error) throw r.error; ok?.(); } catch (e) { if (e.code === 'otp_expired') setCode(''); setMsg(/captcha/i.test(e.message) ? (/^\d+$/.test(e.code) ? t('acc_captcha_no', e.code) : t('acc_captcha')) : /rate limit|only request this after/i.test(e.message) ? t('acc_limit') : e.code === 'otp_expired' ? t('acc_bad_code') : e.own ? e.message : t('acc_err')); }
     setWait(false);
   };
   // код — 8 цифр (Email OTP Length у Supabase): щойно введено всі — входимо самі
@@ -199,7 +199,8 @@ function Season({ st, update }) {
 // меню «Профілю»: [група, розділи]; sec — відкритий розділ (живе в App: туди ведуть кнопки з інших вкладок)
 const MENU = [[null, ['account']], ['pm_day', ['habits', 'regular', 'norms']], ['pm_app', ['remind', 'look', 'season', 'voice']], ['pm_more', ['app', 'privacy']]];
 const TITLE = { account: 'acc', habits: 'habits_list', regular: 's_regular', norms: 'norms', remind: 'rm_h', look: 's_look', season: 's_season', voice: 's_voice', app: 'app', privacy: 'privacy' };
-const ICON = { account: 'set', habits: 'habit', regular: 'repeat', norms: 'norm', remind: 'bell', look: 'look', season: 'flake', voice: 'vol', app: 'phone', privacy: 'lock' };
+const ICON = { account: 'set', habits: 'habit', regular: 'repeat', norms: 'norm', remind: 'bell', look: 'look', voice: 'vol', app: 'phone', privacy: 'lock' };
+const SEASON_IC = { winter: 'flake', spring: 'flower', summer: 'sun', autumn: 'leaf' };   // «Сезонне оформлення» — за порою року
 const WIDE = '(min-width:900px)';   // ПК: меню й розділ поруч
 function useWide() {
   const [w, setW] = useState(() => matchMedia(WIDE).matches);
@@ -313,7 +314,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
   const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
     {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (
-      <button key={k} class={`mi ${k === cur ? 'on' : ''}`} aria-current={k === cur} onClick={() => setSec(k)}><i><Icon n={ICON[k]} /></i>
+      <button key={k} class={`mi ${k === cur ? 'on' : ''}`} aria-current={k === cur} onClick={() => setSec(k)}><i><Icon n={k === 'season' ? SEASON_IC[seasonOf(isoDate(new Date()), isSouth(st))] : ICON[k]} /></i>
         <span>{title(k)}<small>{k === 'account' ? sync.email || t('acc_have') : t('pd_' + k)}</small></span><em>{now[k]}</em><Icon n="next" /></button>))}</div></section>)}</div>;
   const view = cur && <section class="card" data-sec={cur} key={cur}>{wide && <h2>{title(cur)}</h2>}{VIEW[cur]()}</section>;
   return (

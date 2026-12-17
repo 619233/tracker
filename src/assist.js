@@ -3,7 +3,7 @@
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
 import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey, regId } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
-import { fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
+import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
@@ -130,6 +130,37 @@ export function applyOps(n, ops, date, mkId) {
     else if (o.op === 'habit_done') ((n.days[o.date] ??= { tasks: [] }).habits ??= {})[o.id] = true;
     else if (o.op === 'set_norm') n.settings.norm[o.key] = o.value;
   }
+}
+
+// Дата й час, які людина може змінити дотиком у картці ще до «Так»: { date?, wd? (день тижня), at?, clear — чи можна без часу, yearly } або null
+export function opWhen(o, s, date) {
+  const at = o.at || '';
+  switch (o.op) {
+    case 'add_task': return o.done ? null : { date: o.date, at, clear: true };
+    case 'add_yearly': return { date: nextYearly(o.md, date), at, clear: true, yearly: true };
+    case 'edit_plan': { const p = findPlan(s, o.id); return p ? { date: o.date || p.date || nextYearly(p.md, date), at: ('at' in o ? o.at : p.at) || '', clear: true, yearly: !!p.yearly } : null; }
+    case 'remind_goal': case 'add_goal': return o.date ? { date: o.date, at: at || DAWN } : null;
+    case 'move_task': return { date: o.date };
+    case 'add_habit': return { at, clear: true };
+    case 'add_regular': return { wd: o.wd, at, clear: true };
+    case 'habit_time': case 'regular_time': return at ? { at } : null;
+    case 'evening': return o.on ? { at: at || s.settings.remindAt } : null;
+    default: return null;
+  }
+}
+// та сама зміна з новою датою чи часом (p = { date }, { wd } або { at }); «за годину» лишається, якщо ще встигаємо
+export function setWhen(o, p, s, date, now) {
+  const w = opWhen(o, s, date), x = { ...o }, d = p.date || w.date, at = 'at' in p ? p.at : w.at;
+  if (p.date) o.op === 'add_yearly' ? (x.md = p.date.slice(5)) : (x.date = p.date);
+  if ('wd' in p) x.wd = p.wd;
+  if ('at' in p) x.at = p.at || null;
+  if (!/^(add_task|add_yearly|edit_plan|remind_goal|add_goal)$/.test(o.op) || o.rem === false) return x;
+  let rem = o.rem ?? (o.op === 'edit_plan' ? findPlan(s, o.id)?.rem : null) ?? null;
+  if (rem == null && p.at && !w.at) rem = 0;             // час щойно зʼявився — у цей час і нагадаємо
+  if (!at && rem > 0 && rem < 1440) rem = 0;             // «за годину» без часу не буває
+  if (!at && !rem && o.op === 'add_task' && d <= date) rem = null;   // задача на сьогодні без часу — без нагадування
+  rem = fixRem(d, at, rem, now); if (rem == null) delete x.rem; else x.rem = rem;
+  return x;
 }
 
 // Після «Так»: про які щойно записані задачі й цілі спитати «коли нагадати?» — усі, де людина сама не назвала часу.

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft } from './assist.js';
 import { parseIso, isoDate } from './calc.js';
 import { upcoming, nextYearly, findPlan, fireAt } from './plans.js';
 import { bell } from './Plans.jsx';
@@ -67,6 +67,21 @@ function opText(o, s, date) {
     case 'del_goal': { const [k, f] = goalSlot(o.scope, date); return t('op_goal_del', find(s.weeks[k]?.[f] || [], o.id).text); }
     default: return t('op_reg_del', find(s.settings.regular, o.id).text);
   }
+}
+
+// картка «Зробити?»: у кожній зміні з датою чи часом вони — кнопки, тож помилку видно й можна виправити до «Так»
+const opName = (o, s, date) => (o.op === 'add_task' ? o.text : o.op === 'add_yearly' ? `🎉 ${o.text} · ${t('pl_yearly').toLocaleLowerCase(locale())}`
+  : o.op === 'edit_plan' ? `${t('pl_edit', o.text || findPlan(s, o.id)?.text)}` : o.op === 'evening' ? t('op_eve_on') : o.op === 'add_regular' ? `🔁 ${o.text} · ${t('weekly')}` : o.op === 'add_goal' ? t('op_goal', tl('as_scope')[SCOPES.indexOf(o.scope)], o.text)
+  : o.op === 'remind_goal' ? '🎯 ' + (s.weeks[goalSlot(o.scope, date)[0]]?.[goalSlot(o.scope, date)[1]]?.find(x => x.id === o.id)?.text || '')
+  : o.op === 'move_task' ? s.days[date]?.tasks?.find(x => x.id === o.id)?.text || '' : o.op === 'habit_time' ? (h => `${h?.e} ${h?.n}`)(s.settings.habits.find(x => x.id === o.id))
+  : o.op === 'regular_time' ? (r => `${tl('days')[r?.wd]}, ${r?.text}`)(s.settings.regular.find(x => x.id === o.id)) : opText({ ...o, at: null }, s, date));
+function OpRow({ o, s, date, set }) {
+  const w = opWhen(o, s, date), today = isoDate(new Date()); if (!w) return <div class="ar-r"><span>{opText(o, s, date)}</span></div>;
+  const name = opName(o, s, date), rem = o.rem ?? (o.op === 'edit_plan' ? findPlan(s, o.id)?.rem : null), early = rem > 0 && !s.settings.quiet;   // early — нагадаємо раніше, ніж сама подія
+  return <div class="ar-r"><span>{name}{early && <small> · {bell({ ...w, rem })}</small>}</span><span class="ar-t">
+    {w.date && <DateField value={w.date} min={w.yearly || w.date < today ? '' : today} yearly={w.yearly} label={`${t('pl_date')}, ${name}`} set={d => set({ date: d })} />}
+    {w.wd != null && <select class="pk" value={w.wd} aria-label={`${t('s_reg_day')}, ${name}`} onChange={e => set({ wd: +e.currentTarget.value })}>{tl('days').map((d, i) => <option key={i} value={i}>{d}</option>)}</select>}
+    {w.at != null && <TimeField value={w.at} clear={w.clear} label={`${t('pl_time')}, ${name}`} set={at => set({ at })} />}</span></div>;
 }
 
 // «Про що нагадати й коли?» — рядок на кожну щойно записану задачу чи ціль; порожній час — без нагадування
@@ -180,6 +195,9 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     setFb(i, error ? 'err' : 'sent');
   };
   const lastFb = msgs.findLastIndex(m => m.fb);   // кнопка — лише під останньою відповіддю
+  // дату чи час у картці змінено дотиком
+  const setOp = (i, j, p) => setMsgs(l => l.map((m, k) => { if (k !== i) return m;
+    const ops = m.ops.map((o, n) => (n === j ? setWhen(o, p, s, date, new Date()) : o)); return { ...m, ops, lines: ops.map(o => opText(o, s, date)) }; }));
   // «Так» / «Ні» на картці змін: картка лишається в чаті з позначкою, кнопки зникають
   const decide = (i, yes) => {
     const m = msgs[i]; if (m.st !== 'ask') return;
@@ -247,8 +265,8 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
             : <div key={x.k} class="msg saved">✓ {x.t}</div>)}
             {m.st === 'on' && <button class="undo" onClick={() => revert(i)}><Icon n="undo" /> {t('as_undo')}</button>}</div>
             : m.remind ? <AskRemind key={i} m={m} onDone={(st, ch, l) => reminded(i, st, ch, l)} />
-            : m.ops ? <div key={i} class={`msg ops ${m.st}`}>
-                <ul>{m.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
+            : m.ops ? <div key={i} class={`msg ops ${m.st} ${m.st === 'ask' ? 'ar' : ''}`}>
+                {m.st === 'ask' ? m.ops.map((o, j) => <OpRow key={j} {...{ o, s, date }} set={p => setOp(i, j, p)} />) : <ul>{m.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>}
                 {m.st === 'ask' ? <div class="acts"><button class="yes" onClick={() => decide(i, true)}>{t('as_yes')}</button>
                   <button onClick={() => decide(i, false)}>{t('as_no')}</button></div>
                   : <small>{t(m.st === 'yes' ? 'as_ops_done' : 'as_ops_no')}</small>}</div>

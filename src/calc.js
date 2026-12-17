@@ -149,7 +149,7 @@ export function seasonKey(iso, birthday, country = 'ua', easter = 'west', south 
   return seasonOf(iso, south);
 }
 const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
-const seasonOf = (iso, south) => SEASONS[(Math.floor(+iso.slice(5, 7) % 12 / 3) + (south ? 2 : 0)) % 4];
+export const seasonOf = (iso, south) => SEASONS[(Math.floor(+iso.slice(5, 7) % 12 / 3) + (south ? 2 : 0)) % 4];
 export const isSouth = st => st.country === 'none' && !!st.south;   // усі країни зі списку — у Північній півкулі
 
 // ── Етап 5: рік і архів ──

@@ -4,7 +4,8 @@
 // Ту саму мить нагадування рахує сервер — plan_due у supabase/push.sql: змінюєш тут — зміни й там.
 import { isoDate, addDays, weekday, regId } from './calc.js';
 
-const DAWN = '09:00', LATE = 15 * 60000;   // план без часу нагадуємо о 9-й; спізнитися можна на 15 хв
+export const DAWN = '09:00';
+const LATE = 15 * 60000;   // план без часу нагадуємо о 9-й; спізнитися можна на 15 хв
 export const REM = [0, 15, 60, 1440, 10080];   // варіанти «за скільки нагадати», хв
 export const YEARLY_MAX = 200;   // щоб рядок налаштувань не впирався в межу 100 КБ
 
@@ -46,6 +47,15 @@ const setAt = (x, at) => { if (x) { if (at) x.at = at; else delete x.at; } };
 export const setHabitAt = (s, id, at) => setAt(s.settings.habits.find(x => x.id === id), at);
 export const setRegAt = (s, id, at, today) => { setAt(s.settings.regular.find(x => x.id === id), at);   // і в задачах, які вже стали в дні
   for (const d of Object.keys(s.days)) if (d >= today) { const o = own(s, id, d); if (o && !o.done && o.rem == null) setAt(o, at); } };
+
+// час у рядку задачі дня. from — регулярна чи щорічна, з якої вона взялась: власний rem (0) означає «цього дня нагадує задача, а не вона»
+export const taskFrom = (s, id, date) => [...(s.settings.regular || []), ...(s.settings.yearly || [])].find(x => regId(x.id, date) === id);
+export function setTaskAt(s, date, id, at, now) {
+  const x = s.days[date]?.tasks?.find(y => y.id === id); if (!x) return;
+  if (!at) { delete x.at; delete x.rem; return; }
+  if (!x.at || taskFrom(s, id, date)) x.rem ??= 0;   // був час без нагадування («Не нагадувати») — так і лишаємо
+  x.at = at; if (x.rem != null) x.rem = fixRem(date, at, x.rem, now);
+}
 
 export function findPlan(s, id) {
   const y = (s.settings.yearly || []).find(x => x.id === id); if (y) return { ...y, date: null, yearly: true };

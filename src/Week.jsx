@@ -4,14 +4,14 @@ import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey
 import { aiAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
-import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
+import { Icon, Check, Ring } from './icons.jsx';
 import { newId } from './store.js';
-import { dropGoalPlan } from './plans.js';
+import { dropGoalPlan, findPlan, savePlan } from './plans.js';
 import { buzz, bump } from './fx.js';
 import { dm, weekLabel } from './Today.jsx';
 import { fmt, MOOD, WELL } from './State.jsx';
-import { Plans } from './Plans.jsx';
-import { Lock } from './Profile.jsx';
+import { Plans, GoalBell } from './Plans.jsx';
+import { Lock, Pick } from './Profile.jsx';
 
 export const pc = p => Math.round(p * 100) + '%';
 export const mName = (y, m, month = 'long') => new Date(y, m, 1).toLocaleDateString(locale(), { month });
@@ -19,7 +19,7 @@ export const mName = (y, m, month = 'long') => new Date(y, m, 1).toLocaleDateStr
 // Список цілей (тиждень, місяць, рік): k — ключ у s.weeks, f — поле (goals / mgoals / ygoals).
 // Під списком — прихований пункт знахідок (етап 8): рахується сам, у s.weeks і лічильник цілей не входить
 const KIND = { goals: 'week', mgoals: 'month', ygoals: 'year' };
-export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDeleted }) {
+export function Goals({ s, update, k, f, title, ph, onDeleted, rem, children }) {
   const list = s.weeks[k]?.[f] || [], done = list.filter(g => g.done).length, input = useRef();
   const edit = fn => update(n => { fn(((n.weeks[k] ??= {})[f] ??= [])); });
   const add = e => {
@@ -34,22 +34,24 @@ export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDel
   const del = (e, id) => {
     const row = e.currentTarget.closest('.goal'); if (row.classList.contains('out')) return;
     row.classList.add('out');
-    const i = list.findIndex(g => g.id === id), g = list[i];
+    const i = list.findIndex(g => g.id === id), g = list[i], p = findPlan(s, 'goal-' + id);   // p — нагадування цілі, «Повернути» вертає і його
     setTimeout(() => {
       edit(l => { const j = l.findIndex(x => x.id === id); if (j >= 0) l.splice(j, 1); }); update(n => dropGoalPlan(n, id, today));
       // «Ціль видалено · Повернути» — як у задач
-      onDeleted?.(t('deleted_goal'), () => { update(n => { ((n.weeks[k] ??= {})[f] ??= []).splice(i, 0, g); }); bump(`.goal[data-id="${g.id}"]`, 'in'); });
+      onDeleted?.(t('deleted_goal'), () => { update(n => { ((n.weeks[k] ??= {})[f] ??= []).splice(i, 0, g); if (p && !p.done) savePlan(n, p, today); }); bump(`.goal[data-id="${g.id}"]`, 'in'); });
     }, 260);
   };
   return <>
     <h2>{title} {list.length > 0 && <span class="n">{t('n_of', done, list.length)}</span>}</h2>
-    {list.length ? list.map(g => (
+    {children}
+    {list.map(g => (
       <div key={g.id} class={`task goal ${g.done ? 'done' : ''}`} data-id={g.id} data-k={k} data-f={f}>
         <button class="tick" onClick={() => tick(g.id)} aria-pressed={g.done} aria-label={t('goal_done', g.text)}><Check /></button>
         <span class="txt">{g.text}</span>
+        {!g.done && <GoalBell {...{ s, g, update, rem }} />}
         <button class="del" onClick={e => del(e, g.id)} aria-label={t('del', g.text)}><Icon n="x" /></button>
       </div>
-    )) : empty}
+    ))}
     {findGoals(s.settings, KIND[f], k).map(g => (
       <div key={g.season} class={`fgoal ${g.done ? 'done' : ''}`}>
         <span class="tick" aria-hidden="true"><Check /></span>
@@ -61,6 +63,14 @@ export function Goals({ s, update, k, f, title, empty, ph = t('new_goal'), onDel
       <button aria-label={t('add_goal')}><Icon n="plus" /></button>
     </form>
   </>;
+}
+
+// Цілі тижня й місяця — одна картка з перемикачем (місяць — за понеділком тижня, як у «Році»)
+function GoalsCard({ mon, ...p }) {
+  const [m, setM] = useState(0), y = +mon.slice(0, 4), mo = +mon.slice(5, 7) - 1, k = [mon, monthKey(y, mo)], f = ['goals', 'mgoals'], name = mName(y, mo);
+  return <Goals key={m} {...p} k={k[m]} f={f[m]} title={t('goals_short')} ph={t(m ? 'new_goal_m' : 'new_goal')}>
+    <Pick label={t('goals_short')} items={[t('tab_week'), name[0].toUpperCase() + name.slice(1)]} on={m} set={setM} />
+    <p class="note lead">{t(m ? 'gl_month' : 'gl_week')}</p></Goals>;
 }
 
 // Картка-підсумок (тиждень і рік, вигляд — з макета): великий %, стовпчики [частка, підпис], 4 плитки [підпис, значення, примітка]
@@ -131,7 +141,7 @@ function AiWeek({ s, mon, update }) {
   return <AiCard s={s} slot={mon} update={update} mode="week" data={data} sub={t('aw_sub')} openKey="tracker-aw-open" />;
 }
 
-export function Week({ s, date, today, update, step, openDay, goToday, onDeleted, locked, onLock, notify }) {
+export function Week({ s, date, today, update, step, openDay, goToday, onDeleted, locked, onLock, notify, rem }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, N = s.settings.norm;
   const DAYS = tl('days'), SHORT = tl('short'), MOOD_LB = tl('mood'), WELL_LB = tl('well');
   const week = weekDates(date), mon = week[0], days = week.map(d => fullDay(s.days[d], H));
@@ -172,11 +182,8 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
       {days.some(d => d.sleep != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
       <div class="grid"><div class="col">
         <h3 class="grp o2">{t('wk_ahead')}</h3>
-        <section class="card o2"><Goals s={s} update={update} k={mon} f="goals" title={t('goals')} onDeleted={onDeleted} empty={<EmptyArt title={t('no_goals')} sub={t('no_goals_sub')} />} /></section>
+        <section class="card o2 goals-c"><GoalsCard {...{ s, update, mon, onDeleted, rem }} /></section>
         <section class="card o2"><Lock on={locked} ask={onLock}><Plans s={s} today={today} update={update} onDeleted={onDeleted} {...notify} /></Lock></section>
-        {/* цілі місяця — поруч із цілями тижня (місяць — за понеділком тижня, як у «Році») */}
-        <section class="card o2"><Goals s={s} update={update} k={monthKey(+mon.slice(0, 4), +mon.slice(5, 7) - 1)} f="mgoals"
-          title={t('month_goals', mName(+mon.slice(0, 4), +mon.slice(5, 7) - 1))} ph={t('new_goal_any')} onDeleted={onDeleted} /></section>
       </div><div class="col">
         <h3 class="grp o3">{t('wk_how')}</h3>
         <section class="card o3"><h2>{t('habits')}</h2>

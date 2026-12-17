@@ -14,11 +14,15 @@ const loadApi = () => (api ??= new Promise((ok, no) => {
 export async function captcha(box, language, key = SITE_KEY) {
   if (!key) return undefined;
   const ts = await loadApi(), el = box.appendChild(document.createElement('div'));
-  let id, slow;
+  let id, slow, again = true;
   try {
     return await new Promise((ok, no) => {
-      const fail = () => { no(new Error('captcha')); return true; };
-      slow = setTimeout(fail, 120000);   // щоб кнопка не лишилась заблокованою назавжди
+      const fail = code => {
+        // 3…/6… — Cloudflare засумнівався в браузері: одна нова спроба. Решта (110… — налаштування) сама не мине.
+        if (again && /^[36]/.test(code)) { again = false; ts.reset(id); } else no(Object.assign(new Error('captcha'), { code }));
+        return true;
+      };
+      slow = setTimeout(() => no(new Error('captcha')), 120000);   // щоб кнопка не лишилась заблокованою назавжди
       id = ts.render(el, { sitekey: key, language, appearance: 'interaction-only', retry: 'never', callback: ok,
         'error-callback': fail, 'timeout-callback': fail, 'unsupported-callback': fail });
     });

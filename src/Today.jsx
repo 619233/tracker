@@ -4,6 +4,8 @@ import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
 import { newId } from './store.js';
+import { DAWN, taskFrom, setTaskAt } from './plans.js';
+import { TimeField } from './Picker.jsx';
 import { buzz, bump } from './fx.js';
 import { StateCard } from './State.jsx';
 
@@ -27,7 +29,7 @@ function HeroRing({ pct }) {
   return <div id="heroRing"><Ring size={104} pct={p} color="var(--day)" label={Math.round(p * 100) + '%'} fs={24} /></div>;
 }
 
-export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit, goToday, editHabits }) {
+export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit, goToday, editHabits, rem }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, DAYS = tl('days'), SHORT = tl('short');
   const week = weekDates(date), wd = weekday(date), D = d => fullDay(s.days[d], H);
   const day = D(date), tasks = day.tasks;
@@ -91,7 +93,10 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
             <div key={tk.id} class={`task ${tk.done ? 'done' : ''}`} data-id={tk.id} data-i={i}>
               <button class="tick" onClick={() => toggle(tk.id)} aria-pressed={tk.done} aria-label={t('done_x', tk.text)}><Check /></button>
               <span class="txt">{tk.text}</span>
-              {(tk.at || tk.rem != null) && <small class="at">{tk.rem != null && !tk.done && '🔔 '}{tk.at}</small>}
+              {tk.done || date < today ? tk.at && <small class="at">{tk.at}</small>
+                : <TimeField short clear={!taskFrom(s, tk.id, date)?.at} lock={rem.lock} icon={s.settings.quiet || (tk.at && tk.rem == null && !taskFrom(s, tk.id, date)) ? 'clock' : 'bell'}
+                    value={tk.at || (tk.rem != null ? DAWN : '')} label={`${t('pl_time')}, ${tk.text}`}
+                    set={at => { update(n => setTaskAt(n, date, tk.id, at, new Date())); if (at && !s.settings.quiet) rem.allow(); }} />}
               <button class="del" onClick={e => del(e, tk.id)} aria-label={t('del', tk.text)}><Icon n="x" /></button>
             </div>
           )) : <EmptyArt title={tl('empty')[wd % 3]} sub={t('add_hint')} />}

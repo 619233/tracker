@@ -6,7 +6,7 @@ import { Icon, EmptyArt } from './icons.jsx';
 import { dm } from './Today.jsx';
 import { Goals, Summary, AiCard, pc, r1, mName } from './Week.jsx';
 
-export function Year({ s, y, today, update, openDay, step, goYear, onDeleted }) {
+export function Year({ s, y, today, update, openDay, step, goYear, onDeleted, rem }) {
   const cy = +today.slice(0, 4);
   const r = yearStats(s, y), H = s.settings.habits, M = r.months;
   const bm = M.reduce((b, x, i) => ((x.pct ?? -1) > (M[b].pct ?? -1) ? i : b), 0), top = r.top[0];
@@ -37,7 +37,7 @@ export function Year({ s, y, today, update, openDay, step, goYear, onDeleted }) 
         </section>
       </div><div class="col">
         <section class="card o2">
-          <Goals s={s} update={update} k={yearKey(y)} f="ygoals" title={t('year_goals', y)} ph={t('new_goal_any')} onDeleted={onDeleted} />
+          <Goals s={s} update={update} k={yearKey(y)} f="ygoals" title={t('year_goals', y)} ph={t('new_goal_any')} onDeleted={onDeleted} rem={rem} />
         </section>
       </div></div>
     </div>

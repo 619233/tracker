@@ -1,4 +1,4 @@
-// Вибір дати (календар) і часу (два «барабани») у стилі трекера — замість системних віконець, які на кожному телефоні інші.
+// Вибір дати (календар) і часу (циферблат) у стилі трекера — замість системних віконець, які на кожному телефоні інші.
 // На телефоні аркуш виїжджає знизу, на ПК — посередині. <dialog> дає фокус, Esc і затемнення.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, locale } from './i18n.js';
@@ -8,18 +8,18 @@ import { parseIso, isoDate, addDays, weekday, clamp } from './calc.js';
 const p2 = n => String(n).padStart(2, '0'), stop = e => e.stopPropagation();
 const fmt = (d, o) => parseIso(d).toLocaleDateString(locale(), o), up = s => s[0].toUpperCase() + s.slice(1);
 
-function Sheet({ title, onClose, children }) {
-  const ref = useRef(), [on, setOn] = useState(false);   // вміст — лише коли аркуш уже видно: у прихованому барабан не прокрутити до потрібної години
-  useLayoutEffect(() => { const d = ref.current; d.showModal(); setOn(true); return () => d.close(); }, []);
+export function Sheet({ title, onClose, children }) {
+  const ref = useRef();
+  useLayoutEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
   // stop: інакше стрілки й рух пальця в аркуші ще й гортали б дні (App.jsx), а Esc закривав би асистента
   return <dialog ref={ref} class="pkd" aria-label={title} onCancel={e => { e.preventDefault(); onClose(); }} onKeyDown={stop} onPointerDown={stop} onClick={e => { stop(e); if (e.target === ref.current) onClose(); }}>
-    <div class="pk-in">{on && children}</div></dialog>;
+    <div class="pk-in">{children}</div></dialog>;
 }
 
-// кнопка з вибраним значенням; тап відкриває аркуш
-function Field({ text, empty, label, icon, short, children }) {
+// кнопка з вибраним значенням; тап відкриває аркуш (lock — гостю замість аркуша кажемо увійти)
+export function Field({ text, empty, label, icon, short, lock, children }) {
   const [open, setOpen] = useState(false), btn = useRef(), close = () => { setOpen(false); requestAnimationFrame(() => btn.current?.focus({ preventScroll: true })); };
-  return <><button type="button" ref={btn} class={`pk ${empty ? 'none' : ''}`} aria-haspopup="dialog" aria-label={`${label}: ${text}`} onClick={() => setOpen(true)}><Icon n={icon} />{!(short && empty) && text}</button>{open && children(close)}</>;
+  return <><button type="button" ref={btn} class={`pk ${empty ? 'none' : ''}`} aria-haspopup="dialog" aria-label={`${label}: ${text}`} onClick={() => (lock ? lock() : setOpen(true))}><Icon n={icon} />{!(short && empty) && text}</button>{open && children(close)}</>;
 }
 
 // value — 'YYYY-MM-DD'; min — раніші дні недоступні; yearly — рік не показуємо (день народження)
@@ -48,32 +48,53 @@ function Calendar({ value, set, min, yearly, today, label, onClose }) {
   </Sheet>;
 }
 
-const ROW = 40;   // висота рядка барабана, та сама — у styles.css (.wheel)
-// «барабан»: гортання, тап по числу, стрілки або цифри з клавіатури
-function Wheel({ n, v, set, label }) {
-  const el = useRef(), typed = useRef(''), to = (i, smooth) => el.current.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'instant' });
-  useLayoutEffect(() => { if (Math.round(el.current.scrollTop / ROW) !== v) to(v); }, [v]);
+// Циферблат: зовнішнє коло 1–12, внутрішнє 13–00; хвилини — дотиком по 5, а якщо вести пальцем — по одній.
+// Лише для пальця й миші: з клавіатури й читачем екрана час міняють у цифрах над ним (Digits)
+const C = 120, OUT = 96, IN = 60, inner = h => !h || h > 12;
+const at = (turn, r) => { const a = turn * 2 * Math.PI; return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+function Dial({ min, v, set, done }) {
+  const from = useRef(null);
+  const pick = (e, fine) => {
+    const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 2 * C - C, y = ((e.clientY - b.top) / b.height) * 2 * C - C;
+    const turn = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, h = Math.round(turn * 12) % 12;
+    set(min ? (fine ? Math.round(turn * 60) : Math.round(turn * 12) * 5) % 60 : Math.hypot(x, y) < (OUT + IN) / 2 ? (h ? h + 12 : 0) : h || 12);
+  };
+  const on = {
+    onPointerDown: e => { from.current = { x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} pick(e); },
+    onPointerMove: e => { const f = from.current; if (!f || (!f.on && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 6)) return; f.on = true; pick(e, true); },
+    onPointerUp: () => { if (from.current) { from.current = null; done(); } }, onPointerCancel: () => { from.current = null; },
+  };
+  const r = !min && inner(v) ? IN : OUT, [x, y] = at(min ? v / 60 : v / 12, r);
+  return <svg class="dial" viewBox={`0 0 ${2 * C} ${2 * C}`} aria-hidden="true" {...on}>
+    <circle cx={C} cy={C} r={C} class="d-bg" /><line x1={C} y1={C} x2={x} y2={y} /><circle cx={C} cy={C} r="4" /><circle cx={x} cy={y} r="18" />
+    <g key={min}>{Array.from({ length: min ? 12 : 24 }, (_, i) => { const n = min ? i * 5 : i, [tx, ty] = at(i / 12, !min && inner(n) ? IN : OUT);
+      return <text key={n} x={tx} y={ty} class={`${n === v ? 'on' : ''} ${!min && inner(n) ? 'in' : ''}`}>{min || !n ? p2(n) : n}</text>; })}</g>
+    {min && v % 5 > 0 && <circle cx={x} cy={y} r="2.5" class="d-dot" />}
+  </svg>;
+}
+// великі цифри над циферблатом: тап — що міняємо (години чи хвилини); стрілки або цифри з клавіатури
+function Digits({ n, v, set, label, on, pick }) {
+  const typed = useRef('');
   const key = e => {
-    const d = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 }[e.key];
+    const d = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
     if (d) { e.preventDefault(); typed.current = ''; set((v + d + n) % n); }
     else if (/^\d$/.test(e.key)) { const x = typed.current + e.key; typed.current = +x < n && x.length < 3 ? x : e.key; set(clamp(+typed.current, 0, n - 1)); }
   };
-  return <div class="wheel" ref={el} tabIndex={0} role="spinbutton" aria-label={label} aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={v} aria-valuetext={p2(v)} onKeyDown={key}
-    onScroll={() => { const i = clamp(Math.round(el.current.scrollTop / ROW), 0, n - 1); if (i !== v) set(i); }}>
-    {Array.from({ length: n }, (_, i) => <div key={i} class={i === v ? 'on' : ''} aria-hidden="true" onClick={() => to(i, true)}>{p2(i)}</div>)}</div>;
+  return <div class={`dg ${on ? 'on' : ''}`} tabIndex={0} role="spinbutton" aria-label={label} aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={v} aria-valuetext={p2(v)} onKeyDown={key} onClick={pick} onFocus={pick}>{p2(v)}</div>;
 }
 
 // value — 'HH:MM' або ''; clear — чи можна лишити без часу; short — без часу лише дзвіночок (у вузьких рядках)
-export function TimeField({ value, set, clear, short, label }) {
-  return <Field text={value || t('pk_none')} empty={!value} label={label} short={short} icon={short ? 'bell' : 'clock'}>{close => <Clock {...{ value, clear, label }} onClose={close} set={x => { set(x); close(); }} />}</Field>;
+export function TimeField({ value, set, clear, short, label, lock, icon = short ? 'bell' : 'clock' }) {
+  return <Field text={value || t('pk_none')} empty={!value} label={label} short={short} lock={lock} icon={icon}>{close => <Clock {...{ value, clear, label }} onClose={close} set={x => { set(x); close(); }} />}</Field>;
 }
 function Clock({ value, set, clear, label, onClose }) {
   const [[h, m], setHm] = useState(() => (value ? value.split(':').map(Number) : [Math.min(23, new Date().getHours() + 1), 0]));   // порожньо — найближча повна година
-  const at = `${p2(h)}:${p2(m)}`;
+  const [min, setMin] = useState(false), now = `${p2(h)}:${p2(m)}`;   // спершу години, після вибору — хвилини
   return <Sheet title={label} onClose={onClose}>
-    <div class="pk-w"><Wheel n={24} v={h} label={t('pk_h')} set={x => setHm(a => [x, a[1]])} /><b aria-hidden="true">:</b><Wheel n={60} v={m} label={t('pk_min')} set={x => setHm(a => [a[0], x])} /></div>
-    <div class="tags pk-q">{['09:00', '12:00', '15:00', '18:00', '21:00'].map(x => <button type="button" key={x} class={x === at ? 'on' : ''} onClick={() => setHm(x.split(':').map(Number))}>{x}</button>)}</div>
-    <button type="button" class="primary" onClick={() => set(at)}>{t('pk_ok', at)}</button>
+    <div class="pk-w"><Digits n={24} v={h} label={t('pk_h')} on={!min} pick={() => setMin(false)} set={x => setHm([x, m])} /><b aria-hidden="true">:</b><Digits n={60} v={m} label={t('pk_min')} on={min} pick={() => setMin(true)} set={x => setHm([h, x])} /></div>
+    <Dial min={min} v={min ? m : h} set={x => setHm(min ? [h, x] : [x, m])} done={() => setMin(true)} />
+    <div class="tags pk-q">{['09:00', '12:00', '15:00', '18:00', '21:00'].map(x => <button type="button" key={x} class={x === now ? 'on' : ''} onClick={() => setHm(x.split(':').map(Number))}>{x}</button>)}</div>
+    <button type="button" class="primary" onClick={() => set(now)}>{t('pk_ok', now)}</button>
     {clear && value && <button type="button" class="ghost" onClick={() => set('')}>{t('pk_clear')}</button>}
   </Sheet>;
 }

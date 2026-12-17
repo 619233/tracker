@@ -4,20 +4,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from './i18n.js';
 
+// steps — кроки знайомства або «Що нового» (news.js): те саме, але коротко й можна пропустити
 // [вкладка, що підсвітити (перше знайдене), ключ тексту]; [] — картка посередині, без підсвітки
-const STEPS = [['today', [], 'tour_0'], ['today', ['.card.hero'], 'tour_1'], ['today', ['nav.strip'], 'tour_2'],
-  ['today', ['.card.o2'], 'tour_3'], ['today', ['.card.o3'], 'tour_4'], ['today', ['.card.o4'], 'tour_5'],
-  ['today', ['nav.tabs .mic'], 'tour_6'], ['week', ['.card.wrap', 'header.top'], 'tour_w'],
-  ['year', ['.card.o1', 'header.top'], 'tour_y'], ['set', ['.menu', 'header.top'], 'tour_p'], ['today', [], 'tour_7']];
-const PAD = 6, GAP = 14, W = 320, WAIT = 900, FADE = 260, OUT = 900, VEIL = 650;
+// Лише головне: довгий показ зачитують і закривають, не почавши. Решту підкажуть підказки на вкладках (TIPS у App.jsx)
+const STEPS = [['today', ['.card.hero'], 'tour_1'], ['week', ['.card.wrap', 'header.top'], 'tour_w'], ['set', ['.menu', 'header.top'], 'tour_p'], ['today', ['nav.tabs .mic'], 'tour_6']];
+const PAD = 10, EDGE = 4, GAP = 12, W = 320, WAIT = 900, FADE = 260, OUT = 900, VEIL = 650;
 
-export function Tour({ tab, setTab, onDone }) {
+export function Tour({ tab, setTab, onDone, news, steps = news || STEPS }) {
   // i — куди йдемо, cur — що зараз показано. Перехід: картка тихо зникає → підсвітка перепливає → картка зʼявляється
   const [i, setI] = useState(0), [cur, setCur] = useState(0), [shown, setShown] = useState(false);
   const [r, setR] = useState(null), [ready, setReady] = useState(false), [out, setOut] = useState(false), [veil, setVeil] = useState(false), btn = useRef(), card = useRef();
   // кінець: усе плавно розчиняється, і лише тоді знайомство закривається — на початку «Сьогодні»
   const finish = () => { document.getElementById('scroll').scrollTo({ top: 0, behavior: 'smooth' }); setShown(false); setOut(true); setTimeout(onDone, OUT); };
-  const [need, sels, key] = STEPS[cur], last = cur === STEPS.length - 1;
+  const [need, sels, key] = steps[cur], last = cur === steps.length - 1;
   useEffect(() => {
     if (i === cur) return;
     setShown(false); const tm = setTimeout(() => setCur(i), FADE); return () => clearTimeout(tm);
@@ -30,21 +29,30 @@ export function Tour({ tab, setTab, onDone }) {
   // підсвітка стежить за елементом: прокрутити до нього, міряти, коли все вляглося — показати картку
   useLayoutEffect(() => {
     if (tab !== need) return;
-    let el = null, m = () => el && setR(el.getBoundingClientRect());
+    // рамка — навколо всіх знайдених частин разом
+    let el = null, els = [];
+    const m = () => {
+      const b = els.map(e => e.getBoundingClientRect()).filter(x => x.width); if (!b.length) return;
+      const left = Math.min(...b.map(x => x.left)), top = Math.min(...b.map(x => x.top)), right = Math.max(...b.map(x => x.right)), bottom = Math.max(...b.map(x => x.bottom));
+      setR({ left, top, right, bottom, width: right - left, height: bottom - top });
+    };
+    // картка доїхала на місце або змінила розмір (дані з хмари, шрифт) — рамка за нею
+    const ro = new ResizeObserver(m);
     const t1 = setTimeout(() => {
-      el = sels.map(q => document.querySelector(q)).find(Boolean);
+      els = sels.map(q => [...document.querySelectorAll(q)]).find(l => l.length) || []; el = els[0];
       if (!el) { setR(null); return; }
+      els.forEach(e => ro.observe(e));
       // під вуаллю прокручуємо миттєво — однаково не видно; без вуалі — плавно
-      el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.55 ? 'start' : 'center', behavior: veil ? 'instant' : 'smooth' });
+      el.scrollIntoView({ block: els.at(-1).getBoundingClientRect().bottom - el.getBoundingClientRect().top > innerHeight * 0.55 ? 'start' : 'center', behavior: veil ? 'instant' : 'smooth' });
       m();
     }, 60);
     // перший крок — чекаємо, поки затемнення плавно наросте
     const t2 = setTimeout(() => { m(); setVeil(false); setShown(true); }, sels.length ? (veil ? 300 : 650) : cur ? 300 : 550);
-    addEventListener('resize', m); addEventListener('scroll', m, true);
-    return () => { clearTimeout(t1); clearTimeout(t2); removeEventListener('resize', m); removeEventListener('scroll', m, true); };
+    addEventListener('resize', m); addEventListener('scroll', m, true); addEventListener('animationend', m, true);
+    return () => { clearTimeout(t1); clearTimeout(t2); removeEventListener('resize', m); removeEventListener('scroll', m, true); removeEventListener('animationend', m, true); ro.disconnect(); };
   }, [cur, tab]);
   // «Далі» спрацьовує не одразу (щоб устигнути прочитати), але виглядає так само — без миготіння
-  useEffect(() => { setReady(false); if (!shown) return; const tm = setTimeout(() => setReady(true), WAIT); return () => clearTimeout(tm); }, [shown]);
+  useEffect(() => { setReady(false); if (!shown) return; const tm = setTimeout(() => setReady(true), news ? 0 : WAIT); return () => clearTimeout(tm); }, [shown]);
   useEffect(() => { if (shown) btn.current?.focus({ preventScroll: true }); }, [shown]);
   const next = () => ready && !out && i === cur && (last ? finish() : setI(cur + 1));
   const back = () => shown && cur > 0 && setI(cur - 1);
@@ -68,21 +76,22 @@ export function Tour({ tab, setTab, onDone }) {
       else pos = { left, top: innerHeight - ch - 16 };
     }
   }
-  const hole = r ? { left: r.left - PAD, top: r.top - PAD, width: r.width + 2 * PAD, height: r.height + 2 * PAD }
+  // з боків рамка не вилазить за екран: лінію видно з усіх чотирьох сторін
+  const x0 = r && Math.max(EDGE, r.left - PAD), hole = r ? { left: x0, top: r.top - PAD, width: Math.min(innerWidth - EDGE, r.right + PAD) - x0, height: r.height + 2 * PAD }
     : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
 
   // Preact 11 не додає «px» до чисел у style — додаємо самі
   const px = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v) + 'px']));
   return (
     <div class={`tour ${out ? 'out' : ''} ${veil ? 'veil' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-t">
-      <div class="tour-hole" style={px(hole)} />
+      <div class={`tour-hole ${r ? 'on' : ''}`} style={px(hole)} />
       <div class={`tour-card ${shown ? 'on' : ''}`} ref={card} style={px({ ...pos, width: w })}>
-        <small>{cur + 1} / {STEPS.length}</small>
+        <small>{news && t('news') + ' · '}{cur + 1} / {steps.length}</small>
         <b id="tour-t">{t(key + 't')}</b>
         <p>{t(key)}</p>
         <div class="acts">
-          {cur > 0 && <button class="skip" onClick={back}>{t('tour_back')}</button>}
-          <button ref={btn} class="go" aria-disabled={!ready} onClick={next}>{t(last ? 'tour_end' : cur ? 'tour_next' : 'tour_start')}</button>
+          {news ? !last && <button class="skip" onClick={finish}>{t('news_skip')}</button> : cur > 0 && <button class="skip" onClick={back}>{t('tour_back')}</button>}
+          <button ref={btn} class="go" aria-disabled={!ready} onClick={next}>{t(last ? (news ? 'got_it' : 'tour_end') : 'tour_next')}</button>
         </div>
       </div>
     </div>

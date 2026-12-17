@@ -1,9 +1,11 @@
 // Плани з часом і щорічні дати: коли нагадати, що попереду, збереження, зміни від асистента
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
-import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan } from './plans.js';
+import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt } from './plans.js';
+import { NEWS, newsSteps } from './news.js';
+import { _dict } from './i18n.js';
 import { addRegular, regId } from './calc.js';
-import { cleanOps, applyOps, remindable, setRemind, isSkip } from './assist.js';
+import { cleanOps, applyOps, opWhen, setWhen, remindable, setRemind, isSkip } from './assist.js';
 
 const S = (days = {}, yearly = []) => ({ days, weeks: {}, settings: { habits: [], regular: [], yearly } });
 const at = s => new Date(s);
@@ -186,5 +188,45 @@ describe('асистент: плани', () => {
     const n = S({ '2026-12-18': { tasks: [{ id: 'a', text: 'Одяг', done: false }] } });
     applyOps(n, [{ op: 'add_task', date: '2026-12-18', text: 'Одяг', done: false, at: '10:00', rem: 0 }], ctx.date, () => 'new');
     expect(n.days['2026-12-18'].tasks).toEqual([{ id: 'a', text: 'Одяг', done: false, at: '10:00', rem: 0 }]);
+  });
+});
+
+describe('час у рядку задачі', () => {
+  const D = '2026-12-16', now = at(D + 'T12:00'), one = (t, set = {}) => { const s = S({ [D]: { tasks: [{ id: 'a', text: 'Звіт', done: false, ...t }] } }); Object.assign(s.settings, set); return s; };
+  const go = (s, v, id = 'a') => { setTaskAt(s, D, id, v, now); const { at, rem } = s.days[D].tasks[0]; return [at, rem]; };
+  it('новий час — нагадаємо в цей час; прибрали — мовчимо', () => { const s = one(); expect(go(s, '18:00')).toEqual(['18:00', 0]); expect(duePlans(s, at(D + 'T18:00')).length).toBe(1); expect(go(s, '')).toEqual([undefined, undefined]); });
+  it('«за годину» і «не нагадувати» лишаються', () => { expect(go(one({ at: '17:00', rem: 60 }), '19:00')).toEqual(['19:00', 60]); expect(go(one({ at: '17:00' }), '19:00')).toEqual(['19:00', undefined]); expect(go(one({ at: '17:00', rem: 60 }), '12:30')).toEqual(['12:30', 0]); });
+  it('регулярна: новий час лише цього дня, нагадування одне', () => {
+    const id = regId('r', D), s = one({ id, at: '18:00' }, { regular: [{ id: 'r', wd: 2, text: 'Звіт', at: '18:00' }] }); s.days[D].reg = ['r'];
+    expect(go(s, '20:00', id)).toEqual(['20:00', 0]); expect(duePlans(s, at(D + 'T18:00')).length).toBe(0); expect(duePlans(s, at(D + 'T20:00')).length).toBe(1);
+  });
+});
+
+it('«Що нового»: не більше одного показу на вкладку, тексти є', () => {
+  expect(new Set(newsSteps.map(x => x[0])).size).toBe(newsSteps.length);
+  for (const [tab, , k] of newsSteps) { expect(Object.keys(NEWS.tabs)).toContain(tab); expect(_dict.D[k] && _dict.D[k + "t"]).toBeTruthy(); }
+});
+
+describe('картка асистента: дата й час до «Так»', () => {
+  const D = '2026-12-16', now = at(D + 'T12:00'), T = '2026-12-18', set = (o, p, s = S()) => setWhen(o, p, s, D, now);
+  it('задача: новий час і дата; «за годину» лишається', () => {
+    expect(set({ op: 'add_task', date: D, text: 'Звіт' }, { at: '18:00' })).toMatchObject({ at: '18:00', rem: 0 });
+    expect(set({ op: 'add_task', date: T, text: 'Лікар', at: '13:00', rem: 60 }, { at: '15:00' })).toMatchObject({ date: T, at: '15:00', rem: 60 });
+    expect(set({ op: 'add_task', date: T, text: 'Лікар', at: '15:00', rem: 60 }, { date: D })).toMatchObject({ date: D, at: '15:00', rem: 60 });
+    expect(set({ op: 'add_task', date: T, text: 'Лікар', at: '13:00', rem: 60 }, { date: D, at: '12:30' }).rem).toBe(0);
+    expect('rem' in set({ op: 'add_task', date: D, text: 'Звіт', at: '18:00', rem: 0 }, { at: '' })).toBe(false);
+    expect('rem' in set({ op: 'add_task', date: T, text: 'Без нагадування', at: '18:00' }, { at: '19:00' })).toBe(false);
+  });
+  it('щорічне, звичка, вечірнє; видалення змінити нема чого', () => {
+    expect(set({ op: 'add_yearly', md: '05-05', text: 'Оля', rem: 0 }, { date: '2026-05-06' }).md).toBe('05-06');
+    expect(set({ op: 'add_habit', name: 'Йога', emoji: '🧘' }, { at: '08:00' }).at).toBe('08:00');
+    expect(set({ op: 'add_regular', wd: 3, text: 'Спортзал', at: '18:00' }, { wd: 1 })).toEqual({ op: 'add_regular', wd: 1, text: 'Спортзал', at: '18:00' });
+    expect(opWhen({ op: 'evening', on: true }, { settings: { remindAt: '21:00' } }, D)).toEqual({ at: '21:00' }); expect(opWhen({ op: 'del_task', id: 'a' }, S(), D)).toBe(null);
+  });
+  it('наявна подія: змінене в картці — те, що запишеться', () => {
+    const s = S({ [T]: { tasks: [{ id: 'a', text: 'Ресторан', done: false, at: '17:00', rem: 60 }] } }), o = { op: 'edit_plan', id: 'a', at: '18:00' };
+    expect(opWhen(o, s, D)).toMatchObject({ date: T, at: '18:00' });
+    applyOps(s, [set(set(o, { at: '19:30' }, s), { date: '2026-12-19' }, s)], D, () => 'n'); expect(s.days[T].tasks.length).toBe(0); expect(s.days['2026-12-19'].tasks[0]).toMatchObject({ at: '19:30', rem: 60 });
+    applyOps(s, [set({ op: 'edit_plan', id: 'a', text: 'Ресторан' }, { at: '' }, s)], D, () => 'n'); expect(s.days['2026-12-19'].tasks[0]).toMatchObject({ rem: 0 }); expect(s.days['2026-12-19'].tasks[0].at).toBeUndefined();
   });
 });
