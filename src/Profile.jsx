@@ -293,7 +293,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     account: () => <><Account sync={sync} />{sync.email && <DeleteAccount email={sync.email} />}</>,
     habits: () => <><Lock on={locked} ask={onLock}>
           {st.habits.length ? st.habits.map(h => (<Fragment key={h.id}>
-            <div class="row" data-id={h.id}>
+            <div class="row" data-id={h.id} data-sort="habits">
               <button type="button" class="emo" aria-label={`${t('habit_emoji')}, ${h.n}: ${h.e}`} aria-expanded={icon === h.id} onClick={() => setIcon(icon === h.id ? null : h.id)}>{h.e}</button>
               <input value={h.n} maxLength={40} aria-label={t('habit_name')} onChange={e => { const v = e.currentTarget.value.trim(); if (v) editHabit(h.id, x => { x.n = v; }); else e.currentTarget.value = h.n; }} />
               {!st.quiet && <TimeField short clear value={h.at || ''} label={`${t('pl_rem')}, ${h.n}`} set={at => { update(n => setHabitAt(n, h.id, at)); if (at) allow(); }} />}
@@ -302,6 +302,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
             {icon === h.id && <IconPick value={h.e} close={() => setIcon(null)} own={ownIcons(st)} used={st.habits.map(x => x.e)} del={e => update(n => { n.settings.icons = (n.settings.icons || []).filter(x => x !== e); })} set={e => { setHabitIcon(h.id, e); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
           {st.habits.length > 0 && !st.quiet && <p class="note">{t('hb_hint')}</p>}
+          {st.habits.length > 1 && <p class="note">{t('sort_hint')}</p>}
           {!st.quiet && st.habits.some(h => h.at) && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}
           <form class="add" onSubmit={addHabit}>
             <input ref={hIn} placeholder={t('new_habit')} maxLength={40} aria-label={t('new_habit')} autocomplete="off" />
@@ -311,10 +312,11 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     regular: () => <><Lock on={locked} ask={onLock}>
           <p class="note">{t('reg_hint')}</p>
           {st.regular.map(r => (
-            <div key={r.id} class="row"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
+            <div key={r.id} class="row" data-id={r.id} data-sort="regular"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
               {!st.quiet && <TimeField short clear value={r.at || ''} label={`${t('pl_rem')}, ${r.text}`} set={at => { update(n => setRegAt(n, r.id, at, isoDate(new Date()))); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
           ))}
+          {st.regular.length > 1 && <p class="note">{t('sort_hint')}</p>}
           <form class="add" onSubmit={addReg}>
             <select ref={rDay} aria-label={t('s_reg_day')}>{SHORT.map((d, i) => <option key={i} value={i}>{d}</option>)}</select>
             <input ref={rIn} placeholder={t('new_reg')} maxLength={120} aria-label={t('new_reg')} autocomplete="off" />

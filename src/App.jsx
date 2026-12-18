@@ -146,10 +146,12 @@ export function App() {
 
   useEffect(initDecor, []);
 
-  // перетягування: задача дня або ціль (тижня / місяця / року: data-k — ключ у weeks, data-f — поле)
+  // перетягування: задача дня, ціль (тижня / місяця / року: data-k — ключ у weeks, data-f — поле) або рядок «Профілю» (data-sort — список у settings)
+  const dragged = useRef(0);
   const moveRow = (row, from, to) => update(n => {
-    const { k, f } = row.dataset;
-    if (f) n.weeks[k][f] = move(n.weeks[k][f], from, to);
+    const { k, f, sort } = row.dataset;
+    if (sort) n.settings[sort] = move(n.settings[sort], from, to);
+    else if (f) n.weeks[k][f] = move(n.weeks[k][f], from, to);
     else { const d = n.days[st.current.date]; d.tasks = move(d.tasks, from, to); }
   });
 
@@ -159,15 +161,18 @@ export function App() {
     const down = e => {
       // пальцем можна почати й на кнопці: рух убік браузер тапом не вважає
       sw = e.target.closest(`input,textarea,form,.chips,.tags${e.pointerType === 'mouse' ? ',button' : ''}`) ? null : { x: e.clientX, y: e.clientY };
-      const row = e.target.closest('.task'); if (!row || e.target.closest('button') || e.button > 0) return;
+      const row = e.target.closest('.task,.row[data-sort]'); if (!row || e.target.closest('button:not(.emo)') || e.button > 0) return;
+      // назву звички саме правлять (там утримання — виділення тексту) або між рядками відкрито каталог іконок
+      if (row.dataset.sort && (e.target === document.activeElement || row.parentElement.querySelector('.icons'))) return;
       drag = { row, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse' };
       if (drag.touch) drag.timer = setTimeout(startDrag, 300);   // палець: утримати 0,3 с
     };
     const startDrag = () => {
       const d = drag; if (!d || d.on) return; d.on = true; sw = null;
-      d.rows = [...d.row.parentElement.querySelectorAll('.task')]; d.from = d.to = d.rows.indexOf(d.row);
+      d.rows = [...d.row.parentElement.querySelectorAll(d.row.dataset.sort ? '.row[data-sort]' : '.task')]; d.from = d.to = d.rows.indexOf(d.row);
       d.tops = d.rows.map(r => r.offsetTop); d.h = d.row.offsetHeight;
       try { d.row.setPointerCapture(d.id); } catch {}
+      if (d.row.dataset.sort) document.activeElement?.blur();   // миша встигла поставити курсор у назву
       d.row.classList.add('drag'); buzz();
     };
     const dragTo = dy => {
@@ -187,7 +192,7 @@ export function App() {
       e.preventDefault(); dragTo(dy);
     };
     const endDrag = () => {
-      const d = drag; if (!d) return; clearTimeout(d.timer); drag = null; if (!d.on) return;
+      const d = drag; if (!d) return; clearTimeout(d.timer); drag = null; if (!d.on) return; dragged.current = Date.now();
       // рядок доїжджає на своє нове місце, потім зберігаємо порядок
       const last = d.rows[d.to], off = d.to > d.from ? d.tops[d.to] + last.offsetHeight - d.h - d.tops[d.from] : d.tops[d.to] - d.tops[d.from];
       d.row.style.transition = 'transform .18s ease-out'; d.row.style.transform = `translateY(${off}px)`;
@@ -205,7 +210,7 @@ export function App() {
     };
     const cancel = () => { sw = null; endDrag(); };
     const touchmove = e => { if (drag?.on) e.preventDefault(); };   // поки тягнемо, сторінка не прокручується
-    const ctx = e => { if (e.target.closest('.task')) e.preventDefault(); };   // і не зʼявляється меню довгого натискання
+    const ctx = e => { if (drag || e.target.closest('.task')) e.preventDefault(); };   // і не зʼявляється меню довгого натискання
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', moveEv); el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', cancel); el.addEventListener('touchmove', touchmove, { passive: false }); el.addEventListener('contextmenu', ctx);
     return () => {
@@ -219,7 +224,8 @@ export function App() {
     const el = scroll.current; let p = null, scrolled = 0;
     const on = { scroll: () => { scrolled = Date.now(); },
       pointerdown: e => { p = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, run: Date.now() - scrolled < 120 }; },
-      click: e => { if (p && e.detail && (p.run || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10)) { e.preventDefault(); e.stopPropagation(); } } };
+      click: e => { if (e.detail && Date.now() - dragged.current < 100) { e.preventDefault(); e.stopPropagation(); return; }   // відпустили перетягнутий рядок — це не тап
+        if (p && e.detail && (p.run || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10)) { e.preventDefault(); e.stopPropagation(); } } };
     for (const k in on) el.addEventListener(k, on[k], true);
     return () => { for (const k in on) el.removeEventListener(k, on[k], true); };
   }, []);

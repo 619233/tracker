@@ -326,6 +326,7 @@ const D = {
   no_habits: ['Звичок поки немає', 'Привычек пока нет', 'No habits yet', 'Ancora nessuna abitudine'],
   no_habits_sub: ['Додай 3–5 простих щоденних звичок.', 'Добавь 3–5 простых ежедневных привычек.', 'Add 3–5 simple daily habits.', 'Aggiungi 3–5 semplici abitudini quotidiane.'],
   s_regular: ['Регулярні задачі', 'Регулярные задачи', 'Regular tasks', 'Attività ricorrenti'],
+  sort_hint: ['Щоб змінити порядок, утримай рядок і перетягни.', 'Чтобы изменить порядок, удержи строку и перетащи.', 'To reorder, hold a row and drag it.', 'Per cambiare l’ordine, tieni premuta una riga e trascinala.'],
   reg_hint: ['Самі зʼявляться в потрібний день тижня.', 'Сами появятся в нужный день недели.', 'Added automatically on their weekday.', 'Si aggiungono da sole nel loro giorno della settimana.'],
   s_reg_day: ['День тижня', 'День недели', 'Weekday', 'Giorno della settimana'],
   new_reg: ['Регулярна задача…', 'Регулярная задача…', 'Regular task…', 'Attività ricorrente…'],
