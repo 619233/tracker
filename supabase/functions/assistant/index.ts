@@ -37,11 +37,11 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
 - Do NOT derive stress or energy numbers from emotions alone ("я злий", "спокійно" → only emo, stress stays null). Only a number or a clear level word ("стрес високий", "енергії нуль") sets them.
 - Saying the stress LEVEL ("стрес 3") is not the emotion "стрес"; add the emotion only for "в стресі / стресово" without a number. Words about sleep quality ("спав нормально / погано") are not mood.
 - tasks: ids from the given "tasks" list that the user says are done
-- habits: ids from the given "habits" list that the user says are done. A habit with an amount ("10 000 кроків", "Вода 2 л") only if that amount is named and reached: "погуляв" alone is NOT 10 000 steps (it is an add_task with done true). Water counts too: "випила два літри" with the habit "Вода 2 л" → water 2 AND that habit in habits
+- habits: ids from the given "habits" list that the user says are done, in any wording or language ("гуляла з собакою", "went for a walk" → habit "Прогулянка"). Only a habit with an amount in its name ("10 000 кроків", "Вода 2 л") needs that amount named and reached: "погуляв" is NOT "10 000 кроків" (if no other habit fits, it is an add_task with done true). Water counts too: "випила два літри" with the habit "Вода 2 л" → water 2 AND that habit in habits
 - thought: the user's "thought of the day" in their own words, ONLY if they call it a thought / conclusion ("думка дня…", "запиши думку…"), else null
 - ops: list of changes to the tracker itself, ONLY when the user clearly asks for them (else []). The app asks the user to confirm. Each item is one of:
   {"op":"add_task","date":"YYYY-MM-DD","text":"...","done":false,"at":"HH:MM"|null,"rem":minutes|false|null}   a one-off task or plan on a date ("tomorrow", "on Friday" — count from "date"/"weekday" in the input).
-     If the user says they DID something today that is not in "tasks", add it for "date" with "done":true — even small chores, one op each ("купив хліб і прибрав у кімнаті" → two done tasks).
+     If the user says they DID something today that matches nothing in "tasks" or "habits", add it for "date" with "done":true — even small chores, one op each ("купив хліб і прибрав у кімнаті" → two done tasks).
   {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}   also when the user just names one: "ціль на рік — …", "мета на місяць …", "goal for the week …". If a reminder was asked for, also "date":"YYYY-MM-DD" and "at":"HH:MM"
   {"op":"done_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   when the user says a goal from "goals" is finished
   {"op":"del_goal","scope":"week"|"month"|"year","id":"<id from goals>"}   remove a goal the user no longer wants
@@ -173,7 +173,7 @@ const groq3 = (m: string, p: string) => chat('groq3', GROQ, 'GROQ_API_KEY', Deno
 // Cloudflare Workers AI (безкоштовно 10 000 «нейронів» на день, далі просто помилка — йдемо до Gemini); та сама велика модель, що й у Groq
 const cloudflare = (m: string, p: string) => {
   const id = Deno.env.get('CLOUDFLARE_ACCOUNT_ID'); if (!id) return Promise.resolve('!cloudflare: no account id');
-  return chat('cloudflare', `https://api.cloudflare.com/client/v4/accounts/${id}/ai/v1/chat/completions`, 'CLOUDFLARE_AI_TOKEN', Deno.env.get('CLOUDFLARE_MODEL') || '@cf/openai/gpt-oss-120b', m, p, { reasoning_effort: 'low' });
+  return chat('cloudflare', `https://api.cloudflare.com/client/v4/accounts/${id}/ai/v1/chat/completions`, 'CLOUDFLARE_AI_TOKEN', Deno.env.get('CLOUDFLARE_MODEL') || '@cf/openai/gpt-oss-120b', m, p, { reasoning_effort: 'low', max_tokens: 2000 });   // без max_tokens Cloudflare обриває відповідь на 256 токенах
 };
 
 // Gemini (безкоштовний рівень, відповідь одразу JSON); запасний, бо безкоштовно Google може використовувати тексти для навчання
