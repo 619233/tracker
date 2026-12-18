@@ -1,7 +1,7 @@
 // Плани з часом і щорічні дати: коли нагадати, що попереду, збереження, зміни від асистента
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
-import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt, setTaskText, setGoalText, setReg } from './plans.js';
+import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt, setTaskText, setGoalText, setReg, planned, movePlan } from './plans.js';
 import { HABIT_ICONS, NEWER_ICONS } from './i18n.js';
 import { NEWS, newsFresh, newsSeen, newsSteps } from './news.js';
 import { _dict } from './i18n.js';
@@ -205,6 +205,15 @@ describe('час у рядку задачі', () => {
 
 it('«Що нового»: тексти є для кожного кроку', () => {
   for (const k of newsSteps().flatMap(x => x[2])) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+});
+it('порядок у календарі: як поставила людина; нове й перенесене — за датою; нагадування не чіпаємо', () => {
+  const T = '2026-12-18', s = { settings: { regular: [], habits: [], yearly: [{ id: 'y', md: '12-25', text: 'Y', rem: 0 }] }, weeks: {}, days: Object.fromEntries([['a', '2026-12-20'], ['b', '2026-12-22'], ['c', '2026-12-28']].map(([id, d]) => [d, { tasks: [{ id, text: id, done: false, at: '10:00', rem: 0 }] }])) };
+  const L = () => planned(s, T).map(x => x.id).join('');
+  expect(L()).toBe('abyc'); movePlan(s, T, 3, 0); expect(L()).toBe('caby'); movePlan(s, T, 1, 3); expect(L()).toBe('cbya');
+  savePlan(s, { id: 'n', text: 'n', date: '2026-12-19', at: '09:00', rem: 0 }, T); expect(L()).toBe('ncbya');
+  savePlan(s, { id: 'b', text: 'b2', date: '2026-12-22', at: '12:00', rem: 0 }, T); expect(L()).toBe('ncbya');   // лише текст і час — місце те саме
+  removePlan(s, 'c', T); savePlan(s, { id: 'b', text: 'b', date: '2027-01-05', at: null, rem: 0 }, T); expect(L()).toBe('nyab');
+  expect(upcoming(s, T).map(x => x.id).join('')).toBe('nayb');
 });
 it('правка: задача — лише цей день, ціль — разом із нагадуванням', () => {
   const s = { settings: { regular: [], yearly: [] }, days: { '2026-12-18': { tasks: [{ id: 'a', text: 'Одяк', done: true, at: '10:00', rem: 0 }, { id: 'goal-g', text: '🎯 Рзюме', done: false, rem: 0 }] } }, weeks: { W: { goals: [{ id: 'g', text: 'Рзюме', done: false }] } } };

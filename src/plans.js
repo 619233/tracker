@@ -33,6 +33,16 @@ function list(s, from, to) {
   return out;
 }
 export const upcoming = (s, today) => list(s, today, '9999').sort((a, b) => ((a.date + (a.at || '')) < (b.date + (b.at || '')) ? -1 : 1));
+// «Календар» у порядку людини (settings.planOrder — «id@дата»): нове або перенесене на інший день стає на своє місце за датою
+const key = x => `${x.id}@${x.date}`;
+export function planned(s, today) {
+  const l = upcoming(s, today), o = s.settings.planOrder || [], out = o.map(k => l.find(x => key(x) === k)).filter(Boolean);
+  for (const x of l) if (!out.includes(x)) {
+    const w = x.date + (x.at || ''), i = out.findIndex(y => y.date + (y.at || '') > w); out.splice(i < 0 ? out.length : i, 0, x);
+  }
+  return out;
+}
+export function movePlan(s, today, from, to) { const l = planned(s, today).map(key); l.splice(to, 0, l.splice(from, 1)[0]); s.settings.planOrder = l; }
 // про що нагадати цієї миті — для таймера відкритого трекера, коли push на пристрої не працює
 // і звички з часом (settings.habits[].at) — щодня, поки не відмічені
 const habits = (s, date) => s.settings.habits.filter(h => h.at && !s.days[date]?.habits?.[h.id]).map(h => ({ id: 'h-' + h.id, date, text: h.n, e: h.e, at: h.at, rem: 0 }));

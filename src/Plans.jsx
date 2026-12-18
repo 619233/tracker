@@ -4,9 +4,9 @@ import { useRef, useState } from 'preact/hooks';
 import { t, tl, locale } from './i18n.js';
 import { Icon } from './icons.jsx';
 import { parseIso, isoDate, addDays } from './calc.js';
-import { DAWN, REM, YEARLY_MAX, upcoming, fireAt, fixRem, nextYearly, savePlan, removePlan, findPlan, goalPlan, dropGoalPlan } from './plans.js';
+import { DAWN, REM, YEARLY_MAX, planned, fireAt, fixRem, nextYearly, savePlan, removePlan, findPlan, goalPlan, dropGoalPlan } from './plans.js';
 import { newId } from './store.js';
-import { bump } from './fx.js';
+import { bump, tapStart, tapOk } from './fx.js';
 import { DateField, TimeField, Field, Sheet } from './Picker.jsx';
 import { Pick } from './Profile.jsx';
 
@@ -74,7 +74,7 @@ function PlanForm({ x, s, today, update, allow, loud, onClose }) {
 
 export function Plans({ s, today, update, onDeleted, perm, pushed, allow, loud }) {
   const quiet = s.settings.quiet;
-  const l = upcoming(s, today), [all, setAll] = useState(false), [cur, setCur] = useState(null);   // cur — подія, яку змінюємо у вікні
+  const l = planned(s, today), [all, setAll] = useState(false), [cur, setCur] = useState(null);   // cur — подія, яку змінюємо у вікні
   const year = today.slice(0, 4), day = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== year && { year: 'numeric' }) });
   const del = x => {
     const was = structuredClone(x); update(n => removePlan(n, x.id, today));
@@ -84,13 +84,14 @@ export function Plans({ s, today, update, onDeleted, perm, pushed, allow, loud }
     <h2>{t('pl_h')} {l.length > 0 && <span class="n">{l.length}</span>}</h2>
     <p class="note lead">{t('pl_empty')}</p>
     {l.length ? (all ? l : l.slice(0, 5)).map(x => (
-      <div key={x.id} class={`row plan ${cur?.id === x.id ? 'on' : ''}`} data-id={x.id}>
-        <button class="pl" aria-label={t('pl_edit', x.text)} aria-haspopup="dialog" onClick={() => setCur(x)}>
+      <div key={x.id} class={`row plan ${cur?.id === x.id ? 'on' : ''}`} data-id={x.id} data-sort="plans">
+        <button class="pl" aria-label={t('pl_edit', x.text)} aria-haspopup="dialog" onPointerDown={tapStart} onClick={e => tapOk(e) && setCur(x)}>
           <span>{x.yearly && '🎉 '}{x.text}</span><small>{day(x.date)}{x.at && `, ${x.at}`}{x.yearly && ` · ${t('pl_yearly').toLocaleLowerCase(locale())}`}{x.rem != null && !quiet && ' · ' + bell(x)}</small></button>
         <button class="del" onClick={e => e.detail < 2 && del(x)} aria-label={t('del', x.text)}><Icon n="x" /></button>
       </div>
     )) : null}
     {l.length > 5 && <div class="quiet pl-all"><button onClick={() => setAll(!all)}>{all ? t('pl_less') : t('pl_all', l.length)}</button></div>}
+    {l.length > 1 && <p class="note">{t('sort_hint')}</p>}
     {!quiet && l.some(x => x.rem != null) && <NotifyNote {...{ perm, pushed, allow }} />}
     <PlanForm {...{ s, today, update, allow, loud }} />
     {cur && <Sheet title={t('pl_edit', cur.text)} onClose={() => setCur(null)}><PlanForm x={cur} {...{ s, today, update, allow, loud }} onClose={() => setCur(null)} /></Sheet>}

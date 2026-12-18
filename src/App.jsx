@@ -9,9 +9,9 @@ import { sb, startSync, track, adopt } from './sync.js';
 import { pushOn, pushTexts } from './push.js';
 import { notifyTexts } from './notify.js';
 import { Ask } from './Ask.jsx';
-import { yearlyOn, duePlans, fireAt } from './plans.js';
+import { yearlyOn, duePlans, fireAt, movePlan } from './plans.js';
 import { Profile, Welcome } from './Profile.jsx';
-import { buzz, bump, flushBumps, celebrate } from './fx.js';
+import { buzz, bump, flushBumps, celebrate, settled } from './fx.js';
 import { Today } from './Today.jsx';
 import { Week } from './Week.jsx';
 import { Year } from './Year.jsx';
@@ -146,11 +146,12 @@ export function App() {
 
   useEffect(initDecor, []);
 
-  // перетягування: задача дня, ціль (тижня / місяця / року: data-k — ключ у weeks, data-f — поле) або рядок «Профілю» (data-sort — список у settings)
+  // перетягування: задача дня, ціль (тижня / місяця / року: data-k — ключ у weeks, data-f — поле) або рядок «Профілю» (data-sort — список у settings) чи подія календаря
   const dragged = useRef(0);
-  const moveRow = (row, from, to) => update(n => {
+  const moveRow = (row, from, to) => from !== to && update(n => {
     const { k, f, sort } = row.dataset;
-    if (sort) n.settings[sort] = move(n.settings[sort], from, to);
+    if (sort === 'plans') movePlan(n, isoDate(new Date()), from, to);
+    else if (sort) n.settings[sort] = move(n.settings[sort], from, to);
     else if (f) n.weeks[k][f] = move(n.weeks[k][f], from, to);
     else { const d = n.days[st.current.date]; d.tasks = move(d.tasks, from, to); }
   });
@@ -161,7 +162,7 @@ export function App() {
     const down = e => {
       // пальцем можна почати й на кнопці: рух убік браузер тапом не вважає
       sw = e.target.closest(`input,textarea,form,.chips,.tags${e.pointerType === 'mouse' ? ',button' : ''}`) ? null : { x: e.clientX, y: e.clientY };
-      const row = e.target.closest('.task,.row[data-sort]'); if (!row || e.target.closest('button:not(.emo),select') || e.button > 0) return;
+      const row = e.target.closest('.task,.row[data-sort]'); if (!row || e.target.closest('button:not(.emo,.pl),select') || e.button > 0 || !settled(e)) return;
       // текст саме правлять (там утримання — виділення) або між рядками відкрито каталог іконок
       if ((e.target.matches('input') && e.target === document.activeElement) || (row.dataset.sort && row.parentElement.querySelector('.icons'))) return;
       drag = { row, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse' };
@@ -224,9 +225,11 @@ export function App() {
     const el = scroll.current; let p = null, scrolled = 0;
     const on = { scroll: () => { scrolled = Date.now(); },
       pointerdown: e => { p = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, run: Date.now() - scrolled < 120 }; },
+      // поле чи список відкриває сам браузер, без click: спинили екран пальцем на ньому — не відкриваємо
+      touchend: e => { if (p?.run && e.cancelable && e.target.matches('input,select,textarea') && e.target !== document.activeElement) e.preventDefault(); },
       click: e => { if (e.detail && Date.now() - dragged.current < 100) { e.preventDefault(); e.stopPropagation(); return; }   // відпустили перетягнутий рядок — це не тап
         if (p && e.detail && (p.run || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10)) { e.preventDefault(); e.stopPropagation(); } } };
-    for (const k in on) el.addEventListener(k, on[k], true);
+    for (const k in on) el.addEventListener(k, on[k], { capture: true, passive: false });
     return () => { for (const k in on) el.removeEventListener(k, on[k], true); };
   }, []);
 

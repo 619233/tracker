@@ -7,7 +7,7 @@ import { newId } from './store.js';
 import { DAWN, taskFrom, setTaskAt, setTaskText } from './plans.js';
 import { EditText } from './EditText.jsx';
 import { TimeField } from './Picker.jsx';
-import { buzz, bump } from './fx.js';
+import { buzz, bump, settled } from './fx.js';
 import { StateCard } from './State.jsx';
 
 const greet = () => { const h = new Date().getHours(); return t(h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'); };
@@ -40,8 +40,9 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
 
   const toggle = id => { edit(d => { const t = d.tasks.find(x => x.id === id); t.done = !t.done; }); buzz(); bump(`.task[data-id="${id}"]`); };
   // довге натискання (0,5 с) на звичку — відкрити їх редагування в «Профілі»; звичайний тап після цього не спрацьовує
-  const lp = useRef(null);
-  const hold = { onPointerDown: () => { lp.current = setTimeout(() => { lp.current = 'held'; buzz(); editHabits(); }, 500); },
+  const lp = useRef(null), at = useRef([0, 0]);
+  const hold = { onPointerDown: e => { lp.current = null; if (!settled(e)) return; at.current = [e.clientX, e.clientY]; lp.current = setTimeout(() => { lp.current = 'held'; buzz(); editHabits(); }, 500); },
+    onPointerMove: e => { if (Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 10) clearTimeout(lp.current); },   // повели пальцем — це гортання
     onPointerUp: () => clearTimeout(lp.current), onPointerLeave: () => clearTimeout(lp.current), onPointerCancel: () => clearTimeout(lp.current),
     onContextMenu: e => e.preventDefault() };
   const habit = id => { edit(d => { d.habits[id] = !d.habits[id]; }); buzz(); bump(`.habit[data-v="${id}"]`); onHabit(); };

@@ -3,6 +3,7 @@
 import { options } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { t } from './i18n.js';
+import { tapStart, tapOk } from './fx.js';
 
 export function EditText({ text, set }) {
   const [on, setOn] = useState(false), input = useRef(), off = useRef(false);
@@ -15,5 +16,5 @@ export function EditText({ text, set }) {
   return on
     ? <input ref={input} class="txt" defaultValue={text} maxLength={200} aria-label={t('edit_x', text)} autocomplete="off" enterkeyhint="done" onBlur={save}
         onKeyDown={e => { if (e.key === 'Escape') off.current = true; if (e.key === 'Escape' || (e.key === 'Enter' && !e.isComposing)) e.currentTarget.blur(); e.stopPropagation(); }} />
-    : <span class="txt" role="button" tabIndex={0} aria-label={t('edit_x', text)} onClick={open} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); open(); } }}>{text}</span>;
+    : <span class="txt" role="button" tabIndex={0} aria-label={t('edit_x', text)} onPointerDown={tapStart} onClick={e => tapOk(e) && open()} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); open(); } }}>{text}</span>;
 }
