@@ -18,6 +18,7 @@ import { VOICES, speak, hush } from './voice.js';
 import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
 import { captcha } from './captcha.js';
 import { notifyTexts, canDraw } from './notify.js';
+import { iconFor } from './habitIcon.js';
 import { newsFresh } from './news.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом → вхід.
@@ -116,9 +117,18 @@ function warmIcons(own) {
 }
 // вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
 // «Видалити зайві» — окремий режим, щоб не стерти випадково; іконки, що стоять у звичок, видалити не можна
-function IconPick({ value, own, used, set, del }) {
+function IconPick({ value, own, used, set, del, close }) {
+  // дотик поза каталогом закриває його. pointerup, а не down: гортання сторінки не рахується; пауза — щоб натиснута кнопка встигла спрацювати
+  useEffect(() => {
+    let tm; const up = e => { if (!box.current.contains(e.target) && !e.target.closest?.('.emo')) tm = setTimeout(close, 60); };
+    document.addEventListener('pointerup', up, true); return () => { clearTimeout(tm); document.removeEventListener('pointerup', up, true); };
+  }, []);
   // перевірка малюнка повільна (десятки штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
-  const box = useRef(), fresh = canDraw('🦷'); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
+  const box = useRef(), fresh = canDraw('🦷'); useEffect(() => {
+    const g = box.current.firstElementChild, on = g.querySelector('.on');   // каталог одразу показує вибрану іконку
+    if (on) g.scrollTop += on.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - on.offsetHeight) / 2;
+    box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
   const [edit, setEdit] = useState(false), spare = own.some(e => !used.includes(e));
   if (edit && spare) return <div class="icons edit" ref={box} role="group" aria-label={t('own_edit')}>
     <div>{own.map(e => <button type="button" key={e} disabled={used.includes(e)} aria-label={t('del', e)} onClick={() => del(e)}>{e}{!used.includes(e) && <Icon n="x" />}</button>)}</div>
@@ -255,9 +265,9 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const addHabit = e => {
     e.preventDefault();
     const n0 = hIn.current.value.trim(); if (!n0) return;
-    const id = newId();
-    update(n => { n.settings.habits.push({ id, e: NEW_HABIT, n: n0 }); });
-    hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.blur(); setIcon(id);   // одразу пропонуємо іконку; клавіатура не має її затуляти
+    const id = newId(), g = iconFor(n0), ic = NEWER_ICONS.includes(g) && !canDraw('🦷') ? NEW_HABIT : g;
+    update(n => { n.settings.habits.push({ id, e: ic, n: n0 }); });
+    hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.blur(); setIcon(ic === NEW_HABIT ? id : null);   // не вгадали за назвою — одразу пропонуємо каталог; клавіатура не має його затуляти
   };
   // detail < 2 (нижче) — подвійний тап не має видалити ще й наступний рядок, що став на це місце
   // видалення — з «Повернути» 5 с (відмітки звички в днях лишаються, тож повернення нічого не губить)
@@ -289,7 +299,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
               {!st.quiet && <TimeField short clear value={h.at || ''} label={`${t('pl_rem')}, ${h.n}`} set={at => { update(n => setHabitAt(n, h.id, at)); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
             </div>
-            {icon === h.id && <IconPick value={h.e} own={ownIcons(st)} used={st.habits.map(x => x.e)} del={e => update(n => { n.settings.icons = (n.settings.icons || []).filter(x => x !== e); })} set={e => { setHabitIcon(h.id, e); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
+            {icon === h.id && <IconPick value={h.e} close={() => setIcon(null)} own={ownIcons(st)} used={st.habits.map(x => x.e)} del={e => update(n => { n.settings.icons = (n.settings.icons || []).filter(x => x !== e); })} set={e => { setHabitIcon(h.id, e); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
           {st.habits.length > 0 && !st.quiet && <p class="note">{t('hb_hint')}</p>}
           {!st.quiet && st.habits.some(h => h.at) && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}

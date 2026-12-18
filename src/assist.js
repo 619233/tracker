@@ -2,7 +2,8 @@
 // Головний спосіб — ШІ через Edge Function «assistant» (ключ ШІ лише на сервері, у Supabase Secrets).
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
 import { clamp, addEmo, addDays, isoDate, mondayOf, monthKey, yearKey, regId } from './calc.js';
-import { EMO_KEYS, NEW_HABIT } from './i18n.js';
+import { EMO_KEYS } from './i18n.js';
+import { iconFor } from './habitIcon.js';
 import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
 
@@ -76,7 +77,7 @@ export function cleanOps(ops, ctx) {
       const date = ahead(o.date), at = tm(o.at); out.push({ op: o.op, scope: o.scope, id: o.id, date, ...opt(at, fixRem(date, at, mins(o.rem) ?? 0, now)) }); }
     else if ((o.op === 'done_goal' || o.op === 'del_goal') && SCOPES.includes(o.scope) && has(ctx.goals?.[o.scope], o.id)) out.push({ op: o.op, scope: o.scope, id: o.id });
     else if (o.op === 'add_habit' && txt(o.name) && !ctx.habits.some(h => h.n.toLowerCase() === o.name.trim().toLowerCase()))
-      out.push({ op: o.op, name: txt(o.name), emoji: typeof o.emoji === 'string' && o.emoji.trim() && o.emoji.length <= 8 ? o.emoji.trim() : NEW_HABIT, ...opt(tm(o.at)) });
+      out.push({ op: o.op, name: txt(o.name), emoji: typeof o.emoji === 'string' && o.emoji.trim() && o.emoji.length <= 8 ? o.emoji.trim() : iconFor(txt(o.name) || ''), ...opt(tm(o.at)) });
     // нагадувати про наявну звичку щодня; at: null — більше не нагадувати
     else if ((o.op === 'habit_time' || o.op === 'add_habit') && (tm(o.at) || (o.op === 'habit_time' && o.at === null))) { const h = ctx.habits.find(x => (o.op === 'add_habit' ? x.n.toLowerCase() === o.name?.trim?.().toLowerCase() : x.id === o.id)); if (h) out.push({ op: 'habit_time', id: h.id, at: tm(o.at) }); }
     else if (o.op === 'del_habit' && has(ctx.habits, o.id)) out.push({ op: o.op, id: o.id });

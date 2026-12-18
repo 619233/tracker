@@ -1,0 +1,52 @@
+// Іконка звички за назвою, чотирма мовами: «Біг» → 🏃. Рядки — від точніших до загальних, перемагає перший збіг
+// («гуляти з собакою» — 🐶, а не 🚶). Слово — початок («прогул» ловить «прогулянка»), слово з «=» — лише цілком.
+import { NEW_HABIT } from './i18n.js';
+const WORDS = {
+  '📞': 'дзвон подзвон зателефон звон позвон call= calling chiamar chiama=',
+  '📵': 'телефон екран экран соцмереж соцсет тікток тикток phone screen social instagram tiktok telefon schermo',
+  '🚭': 'курит курін курени сигар smok cigar fumar fumo= sigarett',
+  '🐶': 'собак пес= песик dog= dogs= cane=',
+  '🐱': 'кіт= кот= кота= кішк кошк cat= cats= gatto= gatta= gatti=',
+  '🦷': 'зуб teeth tooth floss dente= denti=',
+  '💊': 'вітамін витамин ліки= таблет лекарств vitamin pill= pills= medicin medication farmac',
+  '🌱': 'полив квіти= квітів= цветы= вазон рослин растени plant= plants= flowers= piante= fiori= innaffi',
+  '💧': 'вода= воду= води= воды= воді= водичк water acqua= bere=',
+  '🧘': 'медит йога= йогу= йоги= йогой= дихан дыхан дыхат meditat meditaz meditar yoga breath respir',
+  '🤸': 'розтяж растяж розминк разминк зарядк stretch ginnast',
+  '🏃': 'біг= бігу= бігат пробіж бег= бега= бегат пробеж run= running jog corsa= correre=',
+  '🏊': 'плава басейн бассейн swim pool= nuoto= nuotar piscina=',
+  '🚴': 'велосип вело= bike= biking cycling bici= biciclett ciclismo',
+  '⚽': 'футбол football soccer calcio=', '🏀': 'баскетбол basketball basket=', '🏐': 'волейбол volley pallavolo', '🎾': 'теніс теннис tennis', '🥊': 'бокс= боксу= boxing boxe=',
+  '💃': 'танц dance= dancing ballare= ballo= danza=',
+  '🏋️': 'спортзал тренажер качалк зал= gym= palestra=',
+  '💪': 'тренув трениров вправ упражн віджим отжим присід присед планк прес= пресс= спорт фітнес фитнес workout exercis training plank push squat sport fitness allenam esercizi flession',
+  '🚶': 'гуля погуля прогул ходьб ходит крок= кроки= кроків= шаг= шаги= шагов= walk step= steps= passeggi cammin passi=',
+  '📚': 'чита почита чтени книг книж read= reading= book= books= legger lettura= libro= libri=',
+  '🗣️': 'англ німец немец італійськ итальянск іспанськ испанск французьк французск польськ польск мова= мову= мови= язык= языки= english german= italian spanish french= language inglese= tedesco= spagnol frances lingua= lingue=',
+  '✍️': 'щоденник дневник писат journal diary writ diario= scriver',
+  '💻': 'код= коду= кодити= програмув программиров кібер кибер cyber coding= code= programming programmar',
+  '🎓': 'навча вчит вивч выуч урок учит= учить= учиться= учеб домашк курс= курси= курсы= універ универ школ study= studying learn homework studiar studio= compiti= scuola=',
+  '💼': 'робота= роботу= работа= работу= work= lavoro= lavorare=',
+  '📅': 'план= планув планиров plan= planning pianific',
+  '🥗': 'салат овоч овощ vegetab salad verdur insalat',
+  '🍎': 'фрукт яблук яблок fruit apple= apples= frutta= mela=',
+  '🍳': 'сніда завтрака завтрак= готувати= готовить= breakfast cook cooking colazione= cucinar',
+  '🍬': 'цукор цукр сахар солодк солодощ сладк sugar sweets= zuccher dolci=',
+  '☕': 'кава= каву= кави= кофе coffee caffè= caffe=', '🍵': 'чай= чаю= tea= tè=', '🍷': 'алкогол вино= вина= пиво= пива= alcohol wine= beer= alcol vino= birra=',
+  '⏰': 'прокид прокин підйом встават встати= вставать= встать= подъем просып проснут wake waking svegli alzar',
+  '😴': 'спат= спати= спать= поспат сон= сну= лягат лягти= виспат высып выспат ложит лечь= sleep bed= bedtime dormi sonno=',
+  '🚿': 'душ= shower doccia=', '🛁': 'ванна= ванну= ванная= bath= bagno=',
+  '💅': 'манік маник manicur nails= unghie=', '🧴': 'крем= шкір= шкіра= шкірою= кожа= кожей= умив умыв skin skincare pelle= viso=',
+  '🧹': 'прибир прибра уборк убират убрат пилосос пылесос clean tidy vacuum pulir pulizi',
+  '🧺': 'прання= прати= стирк стирать= laundry bucato=', '🍽️': 'посуд dishes= piatti=', '🛏️': 'ліжк постіл постел кроват',
+  '🛒': 'покупк закупк shopping groceries spesa=',
+  '💰': 'гроші= грошей= деньг витрат расход бюджет заощад економи экономи money budget saving expens soldi= spese= risparmi',
+  '🎨': 'малюв рисов drawing draw= paint disegn dipinger', '🎸': 'гітар гитар guitar chitarr', '🎹': 'піаніно пианино фортеп piano= pianoforte=', '🎤': 'співат спів= петь= пение= вокал sing= singing cantar canto=',
+  '🎧': 'музик музык подкаст music podcast', '🎲': 'шахи= шахів= шахмат chess scacchi', '🧶': 'вязан knit crochet uncinett', '🎮': 'ігри= игры= відеоігр видеоигр gaming games= videogio', '📷': 'фото photo foto= fotogra', '🎬': 'фільм фильм кіно= кино= movie film=',
+  '🙏': 'молит помолит подяк вдячн благодарн pray gratitud gratitudine= pregar pregh',
+  '👪': 'родина= родиною= родини= батьк батьками= родител мама= мамою= мамой= мамі= family parents= famiglia= genitori=',
+};
+const norm = s => s.normalize('NFC').toLowerCase().replace(/ё/g, 'е').replace(/([а-яіїєґ])[ʼ'’`](?=[а-яіїєґ])/g, '$1');   // «вʼязання» — одне слово, а «l'acqua» — два
+const ROWS = Object.entries(WORDS).map(([e, w]) => [e, w.split(' ')]);
+export const iconFor = name => { const words = norm(name).split(/[^\p{L}]+/u);
+  return ROWS.find(([, l]) => l.some(x => words.some(w => (x.endsWith('=') ? w === x.slice(0, -1) : w.startsWith(x)))))?.[0] || NEW_HABIT; };
