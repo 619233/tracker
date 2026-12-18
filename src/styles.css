@@ -291,13 +291,17 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .row input{flex:1;min-width:0;border:0;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;outline-color:var(--acc)}
 .row .emo{flex:none;width:46px;height:40px;border:0;background:var(--soft);border-radius:14px;font-size:20px;padding:0;color:inherit}
 .row .emo[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--acc)}
-.icons>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;max-height:min(320px,36dvh);overflow:auto;overscroll-behavior:contain}
+.icons>div:first-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;max-height:min(320px,34dvh);overflow:auto;overscroll-behavior:contain}
 .icons{margin:2px 0 10px;padding:8px 8px 0;border-radius:16px;background:var(--soft);animation:iconsIn .2s ease-out}
 @keyframes iconsIn{from{opacity:0;transform:translateY(-6px)}}   /* без висоти: інакше весь список перемальовується щокадру */
-.icons button{height:42px;border:0;border-radius:12px;background:none;font-size:22px;padding:0}
-.icons button:hover{background:var(--card)}
-.icons button.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--acc)}
-.icons label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;font-size:12px;color:var(--sub)}
+.icons>div:first-child button{position:relative;height:42px;border:0;border-radius:12px;background:none;font-size:22px;padding:0}
+.icons>div:first-child button:hover{background:var(--card)}
+.icons>div:first-child button.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--acc)}
+.icons.edit button:disabled{opacity:.35}
+.icons.edit button svg{position:absolute;top:1px;right:1px;width:15px;height:15px;padding:2px;border-radius:50%;background:var(--card);color:var(--text)}
+.icons .own{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;font-size:12px;color:var(--sub)}
+.icons .own .lnk{font-size:12px;padding:6px 0}
+.icons .own b{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums}
 .icons input{flex:none;width:56px;border:0;border-radius:12px;background:var(--card);padding:8px 0;text-align:center;font-size:18px;outline-color:var(--acc)}
 .row .wd{flex:none;width:40px;font-size:12px;color:var(--sub);font-weight:700}
 .row .txt{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}

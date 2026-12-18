@@ -109,20 +109,29 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
 
 // перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
 // перше малювання 48 емодзі довге: готуємо їх заздалегідь, щоб список іконок відкривався без затримки
-function warmIcons() {
+function warmIcons(own) {
   canDraw('🦷');
   const c = document.createElement('canvas').getContext('2d'); if (!c) return;
-  c.font = '22px ' + getComputedStyle(document.body).fontFamily; c.fillText(HABIT_ICONS.join(''), 0, 22);
+  c.font = '22px ' + getComputedStyle(document.body).fontFamily; c.fillText([...own, ...HABIT_ICONS].join(''), 0, 22);
 }
 // вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
-function IconPick({ value, set }) {
+// «Видалити зайві» — окремий режим, щоб не стерти випадково; іконки, що стоять у звичок, видалити не можна
+function IconPick({ value, own, used, set, del }) {
   // перевірка малюнка повільна (48 штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
   const box = useRef(), fresh = canDraw('🦷'); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
+  const [edit, setEdit] = useState(false), spare = own.some(e => !used.includes(e));
+  if (edit && spare) return <div class="icons edit" ref={box} role="group" aria-label={t('own_edit')}>
+    <div>{own.map(e => <button type="button" key={e} disabled={used.includes(e)} aria-label={t('del', e)} onClick={() => del(e)}>{e}{!used.includes(e) && <Icon n="x" />}</button>)}</div>
+    <div class="own"><span>{t(own.some(e => used.includes(e)) ? 'own_tap_used' : 'own_tap')}<b>{t('own_n', own.length, OWN_MAX)}</b></span><button type="button" class="lnk" onClick={() => setEdit(false)}>{t('done_btn')}</button></div>
+  </div>;
   return <div class="icons" ref={box} role="group" aria-label={t('habit_emoji')}>
-    <div>{HABIT_ICONS.filter(e => fresh || !NEWER_ICONS.includes(e)).map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
-    <label>{t('habit_own')}<input onInput={e => { const v = first(e.currentTarget.value); if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v)) set(v); else e.currentTarget.value = ''; }} /></label>
+    <div>{[...own, ...HABIT_ICONS.filter(e => fresh || !NEWER_ICONS.includes(e))].map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
+    <div class="own"><span><label for="own-e">{t('habit_own')}</label><b>{t('own_n', own.length, OWN_MAX)}{spare && <button type="button" class="lnk" onClick={() => setEdit(true)}>{t('own_edit')}</button>}</b></span><input id="own-e" onInput={e => { const v = first(e.currentTarget.value); if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v)) set(v); else e.currentTarget.value = ''; }} /></div>
   </div>;
 }
+// свої емодзі (settings.icons) стоять на початку каталогу: щойно вставлені й ті, що вже є у звичок (їх міг додати асистент)
+const OWN_MAX = 200;   // більше — найстаріші випадають: рядок налаштувань у хмарі не має розпухати
+const ownIcons = st => [...new Set([...(st.icons || []), ...st.habits.map(h => h.e)])].filter(e => e !== '✅' && !HABIT_ICONS.includes(e)).slice(0, OWN_MAX);
 const first = v => [...new Intl.Segmenter().segment(v.trim())][0]?.segment || '';
 
 // вибір одного з кількох варіантів (мова, тема) — той самий вигляд, що й емоції
@@ -238,6 +247,10 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
   const editHabit = (id, fn) => update(n => { const h = n.settings.habits.find(h => h.id === id); if (h) fn(h); });   // могли щойно видалити на іншому пристрої
 
+  // новий свій — першим; попередня іконка теж лишається в каталозі
+  const setHabitIcon = (id, e) => update(n => { const s = n.settings, own = ownIcons(s), h = s.habits.find(h => h.id === id); if (!h) return; h.e = e;
+    s.icons = (own.includes(e) || HABIT_ICONS.includes(e) ? own : [e, ...own]).slice(0, OWN_MAX); });
+
   const addHabit = e => {
     e.preventDefault();
     const n0 = hIn.current.value.trim(); if (!n0) return;
@@ -275,7 +288,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
               {!st.quiet && <TimeField short clear value={h.at || ''} label={`${t('pl_rem')}, ${h.n}`} set={at => { update(n => setHabitAt(n, h.id, at)); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
             </div>
-            {icon === h.id && <IconPick value={h.e} set={e => { editHabit(h.id, x => { x.e = e; }); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
+            {icon === h.id && <IconPick value={h.e} own={ownIcons(st)} used={st.habits.map(x => x.e)} del={e => update(n => { n.settings.icons = (n.settings.icons || []).filter(x => x !== e); })} set={e => { setHabitIcon(h.id, e); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
           {st.habits.length > 0 && !st.quiet && <p class="note">{t('hb_hint')}</p>}
           {!st.quiet && st.habits.some(h => h.at) && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}
@@ -337,7 +350,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const now = { habits: st.habits.length, regular: st.regular.length || '', season: oo(st.season), voice: st.voice.off ? oo(false) : t('v_n', st.voice.v + 1),
     remind: oo(notifyPerm === 'granted' && (st.remind || !st.quiet)), look: LANG_LB[LANGS.indexOf(st.lang)] };
   const wide = useWide(), cur = sec || (wide ? 'habits' : null), title = k => k === 'app' ? [t('app'), againT && t('app_tour'), againN && t('app_news')].filter(Boolean).join(', ') : t(TITLE[k]);
-  useEffect(() => { if (cur !== 'habits') return; const tm = setTimeout(warmIcons, 400); return () => clearTimeout(tm); }, [cur]);
+  useEffect(() => { if (cur !== 'habits') return; const tm = setTimeout(() => warmIcons(ownIcons(st)), 400); return () => clearTimeout(tm); }, [cur]);
   const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
   const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
     {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (
