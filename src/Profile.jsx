@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACCENTS } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
-import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, NEWER_ICONS, NEW_HABIT } from './i18n.js';
+import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, ICON_GROUPS, NEWER_ICONS, NEW_HABIT } from './i18n.js';
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
 import { isoDate, seasonOf, isSouth } from './calc.js';
@@ -108,7 +108,7 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
 }
 
 // перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
-// перше малювання 48 емодзі довге: готуємо їх заздалегідь, щоб список іконок відкривався без затримки
+// перше малювання сотні емодзі довге: готуємо їх заздалегідь, щоб список іконок відкривався без затримки
 function warmIcons(own) {
   canDraw('🦷');
   const c = document.createElement('canvas').getContext('2d'); if (!c) return;
@@ -117,7 +117,7 @@ function warmIcons(own) {
 // вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
 // «Видалити зайві» — окремий режим, щоб не стерти випадково; іконки, що стоять у звичок, видалити не можна
 function IconPick({ value, own, used, set, del }) {
-  // перевірка малюнка повільна (48 штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
+  // перевірка малюнка повільна (десятки штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
   const box = useRef(), fresh = canDraw('🦷'); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
   const [edit, setEdit] = useState(false), spare = own.some(e => !used.includes(e));
   if (edit && spare) return <div class="icons edit" ref={box} role="group" aria-label={t('own_edit')}>
@@ -125,7 +125,8 @@ function IconPick({ value, own, used, set, del }) {
     <div class="own"><span>{t(own.some(e => used.includes(e)) ? 'own_tap_used' : 'own_tap')}<b>{t('own_n', own.length, OWN_MAX)}</b></span><button type="button" class="lnk" onClick={() => setEdit(false)}>{t('done_btn')}</button></div>
   </div>;
   return <div class="icons" ref={box} role="group" aria-label={t('habit_emoji')}>
-    <div>{[...own, ...HABIT_ICONS.filter(e => fresh || !NEWER_ICONS.includes(e))].map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
+    <div>{[['ig_own', own], ...ICON_GROUPS].map(([k, l]) => l.length > 0 && <Fragment key={k}><small>{t(k)}</small>
+      {l.filter(e => fresh || !NEWER_ICONS.includes(e)).map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</Fragment>)}</div>
     <div class="own"><span><label for="own-e">{t('habit_own')}</label><b>{t('own_n', own.length, OWN_MAX)}{spare && <button type="button" class="lnk" onClick={() => setEdit(true)}>{t('own_edit')}</button>}</b></span><input id="own-e" onInput={e => { const v = first(e.currentTarget.value); if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v)) set(v); else e.currentTarget.value = ''; }} /></div>
   </div>;
 }

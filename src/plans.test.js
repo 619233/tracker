@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
 import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt } from './plans.js';
+import { HABIT_ICONS, NEWER_ICONS } from './i18n.js';
 import { NEWS, newsFresh, newsSeen, newsSteps } from './news.js';
 import { _dict } from './i18n.js';
 import { addRegular, regId } from './calc.js';
@@ -204,6 +205,9 @@ describe('час у рядку задачі', () => {
 
 it('«Що нового»: тексти є для кожного кроку', () => {
   for (const k of newsSteps().flatMap(x => x[2])) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+});
+it('каталог іконок: 100 готових без повторів, новіші — лише з каталогу', () => {
+  expect(HABIT_ICONS.length).toBe(100); expect(new Set(HABIT_ICONS).size).toBe(100); expect(NEWER_ICONS.every(e => HABIT_ICONS.includes(e))).toBe(true);
 });
 it('«Що нового»: давно не заходили — не більше 5 кроків, давніші одним списком', () => {
   const all = Array.from({ length: 30 }, (_, i) => ({ v: `2026-${String(12 - Math.floor(i / 28)).padStart(2, '0')}-${String(28 - i % 28).padStart(2, '0')}`, tabs: { [['set', 'today', 'week'][i % 3]]: ['.q' + i, 'k' + i] } }));

@@ -3,8 +3,9 @@
 // Нове оновлення: дописати рядок ПЕРШИМ (v — дата; друге за день — '2026-12-17b') і тексти <ключ> та <ключ>t в i18n.js.
 // Рядки, старші за 2 місяці, видаляємо разом із текстами. Побачене — settings.news, спільне для всіх пристроїв.
 export const NEWS = [
+  { v: '2026-12-18d', tabs: { set: ['.mi[data-k=habits]', 'news_icon'] } },
   { v: '2026-12-18c', tabs: { set: ['.mi[data-k=habits]', 'news_own'] } },
-  { v: '2026-12-18b', tabs: { today: ['nav.tabs .mic', 'news_ai'], set: ['.mi[data-k=habits]', 'news_icon'] } },
+  { v: '2026-12-18b', tabs: { today: ['nav.tabs .mic', 'news_ai'] } },
   { v: '2026-12-18', tabs: { today: ['.card.o4 .sl:has(.wbell)', 'news_water'] } },
   { v: '2026-12-17', tabs: { today: ['.card.o2', 'news_today'], week: ['.goals-c, .goals-c + .card', 'news_week'], set: ['.menu', 'news_set'] } },
 ];

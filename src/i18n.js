@@ -135,8 +135,8 @@ const D = {
   news_ai: ['Кажи час так, як звично: «о пів на п’яту», «чверть на шосту», «без 15 сім». Дні тижня й дати він теж плутає рідше. Спробуй: «У понеділок без 15 шість — до лікаря».', 'Говори время так, как привычно: «в полпятого», «четверть шестого», «без 15 семь». Дни недели и даты он тоже путает реже. Попробуй: «В понедельник без 15 шесть — к врачу».', 'Say the time the way you usually do: “half past four”, “quarter past five”, “ten to seven”. It also mixes up weekdays and dates less often. Try: “Doctor on Monday at quarter to six”.', 'Di’ l’ora come fai di solito: «le quattro e mezza», «le cinque e un quarto», «le sette meno dieci». Confonde meno anche giorni e date. Prova: «Lunedì alle sei meno un quarto dal medico».'],
   news_ownt: ['Свої емодзі зберігаються', 'Свои эмодзи сохраняются', 'Your own emoji are saved', 'Le tue emoji restano salvate'],
   news_own: ['Встав свій емодзі для звички — він залишиться на початку каталогу, і його можна вибрати знову. Зайві можна видалити.', 'Вставь свой эмодзи для привычки — он останется в начале каталога, и его можно выбрать снова. Лишние можно удалить.', 'Enter your own emoji for a habit: it stays at the top of the set, ready to pick again. You can remove the ones you don’t need.', 'Inserisci una tua emoji per un’abitudine: resta all’inizio della raccolta e puoi sceglierla di nuovo. Quelle inutili si possono eliminare.'],
-  news_icont: ['Іконки для звичок', 'Иконки для привычек', 'Icons for habits', 'Icone per le abitudini'],
-  news_icon: ['У «Моїх звичках» натисни на іконку — відкриється добірка готових. Вибери свою, змінити можна будь-коли.', 'В «Моих привычках» нажми на иконку — откроется подборка готовых. Выбери свою, изменить можно в любой момент.', 'In “My habits”, tap an icon to open a ready-made set. Pick yours; you can change it any time.', 'In «Le mie abitudini» tocca un’icona: si apre una raccolta già pronta. Scegli la tua, puoi cambiarla quando vuoi.'],
+  news_icont: ['Іконки для звичок за темами', 'Иконки для привычек по темам', 'Habit icons by topic', 'Icone per le abitudini, per tema'],
+  news_icon: ['У «Моїх звичках» натисни на іконку — відкриється каталог: 100 готових за темами, від навчання до дозвілля.', 'В «Моих привычках» нажми на иконку — откроется каталог: 100 готовых по темам, от учёбы до досуга.', 'In “My habits”, tap an icon to open the set: 100 ready-made ones by topic, from study to leisure.', 'In «Le mie abitudini» tocca un’icona: si apre la raccolta con 100 icone per tema, dallo studio al tempo libero.'],
   news_watert: ['Нагадування про воду', 'Напоминания о воде', 'Water reminders', 'Promemoria per l’acqua'],
   news_water: ['Тапни дзвіночок біля «Води»: вибери, як часто й з якої до якої години нагадувати. Щойно вип’єш норму — нагадування замовкнуть. А мікрофон асистента більше не вимикається посеред речення: договори й натисни 🎙 — текст надішлеться одразу.', 'Тапни колокольчик возле «Воды»: выбери, как часто и с какого по какой час напоминать. Как только выпьешь норму — напоминания замолкнут. А микрофон ассистента больше не выключается посреди фразы: договори и нажми 🎙 — текст отправится сразу.', 'Tap the bell next to “Water”: choose how often and between which hours to remind you. Once you reach your target, the reminders stop. And the assistant’s mic no longer cuts off mid-sentence: finish speaking and tap 🎙 — the text is sent right away.', 'Tocca la campanella accanto ad «Acqua»: scegli ogni quanto e in quali ore ricordartelo. Raggiunto l’obiettivo, i promemoria si fermano. E il microfono dell’assistente non si spegne più a metà frase: finisci di parlare e tocca 🎙 — il testo parte subito.'],
   news_todayt: ['Час для задач', 'Время для задач', 'A time for tasks', 'Un’ora per le attività'],
@@ -310,6 +310,14 @@ const D = {
   habits_list: ['Мої звички', 'Мои привычки', 'My habits', 'Le mie abitudini'],
   habit_emoji: ['Іконка звички', 'Иконка привычки', 'Habit icon', 'Icona dell’abitudine'],
   own_n: ['Свої: {0} / {1}', 'Свои: {0} / {1}', 'Yours: {0} / {1}', 'Le tue: {0} / {1}'],
+  ig_own: ['Свої', 'Свои', 'Yours', 'Le tue'],
+  ig_study: ['Навчання і справи', 'Учёба и дела', 'Study and work', 'Studio e lavoro'],
+  ig_move: ['Рух', 'Движение', 'Movement', 'Movimento'],
+  ig_food: ['Їжа і напої', 'Еда и напитки', 'Food and drinks', 'Cibo e bevande'],
+  ig_care: ['Сон і догляд', 'Сон и уход', 'Sleep and care', 'Sonno e cura'],
+  ig_home: ['Дім і гроші', 'Дом и деньги', 'Home and money', 'Casa e soldi'],
+  ig_fun: ['Дозвілля', 'Досуг', 'Leisure', 'Tempo libero'],
+  ig_soul: ['Близькі й спокій', 'Близкие и покой', 'Loved ones and calm', 'Affetti e calma'],
   own_edit: ['Видалити зайві', 'Удалить лишние', 'Remove some', 'Elimina'],
   own_tap: ['Торкнись емодзі, щоб видалити його.', 'Нажми на эмодзи, чтобы удалить его.', 'Tap an emoji to remove it.', 'Tocca un’emoji per eliminarla.'],
   own_tap_used: ['Торкнись емодзі, щоб видалити його. Бліді стоять у звичок, їх видалити не можна.', 'Нажми на эмодзи, чтобы удалить его. Бледные стоят у привычек, их удалить нельзя.', 'Tap an emoji to remove it. Faded ones are used by habits and can’t be removed.', 'Tocca un’emoji per eliminarla. Quelle sbiadite sono usate dalle abitudini e non si eliminano.'],
@@ -523,8 +531,17 @@ const A = {
 export const EMO_KEYS = A.emo[0];
 export const HABIT_EMOJI = ['💧', '📖', '🚶', '🧘'];
 export const NEW_HABIT = '🌱';   // іконка, поки людина не вибрала свою
-// готові іконки звичок (Профіль → Мої звички): навчання, рух, їжа, догляд, дім, дозвілля, справи.
-export const HABIT_ICONS = ['📚', '🎓', '✍️', '🗣️', '💻', '🧠', '🏃', '🚶', '💪', '🏋️', '🚴', '🏊', '⚽', '💃', '🧘', '💧', '🍎', '🥗', '🍳', '☕', '🍬', '🚭', '💊', '😴', '⏰', '🌙', '☀️', '🚿', '🦷', '💅', '🧹', '🛒', '🌱', '🐶', '🐱', '🎨', '🎸', '🎧', '📷', '🎮', '📵', '💰', '📝', '📅', '🎯', '🙏', '❤️', '📞'];
-export const NEWER_ICONS = ['🧠', '🧘', '🦷', '🧹'];   // 2017–2018: дуже старі телефони їх не малюють
+// готові іконки звичок (Профіль → Мої звички) за темами; назва теми — текст із таким самим ключем
+export const ICON_GROUPS = [
+  ['ig_study', ['📚', '📖', '🎓', '✍️', '🗣️', '💻', '🧠', '📝', '📅', '🎯', '💼', '✉️', '📰', '🔬', '🧮', '💡']],
+  ['ig_move', ['🏃', '🚶', '💪', '🏋️', '🚴', '🏊', '⚽', '🏀', '🏐', '🎾', '🥊', '🤸', '💃', '🧘', '⛸️', '⛷️']],
+  ['ig_food', ['💧', '🍎', '🍌', '🥕', '🥦', '🥗', '🍲', '🍳', '🥛', '☕', '🍵', '🍬', '🍰', '🍔', '🍷', '🍽️']],
+  ['ig_care', ['😴', '⏰', '🌙', '☀️', '🚿', '🛁', '🦷', '💅', '💇', '💊', '👁️', '🚭', '📵', '🧴']],
+  ['ig_home', ['🧹', '🧺', '🧼', '🛏️', '👕', '🛒', '🌱', '🌷', '🐶', '🐱', '🔧', '🚗', '💰', '💳']],
+  ['ig_fun', ['🎨', '🎸', '🎹', '🎧', '🎤', '📷', '🎬', '🎮', '🎲', '🧩', '🧶', '🏕️', '🎣', '✈️']],
+  ['ig_soul', ['❤️', '😊', '🙏', '👪', '🤝', '📞', '💬', '🎁', '🕯️', '🌳']],
+];
+export const HABIT_ICONS = ICON_GROUPS.flatMap(g => g[1]);
+export const NEWER_ICONS = ['🧠', '🧘', '🥦', '🧮', '🦷', '🧴', '🧹', '🧺', '🧼', '🧩', '🧶'];   // 2017–2018: дуже старі телефони їх не малюють
 // усі ключі є в кожній мові (перевіряє тест)
 export const _dict = { D, A };
