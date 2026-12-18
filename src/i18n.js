@@ -326,8 +326,11 @@ const D = {
   no_habits: ['Звичок поки немає', 'Привычек пока нет', 'No habits yet', 'Ancora nessuna abitudine'],
   no_habits_sub: ['Додай 3–5 простих щоденних звичок.', 'Добавь 3–5 простых ежедневных привычек.', 'Add 3–5 simple daily habits.', 'Aggiungi 3–5 semplici abitudini quotidiane.'],
   s_regular: ['Регулярні задачі', 'Регулярные задачи', 'Regular tasks', 'Attività ricorrenti'],
+  edit_x: ['Змінити: {0}', 'Изменить: {0}', 'Edit: {0}', 'Modifica: {0}'],
+  news_editt: ['Виправити текст — одним дотиком', 'Исправить текст — одним касанием', 'Fix text with one tap', 'Correggi il testo con un tocco'],
+  news_edit: ['Торкнись тексту задачі або цілі й виправ його. У регулярних задачах можна змінити й день тижня.', 'Нажми на текст задачи или цели и исправь его. В регулярных задачах можно изменить и день недели.', 'Tap the text of a task or goal to edit it. For regular tasks you can change the weekday too.', 'Tocca il testo di un’attività o di un obiettivo per modificarlo. Nelle attività ricorrenti puoi cambiare anche il giorno.'],
   sort_hint: ['Щоб змінити порядок, утримай рядок і перетягни.', 'Чтобы изменить порядок, удержи строку и перетащи.', 'To reorder, hold a row and drag it.', 'Per cambiare l’ordine, tieni premuta una riga e trascinala.'],
-  reg_hint: ['Самі зʼявляться в потрібний день тижня.', 'Сами появятся в нужный день недели.', 'Added automatically on their weekday.', 'Si aggiungono da sole nel loro giorno della settimana.'],
+  reg_hint: ['Самі зʼявляться в потрібний день тижня. Текст і день можна змінити дотиком.', 'Сами появятся в нужный день недели. Текст и день можно изменить касанием.', 'Added automatically on their weekday. Tap the text or the day to change it.', 'Si aggiungono da sole nel loro giorno della settimana. Tocca il testo o il giorno per cambiarli.'],
   s_reg_day: ['День тижня', 'День недели', 'Weekday', 'Giorno della settimana'],
   new_reg: ['Регулярна задача…', 'Регулярная задача…', 'Regular task…', 'Attività ricorrente…'],
 

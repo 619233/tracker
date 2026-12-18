@@ -57,6 +57,21 @@ export function setTaskAt(s, date, id, at, now) {
   x.at = at; if (x.rem != null) x.rem = fixRem(date, at, x.rem, now);
 }
 
+// Правка тексту й дня. Задача змінюється лише в цьому дні, ціль — разом зі своїм нагадуванням «🎯 …»
+export const setTaskText = (s, date, id, text) => { const x = s.days[date]?.tasks?.find(y => y.id === id); if (x) x.text = text; };
+export const setGoalText = (s, k, f, id, text) => {
+  const g = s.weeks[k]?.[f]?.find(x => x.id === id); if (!g) return; g.text = text;
+  const p = findPlan(s, 'goal-' + id); if (p && !p.done) setTaskText(s, p.date, p.id, '🎯 ' + text);
+};
+// Регулярна: у сьогоднішньому й майбутніх днях невиконана задача отримує новий текст (якщо її там не правили окремо),
+// а з днів, що більше не підходять, зникає. Виконане й минуле — історія, не чіпаємо
+export function setReg(s, id, p, today) {
+  const r = s.settings.regular.find(x => x.id === id); if (!r) return; const old = r.text; Object.assign(r, p);
+  for (const [date, d] of Object.entries(s.days)) { const o = date >= today && own(s, id, date); if (!o || o.done) continue;
+    if (weekday(date) !== r.wd) { d.tasks = d.tasks.filter(x => x !== o); d.reg = (d.reg || []).filter(x => x !== id); }
+    else if (o.text === old) o.text = r.text; }
+}
+
 export function findPlan(s, id) {
   const y = (s.settings.yearly || []).find(x => x.id === id); if (y) return { ...y, date: null, yearly: true };
   for (const [date, d] of Object.entries(s.days)) { const x = d.tasks?.find(t => t.id === id); if (x) return { ...x, date }; }

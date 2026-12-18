@@ -161,9 +161,9 @@ export function App() {
     const down = e => {
       // пальцем можна почати й на кнопці: рух убік браузер тапом не вважає
       sw = e.target.closest(`input,textarea,form,.chips,.tags${e.pointerType === 'mouse' ? ',button' : ''}`) ? null : { x: e.clientX, y: e.clientY };
-      const row = e.target.closest('.task,.row[data-sort]'); if (!row || e.target.closest('button:not(.emo)') || e.button > 0) return;
-      // назву звички саме правлять (там утримання — виділення тексту) або між рядками відкрито каталог іконок
-      if (row.dataset.sort && (e.target === document.activeElement || row.parentElement.querySelector('.icons'))) return;
+      const row = e.target.closest('.task,.row[data-sort]'); if (!row || e.target.closest('button:not(.emo),select') || e.button > 0) return;
+      // текст саме правлять (там утримання — виділення) або між рядками відкрито каталог іконок
+      if ((e.target.matches('input') && e.target === document.activeElement) || (row.dataset.sort && row.parentElement.querySelector('.icons'))) return;
       drag = { row, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse' };
       if (drag.touch) drag.timer = setTimeout(startDrag, 300);   // палець: утримати 0,3 с
     };
@@ -210,7 +210,7 @@ export function App() {
     };
     const cancel = () => { sw = null; endDrag(); };
     const touchmove = e => { if (drag?.on) e.preventDefault(); };   // поки тягнемо, сторінка не прокручується
-    const ctx = e => { if (drag || e.target.closest('.task')) e.preventDefault(); };   // і не зʼявляється меню довгого натискання
+    const ctx = e => { if (drag || (e.target.closest('.task') && !e.target.matches('input'))) e.preventDefault(); };   // і не зʼявляється меню довгого натискання
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', moveEv); el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', cancel); el.addEventListener('touchmove', touchmove, { passive: false }); el.addEventListener('contextmenu', ctx);
     return () => {

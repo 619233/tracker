@@ -43,48 +43,56 @@ function GoalForm({ s, g, update, rem, on, today, onClose }) {
   </Sheet>;
 }
 
-export function Plans({ s, today, update, onDeleted, perm, pushed, allow, loud }) {
-  const quiet = s.settings.quiet;
-  const l = upcoming(s, today), [all, setAll] = useState(false), [f, setF] = useState({ ...EMPTY, date: today }), inp = useRef();   // f.id — змінюємо наявний
-  const set = p => setF(x => ({ ...x, ...p })), reset = () => setF({ ...EMPTY, date: today });
-  const year = today.slice(0, 4), day = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== year && { year: 'numeric' }) });
+// Форма події. Нова (x немає) розгортається під полем, щойно почали писати; наявна (x) — у вікні поверх списку
+function PlanForm({ x, s, today, update, allow, loud, onClose }) {
+  const quiet = s.settings.quiet, inp = useRef(), blank = { ...EMPTY, date: today };
+  const [f, setF] = useState(x ? { id: x.id, text: x.text, date: x.date, at: x.at || '', rem: x.rem ?? null, yearly: !!x.yearly } : blank);
+  const set = p => setF(y => ({ ...y, ...p })), close = onClose || (() => setF(blank));
   const save = e => {
     e.preventDefault();
     const text = f.text.trim(), id = f.id || newId(); if (!text || !f.date) return inp.current.focus();
     if (f.yearly && !f.id && s.settings.yearly.length >= YEARLY_MAX) return;
     update(n => savePlan(n, { ...f, id, text, at: f.at || null, rem: f.yearly ? f.rem : fixRem(f.date, f.at, f.rem, new Date()) }, today));
-    bump(`.plan[data-id="${id}"]`, 'in'); reset(); if (f.rem != null && !quiet) allow();
+    bump(`.plan[data-id="${id}"]`, 'in'); close(); if (f.rem != null && !quiet) allow();
   };
+  const open = x || f.text, rems = [...REM.filter(m => f.at || !m || m >= 1440), ...(f.rem == null || REM.includes(f.rem) ? [] : [f.rem]), null];   // «за годину» — лише коли є час
+  // autofocus на самій формі: інакше вікно одразу відкривало б клавіатуру
+  return <form onSubmit={save} tabIndex={x ? -1 : undefined} autofocus={!!x}>
+    <div class="add"><input ref={inp} value={f.text} placeholder={t('pl_new')} maxLength={200} aria-label={t('pl_new')} autocomplete="off" onInput={e => set({ text: e.currentTarget.value })} />
+      {!open && <button aria-label={t('add')}><Icon n="plus" /></button>}</div>
+    {open && <div class="pl-f">
+      <div class="switch"><span>{t('pl_date')}</span><DateField label={t('pl_date')} value={f.date} min={f.yearly ? '' : today} yearly={f.yearly} set={date => set({ date })} /></div>
+      <div class="switch"><span>{t('pl_time')}</span><TimeField label={t('pl_time')} value={f.at} clear set={at => set({ at, ...(!at && f.rem > 0 && f.rem < 1440 && { rem: 0 }) })} /></div>
+      <label class="switch"><span>{t('pl_yearly')}</span><input type="checkbox" role="switch" checked={f.yearly} onChange={e => { const yearly = e.currentTarget.checked; set({ yearly, ...(!yearly && f.date < today && { date: nextYearly(f.date.slice(5), today) }) }); }} /></label>
+      <div class="sub-h">{t('pl_rem')}</div>
+      {quiet ? <QuietNote loud={loud} /> : <Pick label={t('pl_rem')} items={rems.map(m => (m == null ? t('pl_norem') : !REM.includes(m) ? bell(f) : !m && !f.at ? t('pl_at9') : tl('pl_rems')[REM.indexOf(m)]))} on={rems.indexOf(f.rem)} set={i => set({ rem: rems[i] })} />}
+      <button class="primary">{t(f.id ? 'pl_save' : 'add')}</button>
+      <button type="button" class="ghost" onClick={close}>{t('pl_cancel')}</button>
+    </div>}
+  </form>;
+}
+
+export function Plans({ s, today, update, onDeleted, perm, pushed, allow, loud }) {
+  const quiet = s.settings.quiet;
+  const l = upcoming(s, today), [all, setAll] = useState(false), [cur, setCur] = useState(null);   // cur — подія, яку змінюємо у вікні
+  const year = today.slice(0, 4), day = d => parseIso(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== year && { year: 'numeric' }) });
   const del = x => {
-    const was = structuredClone(x); update(n => removePlan(n, x.id, today)); if (f.id === x.id) reset();
+    const was = structuredClone(x); update(n => removePlan(n, x.id, today));
     onDeleted(t('deleted_x', x.text), () => update(n => savePlan(n, was, today)));
   };
-  const edit = x => { setF({ id: x.id, text: x.text, date: x.date, at: x.at || '', rem: x.rem ?? null, yearly: !!x.yearly }); inp.current.focus(); };
-  const open = f.id || f.text, rems = [...REM.filter(m => f.at || !m || m >= 1440), ...(f.rem == null || REM.includes(f.rem) ? [] : [f.rem]), null];   // «за годину» — лише коли є час
   return <>
     <h2>{t('pl_h')} {l.length > 0 && <span class="n">{l.length}</span>}</h2>
     <p class="note lead">{t('pl_empty')}</p>
     {l.length ? (all ? l : l.slice(0, 5)).map(x => (
-      <div key={x.id} class={`row plan ${f.id === x.id ? 'on' : ''}`} data-id={x.id}>
-        <button class="pl" aria-label={t('pl_edit', x.text)} onClick={() => edit(x)}>
+      <div key={x.id} class={`row plan ${cur?.id === x.id ? 'on' : ''}`} data-id={x.id}>
+        <button class="pl" aria-label={t('pl_edit', x.text)} aria-haspopup="dialog" onClick={() => setCur(x)}>
           <span>{x.yearly && '🎉 '}{x.text}</span><small>{day(x.date)}{x.at && `, ${x.at}`}{x.yearly && ` · ${t('pl_yearly').toLocaleLowerCase(locale())}`}{x.rem != null && !quiet && ' · ' + bell(x)}</small></button>
         <button class="del" onClick={e => e.detail < 2 && del(x)} aria-label={t('del', x.text)}><Icon n="x" /></button>
       </div>
     )) : null}
     {l.length > 5 && <div class="quiet pl-all"><button onClick={() => setAll(!all)}>{all ? t('pl_less') : t('pl_all', l.length)}</button></div>}
     {!quiet && l.some(x => x.rem != null) && <NotifyNote {...{ perm, pushed, allow }} />}
-    <form onSubmit={save}>
-      <div class="add"><input ref={inp} value={f.text} placeholder={t('pl_new')} maxLength={200} aria-label={t('pl_new')} autocomplete="off" onInput={e => set({ text: e.currentTarget.value })} />
-        {!open && <button aria-label={t('add')}><Icon n="plus" /></button>}</div>
-      {open && <div class="pl-f">
-        <div class="switch"><span>{t('pl_date')}</span><DateField label={t('pl_date')} value={f.date} min={f.yearly ? '' : today} yearly={f.yearly} set={date => set({ date })} /></div>
-        <div class="switch"><span>{t('pl_time')}</span><TimeField label={t('pl_time')} value={f.at} clear set={at => set({ at, ...(!at && f.rem > 0 && f.rem < 1440 && { rem: 0 }) })} /></div>
-        <label class="switch"><span>{t('pl_yearly')}</span><input type="checkbox" role="switch" checked={f.yearly} onChange={e => { const yearly = e.currentTarget.checked; set({ yearly, ...(!yearly && f.date < today && { date: nextYearly(f.date.slice(5), today) }) }); }} /></label>
-        <div class="sub-h">{t('pl_rem')}</div>
-        {quiet ? <QuietNote loud={loud} /> : <Pick label={t('pl_rem')} items={rems.map(m => (m == null ? t('pl_norem') : !REM.includes(m) ? bell(f) : !m && !f.at ? t('pl_at9') : tl('pl_rems')[REM.indexOf(m)]))} on={rems.indexOf(f.rem)} set={i => set({ rem: rems[i] })} />}
-        <button class="primary">{t(f.id ? 'pl_save' : 'add')}</button>
-        <button type="button" class="ghost" onClick={reset}>{t('pl_cancel')}</button>
-      </div>}
-    </form>
+    <PlanForm {...{ s, today, update, allow, loud }} />
+    {cur && <Sheet title={t('pl_edit', cur.text)} onClose={() => setCur(null)}><PlanForm x={cur} {...{ s, today, update, allow, loud }} onClose={() => setCur(null)} /></Sheet>}
   </>;
 }

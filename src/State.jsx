@@ -5,7 +5,7 @@ import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { buzz, bump, tapStart, tapOk } from './fx.js';
 import { Range } from './Range.jsx';
 import { Icon } from './icons.jsx';
-import { Sheet, TimeField } from './Picker.jsx';
+import { Sheet, TimeField, useOutside } from './Picker.jsx';
 
 export const ENERGY = ['🚀', '⚡⚡⚡⚡', '⚡⚡⚡', '⚡⚡', '🪫'];   // індекс 0 = найбільше; максимум — ракета
 export const MOOD = ['😄', '🙂', '😐', '😕', '😞'];
@@ -68,10 +68,11 @@ function Slider({ k, v, set, N, extra }) {
 const WDEF = { every: 2, from: '09:00', to: '21:00' };
 const wRule = w => ({ ...WDEF, ...(typeof w.rem === 'object' && w.rem) });
 // налаштування нагадування: в аркуші біля «Води» і розгорнуте в «Нормах»; close — згорнути / закрити
-export function WaterPanel({ w, close }) {
+export function WaterPanel({ w, close, inline }) {
+  const box = useRef(); useOutside(box, '.wbell', () => inline && close());   // в аркуші поза панеллю закриває сам аркуш
   const on = !!w.rem, r = wRule(w);
   const put = p => { const x = { ...r, ...p }; if (x.from >= x.to) [x.from, x.to] = [x.to, x.from]; w.set(x); };   // «з» завжди раніше за «до»
-  return <div class="wr">
+  return <div class="wr" ref={box}>
     <h3>💧 {t('water_rem')}</h3>
     <div class="tags pk-q">{[1, 1.5, 2, 3].map(h => <button type="button" key={h} class={on && r.every === h ? 'on' : ''} aria-pressed={on && r.every === h} onClick={() => put({ every: h })}>{t('water_every', fmt(h))}</button>)}</div>
     <div class="row2"><span>{t('w_from')}</span><TimeField label={t('w_from')} value={r.from} set={v => v && put({ from: v })} /></div>

@@ -1,7 +1,7 @@
 // Плани з часом і щорічні дати: коли нагадати, що попереду, збереження, зміни від асистента
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
-import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt } from './plans.js';
+import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt, setTaskText, setGoalText, setReg } from './plans.js';
 import { HABIT_ICONS, NEWER_ICONS } from './i18n.js';
 import { NEWS, newsFresh, newsSeen, newsSteps } from './news.js';
 import { _dict } from './i18n.js';
@@ -205,6 +205,21 @@ describe('час у рядку задачі', () => {
 
 it('«Що нового»: тексти є для кожного кроку', () => {
   for (const k of newsSteps().flatMap(x => x[2])) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+});
+it('правка: задача — лише цей день, ціль — разом із нагадуванням', () => {
+  const s = { settings: { regular: [], yearly: [] }, days: { '2026-12-18': { tasks: [{ id: 'a', text: 'Одяк', done: true, at: '10:00', rem: 0 }, { id: 'goal-g', text: '🎯 Рзюме', done: false, rem: 0 }] } }, weeks: { W: { goals: [{ id: 'g', text: 'Рзюме', done: false }] } } };
+  setTaskText(s, '2026-12-18', 'a', 'Одяг'); setTaskText(s, '2026-12-18', 'нема', 'x'); setGoalText(s, 'W', 'goals', 'g', 'Резюме'); setGoalText(s, 'W', 'mgoals', 'g', 'x');
+  expect(s.days['2026-12-18'].tasks).toEqual([{ id: 'a', text: 'Одяг', done: true, at: '10:00', rem: 0 }, { id: 'goal-g', text: '🎯 Резюме', done: false, rem: 0 }]); expect(s.weeks.W.goals[0].text).toBe('Резюме');
+});
+it('правка регулярної: текст і день доходять до невиконаних задач від сьогодні, минуле й виконане не чіпаємо', () => {
+  const day = (d, x) => [d, { tasks: [{ id: 'інша', text: 'Інша' }, { id: 'r-' + d, text: 'Зал', done: false, ...x }], reg: ['r'] }];
+  const mk = () => ({ settings: { regular: [{ id: 'r', wd: 0, text: 'Зал' }], yearly: [] }, days: Object.fromEntries([day('2026-12-07'), day('2026-12-14'), day('2026-12-21', { done: true }), day('2026-12-28'), day('2027-01-04', { text: 'Зал о 7' })]) });
+  const T = (s, d) => s.days[d].tasks[1]?.text, t0 = '2026-12-14';   // усі — понеділки
+  let s = mk(); setReg(s, 'r', { text: 'Басейн' }, t0); expect(s.settings.regular[0]).toEqual({ id: 'r', wd: 0, text: 'Басейн' });
+  expect(Object.keys(s.days).map(d => T(s, d))).toEqual(['Зал', 'Басейн', 'Зал', 'Басейн', 'Зал о 7']);
+  s = mk(); setReg(s, 'r', { wd: 2 }, t0); expect(Object.keys(s.days).map(d => T(s, d))).toEqual(['Зал', undefined, 'Зал', undefined, undefined]);
+  expect(s.days[t0].reg).toEqual([]); expect(s.days['2026-12-21'].reg).toEqual(['r']); expect(s.days[t0].tasks[0].id).toBe('інша');
+  const d = s.days['2026-12-16'] = { tasks: [] }; expect(addRegular(d, s.settings.regular, 2, '2026-12-16')).toBe(true); expect(d.tasks[0].text).toBe('Зал');
 });
 it('каталог іконок: 100 готових без повторів, новіші — лише з каталогу', () => {
   expect(HABIT_ICONS.length).toBe(100); expect(new Set(HABIT_ICONS).size).toBe(100); expect(NEWER_ICONS.every(e => HABIT_ICONS.includes(e))).toBe(true);

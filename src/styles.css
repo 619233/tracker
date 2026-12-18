@@ -79,7 +79,6 @@ button{cursor:pointer}
 .task .del:hover{opacity:1}
 /* перетягування за весь рядок: інші рядки плавно розʼїжджаються, піднятий — «наїжджає» зверху */
 .task{position:relative;background:var(--card);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.task .txt{cursor:grab}
 .task.drag{z-index:3;transition:box-shadow .2s;box-shadow:0 14px 30px #0004;cursor:grabbing}
 .task.drag .txt{cursor:grabbing}
 /* конфеті при закритті дня (частинки рухає JS) + струс екрана */
@@ -305,7 +304,10 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .icons .own .lnk{font-size:12px;padding:6px 0}
 .icons .own b{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums}
 .icons input{flex:none;width:56px;border:0;border-radius:12px;background:var(--card);padding:8px 0;text-align:center;font-size:18px;outline-color:var(--acc)}
-.row .wd{flex:none;width:40px;font-size:12px;color:var(--sub);font-weight:700}
+.row select.wd{flex:none;border:0;border-radius:12px;background:var(--soft);padding:9px 4px;font:inherit;font-size:13px;color:var(--text);outline-color:var(--acc);color-scheme:light}
+.app.dark .row select.wd{color-scheme:dark}
+span.txt[role=button]{cursor:text;border-radius:6px;outline-color:var(--acc)}
+.task input.txt{border:0;background:var(--soft);color:var(--text);font:inherit;font-size:14px;border-radius:10px;padding:5px 8px;margin:-5px 0 -5px -8px;outline-color:var(--acc);user-select:text;-webkit-user-select:text}
 .row .txt{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
 .row .del{border:0;background:none;color:var(--sub);opacity:.45;padding:4px;display:grid;flex:none}
 .row .del:hover{opacity:1}
@@ -781,7 +783,7 @@ dialog.ask p{white-space:pre-line}
 @media(max-width:420px){.goal > .pk{white-space:normal;max-width:78px;text-align:left}}
 .pk-t{display:block;margin-bottom:10px;font-size:17px;overflow-wrap:anywhere}
 .card .note.lead{margin:0 0 8px}.card .tags + .note.lead{margin-top:10px}
-.pkd{border:0;outline:none;padding:0;margin:auto auto 0;width:100%;max-width:100%;max-height:92dvh;overflow:hidden auto;border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:0 -10px 40px #0003;cursor:default;font-weight:400;animation:pkUp .32s cubic-bezier(.2,.9,.25,1)}
+.pkd{box-sizing:border-box;border:2px solid var(--sub);border-bottom:0;outline:none;padding:0;margin:auto auto 0;width:100%;max-width:100%;max-height:92dvh;overflow:hidden auto;border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:0 -10px 40px #0003;cursor:default;font-weight:400;animation:pkUp .32s cubic-bezier(.2,.9,.25,1)}
 .wbell{border:0;background:none;color:var(--sub);padding:4px 2px 4px 8px;margin:-4px 0 -4px 2px;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:11px;vertical-align:middle;cursor:pointer}
 .wbell .ic{width:15px;height:15px}
 .wbell.on{color:var(--acc);font-weight:600}
@@ -791,6 +793,8 @@ dialog.ask p{white-space:pre-line}
 .sl .wr .pk-q button,.sl .wr .pk{background:var(--card)}
 .wr .row2{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .wr .note{margin:14px 2px}
+.pkd form{outline:none}
+.pkd .pl-f{animation:none}
 .pkd::backdrop{background:#0006;backdrop-filter:blur(3px);animation:asFade .2s}
 @keyframes pkUp{from{transform:translateY(60%);opacity:0}}
 .pk-in{padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-width:380px;margin:auto}
@@ -825,7 +829,7 @@ dialog.ask p{white-space:pre-line}
 .dial text.in{font-size:12.5px;fill:var(--sub)}
 .dial text.on{fill:var(--card);font-weight:700}
 .dial g{animation:asFade .22s}
-@media (min-width:760px){.pkd{margin:auto;width:380px;border-radius:28px;box-shadow:0 20px 60px #0005}.pk-in::before{display:none}}
+@media (min-width:760px){.pkd{border-bottom:2px solid var(--sub);margin:auto;width:380px;border-radius:28px;box-shadow:0 20px 60px #0005}.pk-in::before{display:none}}
 @media (prefers-reduced-motion:reduce){.pkd,.pk-g,.pk-ms{animation:none}}
 .ar-off{margin-top:10px}
 /* ── «Профіль»: меню розділів ── */

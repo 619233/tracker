@@ -1,6 +1,6 @@
 // Вибір дати (календар) і часу (циферблат) у стилі трекера — замість системних віконець, які на кожному телефоні інші.
 // На телефоні аркуш виїжджає знизу, на ПК — посередині. <dialog> дає фокус, Esc і затемнення.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { tapStart, tapOk } from './fx.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon } from './icons.jsx';
@@ -8,6 +8,15 @@ import { parseIso, isoDate, addDays, weekday, clamp } from './calc.js';
 
 const p2 = n => String(n).padStart(2, '0'), stop = e => e.stopPropagation();
 const fmt = (d, o) => parseIso(d).toLocaleDateString(locale(), o), up = s => s[0].toUpperCase() + s.slice(1);
+
+// Розгорнута на місці панель (каталог іконок, вода в «Нормах»): дотик поза нею закриває її. skip — кнопка, що сама відкриває й закриває. Вікно поверх (dialog) — не «поза»
+// pointerup, а не down: гортання сторінки не рахується; пауза — щоб натиснута кнопка встигла спрацювати
+export function useOutside(box, skip, close) {
+  useEffect(() => {
+    let tm; const up = e => { if (!box.current?.contains(e.target) && !e.target.closest?.(skip + ',dialog')) tm = setTimeout(close, 60); };
+    document.addEventListener('pointerup', up, true); return () => { clearTimeout(tm); document.removeEventListener('pointerup', up, true); };
+  }, []);
+}
 
 export function Sheet({ title, onClose, children }) {
   const ref = useRef();

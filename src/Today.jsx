@@ -4,7 +4,8 @@ import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring, EmptyArt } from './icons.jsx';
 import { newId } from './store.js';
-import { DAWN, taskFrom, setTaskAt } from './plans.js';
+import { DAWN, taskFrom, setTaskAt, setTaskText } from './plans.js';
+import { EditText } from './EditText.jsx';
 import { TimeField } from './Picker.jsx';
 import { buzz, bump } from './fx.js';
 import { StateCard } from './State.jsx';
@@ -92,7 +93,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
           {tasks.length ? tasks.map((tk, i) => (
             <div key={tk.id} class={`task ${tk.done ? 'done' : ''}`} data-id={tk.id} data-i={i}>
               <button class="tick" onClick={() => toggle(tk.id)} aria-pressed={tk.done} aria-label={t('done_x', tk.text)}><Check /></button>
-              <span class="txt">{tk.text}</span>
+              <EditText text={tk.text} set={v => update(n => setTaskText(n, date, tk.id, v))} />
               {tk.done || date < today ? tk.at && <small class="at">{tk.at}</small>
                 : <TimeField short clear={!taskFrom(s, tk.id, date)?.at} lock={rem.lock} icon={s.settings.quiet || (tk.at && tk.rem == null && !taskFrom(s, tk.id, date)) ? 'clock' : 'bell'}
                     value={tk.at || (tk.rem != null ? DAWN : '')} label={`${t('pl_time')}, ${tk.text}`}

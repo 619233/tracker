@@ -9,9 +9,9 @@ import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, ICON_GROUPS, NEWER_ICONS, N
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
 import { isoDate, seasonOf, isSouth } from './calc.js';
-import { TimeField } from './Picker.jsx';
+import { TimeField, useOutside } from './Picker.jsx';
 import { NotifyNote } from './Plans.jsx';
-import { setHabitAt, setRegAt } from './plans.js';
+import { setHabitAt, setReg, setRegAt } from './plans.js';
 import { bump } from './fx.js';
 import { WaterBell, WaterPanel } from './State.jsx';
 import { VOICES, speak, hush } from './voice.js';
@@ -19,6 +19,7 @@ import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js
 import { captcha } from './captcha.js';
 import { notifyTexts, canDraw } from './notify.js';
 import { iconFor } from './habitIcon.js';
+import { EditText } from './EditText.jsx';
 import { newsFresh } from './news.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом → вхід.
@@ -118,13 +119,8 @@ function warmIcons(own) {
 // вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
 // «Видалити зайві» — окремий режим, щоб не стерти випадково; іконки, що стоять у звичок, видалити не можна
 function IconPick({ value, own, used, set, del, close }) {
-  // дотик поза каталогом закриває його. pointerup, а не down: гортання сторінки не рахується; пауза — щоб натиснута кнопка встигла спрацювати
-  useEffect(() => {
-    let tm; const up = e => { if (!box.current.contains(e.target) && !e.target.closest?.('.emo')) tm = setTimeout(close, 60); };
-    document.addEventListener('pointerup', up, true); return () => { clearTimeout(tm); document.removeEventListener('pointerup', up, true); };
-  }, []);
   // перевірка малюнка повільна (десятки штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
-  const box = useRef(), fresh = canDraw('🦷'); useEffect(() => {
+  const box = useRef(), fresh = canDraw('🦷'); useOutside(box, '.emo', close); useEffect(() => {
     const g = box.current.firstElementChild, on = g.querySelector('.on');   // каталог одразу показує вибрану іконку
     if (on) g.scrollTop += on.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - on.offsetHeight) / 2;
     box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -312,7 +308,9 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     regular: () => <><Lock on={locked} ask={onLock}>
           <p class="note">{t('reg_hint')}</p>
           {st.regular.map(r => (
-            <div key={r.id} class="row" data-id={r.id} data-sort="regular"><span class="wd">{SHORT[r.wd]}</span><span class="txt">{r.text}</span>
+            <div key={r.id} class="row" data-id={r.id} data-sort="regular">
+              <select class="wd" value={r.wd} aria-label={`${t('s_reg_day')}, ${r.text}`} onChange={e => { const wd = +e.currentTarget.value; update(n => setReg(n, r.id, { wd }, isoDate(new Date()))); }}>{SHORT.map((d, i) => <option key={i} value={i}>{d}</option>)}</select>
+              <EditText text={r.text} set={text => update(n => setReg(n, r.id, { text }, isoDate(new Date())))} />
               {!st.quiet && <TimeField short clear value={r.at || ''} label={`${t('pl_rem')}, ${r.text}`} set={at => { update(n => setRegAt(n, r.id, at, isoDate(new Date()))); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delReg(r.id)} aria-label={t('del', r.text)}><Icon n="x" /></button></div>
           ))}
@@ -326,7 +324,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     norms: () => <><Lock on={locked} ask={onLock}>
           <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
           <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} extra={<WaterBell w={water} toggle={() => setWOpen(o => !o)} />}>
-            {wOpen && <WaterPanel w={water} close={() => setWOpen(false)} />}</Norm>
+            {wOpen && <WaterPanel inline w={water} close={() => setWOpen(false)} />}</Norm>
           <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} /></Lock>
         </>,
     remind: () => <><Lock on={locked} ask={onLock}>

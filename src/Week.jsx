@@ -6,7 +6,8 @@ import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon, Check, Ring } from './icons.jsx';
 import { newId } from './store.js';
-import { dropGoalPlan, findPlan, savePlan } from './plans.js';
+import { dropGoalPlan, findPlan, savePlan, setGoalText } from './plans.js';
+import { EditText } from './EditText.jsx';
 import { buzz, bump } from './fx.js';
 import { dm, weekLabel } from './Today.jsx';
 import { fmt, MOOD, WELL } from './State.jsx';
@@ -47,7 +48,7 @@ export function Goals({ s, update, k, f, title, ph, onDeleted, rem, children }) 
     {list.map(g => (
       <div key={g.id} class={`task goal ${g.done ? 'done' : ''}`} data-id={g.id} data-k={k} data-f={f}>
         <button class="tick" onClick={() => tick(g.id)} aria-pressed={g.done} aria-label={t('goal_done', g.text)}><Check /></button>
-        <span class="txt">{g.text}</span>
+        <EditText text={g.text} set={v => update(n => setGoalText(n, k, f, g.id, v))} />
         {!g.done && <GoalBell {...{ s, g, update, rem }} />}
         <button class="del" onClick={e => del(e, g.id)} aria-label={t('del', g.text)}><Icon n="x" /></button>
       </div>
