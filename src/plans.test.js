@@ -202,14 +202,13 @@ describe('час у рядку задачі', () => {
   });
 });
 
-it('«Що нового»: не більше одного показу на вкладку, тексти є', () => {
-  const l = newsSteps(); expect(new Set(l.map(x => x[0])).size).toBe(l.length); expect(NEWS.length).toBeLessThan(4);
-  for (const [, , ks] of l) for (const k of ks) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+it('«Що нового»: тексти є для кожного кроку', () => {
+  for (const [, , k] of newsSteps()) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
 });
-it('«Що нового»: пропущені оновлення складаються разом, побачені — ні', () => {
+it('«Що нового»: кожне пропущене оновлення — окремий крок, побачені — ні', () => {
   const all = [{ v: '2026-12-25', tabs: { week: ['.b', 'w2'], year: ['.y', 'y2'] } }, { v: '2026-12-17', tabs: { today: ['.a', 't1'], week: ['.c', 'w1'] } }];
-  expect(newsSteps(undefined, all)).toEqual([['today', ['.a', 'header.top'], ['t1']], ['week', ['.b, .c', 'header.top'], ['w2', 'w1']], ['year', ['.y', 'header.top'], ['y2']]]);
-  expect(newsSteps('2026-12-17', all).map(x => [x[0], x[2]])).toEqual([['week', ['w2']], ['year', ['y2']]]);
+  expect(newsSteps(undefined, all)).toEqual([['today', ['.a', 'header.top'], 't1'], ['week', ['.b', 'header.top'], 'w2'], ['week', ['.c', 'header.top'], 'w1'], ['year', ['.y', 'header.top'], 'y2']]);
+  expect(newsSteps('2026-12-17', all).map(x => [x[0], x[2]])).toEqual([['week', 'w2'], ['year', 'y2']]);
   expect(newsSteps('2026-12-25', all)).toEqual([]); expect(newsSteps('2027-01-01', all)).toEqual([]);   // новіша версія на іншому пристрої
   const d = Date.parse(NEWS[0].v.slice(0, 10)); expect(newsFresh(d + 13 * 864e5)).toBe(true); expect(newsFresh(d + 15 * 864e5)).toBe(false);
   expect(newsSeen('')).toBe(NEWS[0].v); expect(newsSeen('2099-01-01')).toBe('2099-01-01');

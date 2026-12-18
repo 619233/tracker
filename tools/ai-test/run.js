@@ -191,6 +191,25 @@ export const CASES = [
   ['it', 'ogni lunedì e giovedì palestra alle 18', [{ op: 'add_regular', wd: 0, at: '18:00' }, { op: 'add_regular', wd: 3, at: '18:00' }]],
   ['it', 'il compleanno di Luca è il 12 agosto', [{ op: 'add_yearly', md: '08-12', text: /luca/i }]],
   ['it', 'oggi non ho letto', [], {}, { habits: [] }],
+  // час «як у розмові»: чверть на, за чверть, без 15
+  ['uk', 'завтра о чверть на шосту подзвонити мамі', [{ op: 'add_task', date: '2026-12-18', at: '17:15', text: /мам/i }]],
+  ['uk', 'завтра за чверть шоста вечора зустріч з Олегом', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /олег/i }]],
+  ['uk', 'завтра за 15 хвилин до шостої вечора забрати посилку', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /посилк/i }]],
+  ['uk', 'завтра без 15 шість вечора кіно', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /кіно/i }]],
+  ['uk', 'завтра десять хвилин на девʼяту ранку автобус', [{ op: 'add_task', date: '2026-12-18', at: '08:10', text: /автобус/i }]],
+  ['uk', 'завтра о шостій вечора зустріч, нагадай за 15 хвилин', [{ op: 'add_task', date: '2026-12-18', at: '18:00', text: /зустріч/i, rem: 15 }]],
+  ['uk', 'за 15 хвилин вимкнути духовку', [{ op: 'add_task', date: D, at: '12:15', text: /духовк/i }]],
+  ['uk', 'лягла без 15 одинадцять встала без 15 сім', [], {}, { sleep: 8 }],
+  ['ru', 'завтра без пятнадцати семь вечера ужин', [{ op: 'add_task', date: '2026-12-18', at: '18:45', text: /ужин/i }]],
+  ['ru', 'завтра в четверть шестого вечера к врачу', [{ op: 'add_task', date: '2026-12-18', at: '17:15', text: /врач/i }]],
+  ['en', 'tomorrow at quarter to six pm call Anna', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /anna/i }]],
+  ['it', 'domani alle sei meno un quarto di sera chiamare Luca', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /luca/i }]],
+  ['ru', 'завтра десять минут девятого утра автобус', [{ op: 'add_task', date: '2026-12-18', at: '08:10', text: /автобус/i }]],
+  ['ru', 'завтра за 15 минут до шести вечера забрать посылку', [{ op: 'add_task', date: '2026-12-18', at: '17:45', text: /посылк/i }]],
+  ['en', 'tomorrow at quarter past five pm dentist', [{ op: 'add_task', date: '2026-12-18', at: '17:15', text: /dentist/i }]],
+  ['en', 'tomorrow at ten to seven pm cinema', [{ op: 'add_task', date: '2026-12-18', at: '18:50', text: /cinema/i }]],
+  ['it', 'domani alle cinque e un quarto di sera dentista', [{ op: 'add_task', date: '2026-12-18', at: '17:15', text: /dentista/i }]],
+  ['it', 'domani alle sette meno dieci di sera cinema', [{ op: 'add_task', date: '2026-12-18', at: '18:50', text: /cinema/i }]],
 ];
 
 const fits = (o, want) => Object.entries(want).every(([k, v]) => (v instanceof RegExp ? v.test(o[k]) : (o[k] ?? null) === v));

@@ -1,10 +1,11 @@
 // Екран «Профіль»: вигляд (тема, акцент, мова), норми, звички, регулярні задачі, нагадування, установка.
 // Також екран вітання при першому запуску.
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACCENTS } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
-import { t, tl, LANGS, LANG_LB, locale } from './i18n.js';
+import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, NEW_HABIT } from './i18n.js';
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
 import { isoDate, seasonOf, isSouth } from './calc.js';
@@ -16,7 +17,7 @@ import { WaterBell, WaterPanel } from './State.jsx';
 import { VOICES, speak, hush } from './voice.js';
 import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
 import { captcha } from './captcha.js';
-import { notifyTexts } from './notify.js';
+import { notifyTexts, canDraw } from './notify.js';
 import { newsFresh } from './news.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом → вхід.
@@ -107,6 +108,14 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
 }
 
 // перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
+// вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
+function IconPick({ value, set }) {
+  const box = useRef(); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
+  return <div class="icons" ref={box} role="group" aria-label={t('habit_emoji')}>
+    <div>{HABIT_ICONS.filter(canDraw).map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
+    <label>{t('habit_own')}<input onInput={e => { const v = first(e.currentTarget.value); if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v)) set(v); else e.currentTarget.value = ''; }} /></label>
+  </div>;
+}
 const first = v => [...new Intl.Segmenter().segment(v.trim())][0]?.segment || '';
 
 // вибір одного з кількох варіантів (мова, тема) — той самий вигляд, що й емоції
@@ -217,6 +226,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const [wOpen, setWOpen] = useState(false), water = { rem: st.waterRem, open: wOpen, lock: locked && onLock, set: r => { update(n => { n.settings.waterRem = r; }); if (r) loud(); } };
   // повтор знайомства й новин — лише 14 днів, далі вони не потрібні; назва розділу складається лише з того, що в ньому зараз є
   const againT = Date.now() - Date.parse(st.touredAt) < 14 * 864e5, againN = newsFresh();
+  const [icon, setIcon] = useState(null);   // id звички, для якої відкрито вибір іконки
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
   const editHabit = (id, fn) => update(n => { const h = n.settings.habits.find(h => h.id === id); if (h) fn(h); });   // могли щойно видалити на іншому пристрої
@@ -225,8 +235,8 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
     e.preventDefault();
     const n0 = hIn.current.value.trim(); if (!n0) return;
     const id = newId();
-    update(n => { n.settings.habits.push({ id, e: '✅', n: n0 }); });
-    hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.focus();
+    update(n => { n.settings.habits.push({ id, e: NEW_HABIT, n: n0 }); });
+    hIn.current.value = ''; bump(`.row[data-id="${id}"]`, 'in'); hIn.current.blur(); setIcon(id);   // одразу пропонуємо іконку; клавіатура не має її затуляти
   };
   // detail < 2 (нижче) — подвійний тап не має видалити ще й наступний рядок, що став на це місце
   // видалення — з «Повернути» 5 с (відмітки звички в днях лишаються, тож повернення нічого не губить)
@@ -251,13 +261,14 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const VIEW = {
     account: () => <><Account sync={sync} />{sync.email && <DeleteAccount email={sync.email} />}</>,
     habits: () => <><Lock on={locked} ask={onLock}>
-          {st.habits.length ? st.habits.map(h => (
-            <div key={h.id} class="row" data-id={h.id}>
-              <input class="emo" value={h.e} aria-label={t('habit_emoji')} onChange={e => { const v = first(e.currentTarget.value); if (v) editHabit(h.id, x => { x.e = v; }); else e.currentTarget.value = h.e; }} />
+          {st.habits.length ? st.habits.map(h => (<Fragment key={h.id}>
+            <div class="row" data-id={h.id}>
+              <button type="button" class="emo" aria-label={`${t('habit_emoji')}, ${h.n}: ${h.e}`} aria-expanded={icon === h.id} onClick={() => setIcon(icon === h.id ? null : h.id)}>{h.e}</button>
               <input value={h.n} maxLength={40} aria-label={t('habit_name')} onChange={e => { const v = e.currentTarget.value.trim(); if (v) editHabit(h.id, x => { x.n = v; }); else e.currentTarget.value = h.n; }} />
               {!st.quiet && <TimeField short clear value={h.at || ''} label={`${t('pl_rem')}, ${h.n}`} set={at => { update(n => setHabitAt(n, h.id, at)); if (at) allow(); }} />}
               <button class="del" onClick={e => e.detail < 2 && delHabit(h.id)} aria-label={t('del', h.n)}><Icon n="x" /></button>
             </div>
+            {icon === h.id && <IconPick value={h.e} set={e => { editHabit(h.id, x => { x.e = e; }); setIcon(null); bump(`.row[data-id="${h.id}"] .emo`); }} />}</Fragment>
           )) : <EmptyArt title={t('no_habits')} sub={t('no_habits_sub')} />}
           {st.habits.length > 0 && !st.quiet && <p class="note">{t('hb_hint')}</p>}
           {!st.quiet && st.habits.some(h => h.at) && <NotifyNote perm={notifyPerm} pushed={pushed} allow={allow} />}
@@ -322,7 +333,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
   const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
     {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (
-      <button key={k} class={`mi ${k === cur ? 'on' : ''}`} aria-current={k === cur} onClick={() => setSec(k)}><i><Icon n={k === 'season' ? SEASON_IC[seasonOf(isoDate(new Date()), isSouth(st))] : ICON[k]} /></i>
+      <button key={k} data-k={k} class={`mi ${k === cur ? 'on' : ''}`} aria-current={k === cur} onClick={() => setSec(k)}><i><Icon n={k === 'season' ? SEASON_IC[seasonOf(isoDate(new Date()), isSouth(st))] : ICON[k]} /></i>
         <span>{title(k)}<small>{k === 'account' ? sync.email || t('acc_have') : t('pd_' + k)}</small></span><em>{now[k]}</em><Icon n="next" /></button>))}</div></section>)}</div>;
   const view = cur && <section class="card" data-sec={cur} key={cur}>{wide && <h2>{title(cur)}</h2>}{VIEW[cur]()}</section>;
   return (

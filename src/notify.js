@@ -221,7 +221,7 @@ const OLD = { '🤔': '❓', '🤐': '🙊', '🪑': '💺', '🧐': '👀', '�
 export const swapEmoji = (text, can) => Object.entries(OLD).reduce((s, [a, b]) => s.includes(a) && !can(a) ? s.replaceAll(a, b) : s, text);
 // справжній смайлик кольоровий: від кольору тексту не змінюється. Порожній квадратик чи хрестик — змінюється; розпалий на два складений — ширший
 const seen = {}; let ctx;
-function canDraw(e) {
+export function canDraw(e) {
   if (e in seen) return seen[e];
   ctx ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!ctx) return true;
   ctx.font = '20px sans-serif'; ctx.textBaseline = 'top';

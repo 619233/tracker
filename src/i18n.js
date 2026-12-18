@@ -129,6 +129,10 @@ const D = {
   news: ['Що нового', 'Что нового', 'What’s new', 'Novità'],
   news_again: ['Показати «Що нового» ще раз', 'Показать «Что нового» ещё раз', 'Show “What’s new” again', 'Mostra di nuovo le novità'],
   news_skip: ['Пропустити', 'Пропустить', 'Skip', 'Salta'],
+  news_ait: ['Асистент розуміє краще', 'Ассистент понимает лучше', 'The assistant understands better', 'L’assistente capisce meglio'],
+  news_ai: ['Кажи час так, як звично: «о пів на п’яту», «чверть на шосту», «без 15 сім». Дні тижня й дати він теж плутає рідше. Спробуй: «У понеділок без 15 шість — до лікаря».', 'Говори время так, как привычно: «в полпятого», «четверть шестого», «без 15 семь». Дни недели и даты он тоже путает реже. Попробуй: «В понедельник без 15 шесть — к врачу».', 'Say the time the way you usually do: “half past four”, “quarter past five”, “ten to seven”. It also mixes up weekdays and dates less often. Try: “Doctor on Monday at quarter to six”.', 'Di’ l’ora come fai di solito: «le quattro e mezza», «le cinque e un quarto», «le sette meno dieci». Confonde meno anche giorni e date. Prova: «Lunedì alle sei meno un quarto dal medico».'],
+  news_icont: ['Іконки для звичок', 'Иконки для привычек', 'Icons for habits', 'Icone per le abitudini'],
+  news_icon: ['У «Моїх звичках» натисни на іконку — відкриється добірка готових. Вибери свою, змінити можна будь-коли.', 'В «Моих привычках» нажми на иконку — откроется подборка готовых. Выбери свою, изменить можно в любой момент.', 'In “My habits”, tap an icon to open a ready-made set. Pick yours; you can change it any time.', 'In «Le mie abitudini» tocca un’icona: si apre una raccolta già pronta. Scegli la tua, puoi cambiarla quando vuoi.'],
   news_watert: ['Нагадування про воду', 'Напоминания о воде', 'Water reminders', 'Promemoria per l’acqua'],
   news_water: ['Тапни дзвіночок біля «Води»: вибери, як часто й з якої до якої години нагадувати. Щойно вип’єш норму — нагадування замовкнуть. А мікрофон асистента більше не вимикається посеред речення: договори й натисни 🎙 — текст надішлеться одразу.', 'Тапни колокольчик возле «Воды»: выбери, как часто и с какого по какой час напоминать. Как только выпьешь норму — напоминания замолкнут. А микрофон ассистента больше не выключается посреди фразы: договори и нажми 🎙 — текст отправится сразу.', 'Tap the bell next to “Water”: choose how often and between which hours to remind you. Once you reach your target, the reminders stop. And the assistant’s mic no longer cuts off mid-sentence: finish speaking and tap 🎙 — the text is sent right away.', 'Tocca la campanella accanto ad «Acqua»: scegli ogni quanto e in quali ore ricordartelo. Raggiunto l’obiettivo, i promemoria si fermano. E il microfono dell’assistente non si spegne più a metà frase: finisci di parlare e tocca 🎙 — il testo parte subito.'],
   news_todayt: ['Час для задач', 'Время для задач', 'A time for tasks', 'Un’ora per le attività'],
@@ -300,7 +304,8 @@ const D = {
   n_water: ['Норма води', 'Норма воды', 'Water target', 'Acqua al giorno'],
   n_stress: ['Поріг стресу', 'Порог стресса', 'Stress limit', 'Limite di stress'],
   habits_list: ['Мої звички', 'Мои привычки', 'My habits', 'Le mie abitudini'],
-  habit_emoji: ['Емодзі звички', 'Эмодзи привычки', 'Habit emoji', 'Emoji dell’abitudine'],
+  habit_emoji: ['Іконка звички', 'Иконка привычки', 'Habit icon', 'Icona dell’abitudine'],
+  habit_own: ['Немає потрібної? Встав свій емодзі:', 'Нет нужной? Вставь свой эмодзи:', 'Not here? Enter your own emoji:', 'Non c’è? Inserisci la tua emoji:'],
   habit_name: ['Назва звички', 'Название привычки', 'Habit name', 'Nome dell’abitudine'],
   new_habit: ['Нова звичка…', 'Новая привычка…', 'New habit…', 'Nuova abitudine…'],
   add_habit: ['Додати звичку', 'Добавить привычку', 'Add habit', 'Aggiungi abitudine'],
@@ -509,5 +514,8 @@ const A = {
 };
 export const EMO_KEYS = A.emo[0];
 export const HABIT_EMOJI = ['💧', '📖', '🚶', '🧘'];
+export const NEW_HABIT = '🌱';   // іконка, поки людина не вибрала свою
+// готові іконки звичок (Профіль → Мої звички): навчання, рух, їжа, догляд, дім, дозвілля, справи. Чого телефон не малює — не показуємо
+export const HABIT_ICONS = ['📚', '🎓', '✍️', '🗣️', '💻', '🧠', '🏃', '🚶', '💪', '🏋️', '🚴', '🏊', '⚽', '💃', '🧘', '💧', '🍎', '🥗', '🍳', '☕', '🍬', '🚭', '💊', '😴', '⏰', '🌙', '☀️', '🚿', '🦷', '💅', '🧹', '🛒', '🌱', '🐶', '🐱', '🎨', '🎸', '🎧', '📷', '🎮', '📵', '💰', '📝', '📅', '🎯', '🙏', '❤️', '📞'];
 // усі ключі є в кожній мові (перевіряє тест)
 export const _dict = { D, A };
