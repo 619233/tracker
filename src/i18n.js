@@ -128,6 +128,8 @@ const D = {
   gl_month: ['Більша справа, на яку треба кілька тижнів. Можна лишити порожнім.', 'Большое дело, на которое нужно несколько недель. Можно оставить пустым.', 'Something bigger that takes a few weeks. You can leave it empty.', 'Qualcosa di più grande che richiede qualche settimana. Puoi lasciarlo vuoto.'],
   news: ['Що нового', 'Что нового', 'What’s new', 'Novità'],
   news_again: ['Показати «Що нового» ще раз', 'Показать «Что нового» ещё раз', 'Show “What’s new” again', 'Mostra di nuovo le novità'],
+  news_more: ['А ще за цей час', 'А ещё за это время', 'Also since your last visit', 'E nel frattempo'],
+  news_rest: ['і ще {0}', 'и ещё {0}', 'and {0} more', 'e altre {0}'],
   news_skip: ['Пропустити', 'Пропустить', 'Skip', 'Salta'],
   news_ait: ['Асистент розуміє краще', 'Ассистент понимает лучше', 'The assistant understands better', 'L’assistente capisce meglio'],
   news_ai: ['Кажи час так, як звично: «о пів на п’яту», «чверть на шосту», «без 15 сім». Дні тижня й дати він теж плутає рідше. Спробуй: «У понеділок без 15 шість — до лікаря».', 'Говори время так, как привычно: «в полпятого», «четверть шестого», «без 15 семь». Дни недели и даты он тоже путает реже. Попробуй: «В понедельник без 15 шесть — к врачу».', 'Say the time the way you usually do: “half past four”, “quarter past five”, “ten to seven”. It also mixes up weekdays and dates less often. Try: “Doctor on Monday at quarter to six”.', 'Di’ l’ora come fai di solito: «le quattro e mezza», «le cinque e un quarto», «le sette meno dieci». Confonde meno anche giorni e date. Prova: «Lunedì alle sei meno un quarto dal medico».'],

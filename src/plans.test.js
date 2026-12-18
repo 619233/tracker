@@ -203,7 +203,13 @@ describe('час у рядку задачі', () => {
 });
 
 it('«Що нового»: тексти є для кожного кроку', () => {
-  for (const [, , k] of newsSteps()) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+  for (const k of newsSteps().flatMap(x => x[2])) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+});
+it('«Що нового»: давно не заходили — не більше 5 кроків, давніші одним списком', () => {
+  const all = Array.from({ length: 30 }, (_, i) => ({ v: `2026-${String(12 - Math.floor(i / 28)).padStart(2, '0')}-${String(28 - i % 28).padStart(2, '0')}`, tabs: { [['set', 'today', 'week'][i % 3]]: ['.q' + i, 'k' + i] } }));
+  const l = newsSteps('', all); expect(l.map(x => x[0])).toEqual(['today', 'week', 'set', 'set', 'set']);
+  expect(l.slice(0, 4).map(x => x[2]).sort()).toEqual(['k0', 'k1', 'k2', 'k3']); expect(l[4][1]).toEqual([]); expect(l[4][2].length).toBe(26); expect(l[4][2][0]).toBe('k4');
+  expect(newsSteps('', all.slice(0, 5)).length).toBe(5); expect(newsSteps('', all.slice(0, 5)).every(x => typeof x[2] === 'string')).toBe(true);
 });
 it('«Що нового»: кожне пропущене оновлення — окремий крок, побачені — ні', () => {
   const all = [{ v: '2026-12-25', tabs: { week: ['.b', 'w2'], year: ['.y', 'y2'] } }, { v: '2026-12-17', tabs: { today: ['.a', 't1'], week: ['.c', 'w1'] } }];

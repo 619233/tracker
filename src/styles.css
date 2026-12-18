@@ -698,6 +698,7 @@ button.msg.saved:hover{background:var(--soft)}
 .tour-card small{color:var(--sub);font-size:11px}
 .tour-card b{display:block;font-size:16px;margin:2px 0 6px}
 .tour-card p{margin:0 0 12px;font-size:13.5px;line-height:1.45;color:var(--sub)}
+.tour-card ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--sub)}
 .tour-card .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .tour-card button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;background:none;color:var(--sub)}
 /* «Далі» — спокійна, не кричить: легкий відтінок акценту замість яскравої заливки */

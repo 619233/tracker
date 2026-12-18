@@ -87,7 +87,9 @@ export function Tour({ tab, setTab, onDone, news, steps = news || STEPS }) {
       <div class={`tour-hole ${r ? 'on' : ''}`} style={px(hole)} />
       <div class={`tour-card ${shown ? 'on' : ''}`} ref={card} style={px({ ...pos, width: w })}>
         <small>{news && t('news') + ' · '}{cur + 1} / {steps.length}</small>
-        <div><b id="tour-t">{t(key + 't')}</b><p>{t(key)}</p></div>
+        {Array.isArray(key)   // давніші оновлення — лише назви
+          ? <div><b id="tour-t">{t('news_more')}</b><ul>{key.slice(0, 6).map(k => <li key={k}>{t(k + 't')}</li>)}{key.length > 6 && <li>{t('news_rest', key.length - 6)}</li>}</ul></div>
+          : <div><b id="tour-t">{t(key + 't')}</b><p>{t(key)}</p></div>}
         <div class="acts">
           {news ? !last && <button class="skip" onClick={finish}>{t('news_skip')}</button> : cur > 0 && <button class="skip" onClick={back}>{t('tour_back')}</button>}
           <button ref={btn} class="go" aria-disabled={!ready} onClick={next}>{t(last ? (news ? 'got_it' : 'tour_end') : 'tour_next')}</button>

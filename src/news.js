@@ -1,5 +1,5 @@
 // «Що нового» після оновлення: кожне непобачене оновлення — окремі кроки зі своєю підсвіткою. Пропустила людина кілька —
-// кроків просто більше: по вкладках, щоб не стрибати туди-сюди, а на вкладці — від новішого до старішого.
+// кроків більше (до 5): по вкладках, щоб не стрибати туди-сюди, а на вкладці — від новішого до старішого.
 // Нове оновлення: дописати рядок ПЕРШИМ (v — дата; друге за день — '2026-12-17b') і тексти <ключ> та <ключ>t в i18n.js.
 // Рядки, старші за 2 місяці, видаляємо разом із текстами. Побачене — settings.news, спільне для всіх пристроїв.
 export const NEWS = [
@@ -11,7 +11,11 @@ export const NEWS = [
 export const newsSeen = seen => (seen > NEWS[0].v ? seen : NEWS[0].v);
 // кнопка повтору — лише 14 днів після оновлення, далі це вже не нове
 export const newsFresh = (now = Date.now()) => now - Date.parse(NEWS[0].v.slice(0, 10)) < 14 * 864e5;
+// не більше 5 кроків, скільки б людина не пропустила: 4 найновіші з підсвіткою, а решта — одним списком назв наприкінці
+const TABS = ['today', 'week', 'year', 'set'];
 export function newsSteps(seen, all = NEWS) {
-  const fresh = all.filter(n => n.v > (seen || ''));
-  return ['today', 'week', 'year', 'set'].flatMap(tab => fresh.filter(n => n.tabs[tab]).map(({ tabs: { [tab]: [q, key] } }) => [tab, [q, 'header.top'], key]));
+  const fresh = all.filter(n => n.v > (seen || '')).flatMap(n => TABS.filter(tab => n.tabs[tab]).map(tab => [tab, [n.tabs[tab][0], 'header.top'], n.tabs[tab][1]]));
+  const top = fresh.slice(0, fresh.length > 5 ? 4 : 5), rest = fresh.slice(top.length).map(x => x[2]);
+  top.sort((a, b) => TABS.indexOf(a[0]) - TABS.indexOf(b[0]));
+  return rest.length ? [...top, [top.at(-1)[0], [], rest]] : top;
 }
