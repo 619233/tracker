@@ -62,12 +62,14 @@ async function remind() {
 async function plans({ lang, list }) {
   const R = self.registration, day = d => new Date(d + 'T00:00').setHours(12), cap = s => s[0].toUpperCase() + s.slice(1);
   // e — емодзі звички
-  const show = p => R.showNotification(`${p.e || (p.yearly ? '🎉' : '⏰')} ${p.text}`, { icon: './icon-192.png', tag: 'plan-' + p.id, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600], data: { day: p.date },
+  // вода (id 'w-…') — тихіше: не висить на екрані й не дзвонить двічі; нове замінює попереднє
+  const w = p => p.id.startsWith('w-');
+  const show = p => R.showNotification(`${p.e || (p.yearly ? '🎉' : '⏰')} ${p.text}`, { icon: './icon-192.png', tag: w(p) ? 'water' : 'plan-' + p.id, renotify: !w(p), requireInteraction: !w(p), vibrate: w(p) ? [200] : [300, 150, 300, 150, 600], data: { day: p.date },
     body: cap(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(Math.round((day(p.date) - new Date().setHours(12, 0, 0, 0)) / 864e5), 'day')) + (p.at ? ', ' + p.at : '') });
   for (const p of list) await show(p);
   if (!('renotify' in (self.Notification?.prototype || {}))) return;
   await new Promise(r => setTimeout(r, 3000));
-  const last = list.at(-1); if ((await R.getNotifications({ tag: 'plan-' + last.id })).length) await show(last);
+  const last = list.filter(p => !w(p)).at(-1); if (last && (await R.getNotifications({ tag: 'plan-' + last.id })).length) await show(last);
 }
 self.addEventListener('push', e => { let d; try { d = e.data?.json(); } catch {} e.waitUntil(d?.list?.length ? plans(d) : remind()); });   // від сервера: план або порожній (вечірнє)
 self.addEventListener('message', e => { if (e.data?.remind) e.waitUntil(remind()); if (e.data?.plans) e.waitUntil(plans(e.data.plans)); });   // від таймера у відкритому трекері

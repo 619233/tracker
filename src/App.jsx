@@ -17,7 +17,7 @@ import { Week } from './Week.jsx';
 import { Year } from './Year.jsx';
 import { Assist } from './Assist.jsx';
 import { Tour } from './Tour.jsx';
-import { NEWS, newsSteps } from './news.js';
+import { newsSeen, newsSteps } from './news.js';
 
 let paintDone = null;
 const TIPS = { today: 'tip_today', week: 'tip_week', year: 'tip_year' };   // підказка при першому відкритті вкладки   // завершує View Transition, коли Preact намалював новий стан
@@ -353,6 +353,7 @@ export function App() {
     if (k !== st.current.tab) go(() => { setTab(k); setSec(null); }, 0); else if (k === 'set' && sec) openSec(null);
     if (dbl) k === 'year' ? goYear() : goToday();
   };
+  const tourTab = k => { setTab(k); setSec(null); };   // показ веде в меню «Профілю», а не в розділ, з якого його запустили
   const openSec = k => { go(() => setSec(k), k ? 1 : -1); document.getElementById('scroll').scrollTo({ top: 0, behavior: 'instant' }); };
   // системна «Назад» повертає з розділу в меню, а не закриває трекер
   useEffect(() => { if (sec && !history.state?.sec) history.pushState({ sec: 1 }, ''); else if (!sec && history.state?.sec) history.back(); }, [sec]);
@@ -376,13 +377,14 @@ export function App() {
         : tab === 'today' ? (
           <Today s={v} date={date} today={today} enter={enter.current} update={update} editDay={editDay} setDay={setDay} onDeleted={taskDeleted}
             toggleTheme={toggleTheme} onHabit={onHabit} goToday={goToday} rem={rem}
+            water={{ rem: v.settings.waterRem, lock: !member && (() => setAsk('lock')), set: r => { update(n => { n.settings.waterRem = r; }); if (r) loud(); } }}
             editHabits={() => { if (!member) return setAsk('lock'); go(() => { setTab('set'); setSec('habits'); }, 0); }} />
         ) : tab === 'week' ? (
           <Week s={v} date={date} today={today} update={update} step={step} openDay={openDay} goToday={goToday} onDeleted={onDeleted}
             locked={!member} onLock={() => setAsk('lock')} notify={{ perm, pushed, allow, loud }} rem={rem} />
         ) : tab === 'set' ? (
           <Profile sec={sec} setSec={openSec} s={v} sync={sync} update={update} onDeleted={onDeleted} install={install} notifyPerm={perm} pushed={pushed} setRemind={setRemind} allow={allow} loud={loud} locked={!member} onLock={() => setAsk('lock')}
-            replayTour={() => update(n => { n.settings.toured = false; })} />
+            replayTour={() => update(n => { n.settings.toured = false; })} replayNews={() => update(n => { n.settings.news = ''; })} />
         ) : (
           <Year s={v} y={yr} today={today} update={update} openDay={openDay} step={step} goYear={goYear} onDeleted={onDeleted} rem={rem} />
         )}
@@ -395,8 +397,8 @@ export function App() {
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні» */}
-      {welcomed && !s.settings.toured && !voice && !settling && <Tour tab={tab} setTab={setTab} onDone={() => update(n => { n.settings.toured = true; n.settings.news = NEWS.v; n.settings.touredAt = isoDate(new Date()); })} />}
-      {welcomed && s.settings.toured && s.settings.news !== NEWS.v && !voice && !settling && <Tour news={newsSteps} tab={tab} setTab={setTab} onDone={() => { update(n => { n.settings.news = NEWS.v; }); go(() => setTab('today'), 0); }} />}
+      {welcomed && !s.settings.toured && !voice && !settling && <Tour tab={tab} setTab={tourTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.news = newsSeen(n.settings.news); })} />}
+      {welcomed && s.settings.toured && !voice && !settling && newsSteps(s.settings.news).length > 0 && <Tour news={newsSteps(s.settings.news)} tab={tab} setTab={tourTab} onDone={() => { update(n => { n.settings.news = newsSeen(n.settings.news); }); go(() => setTab('today'), 0); }} />}
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
         onYes={() => { setAsk(null); go(() => { setTab('set'); setSec('account'); }, 0); setTimeout(() => document.querySelector('[data-sec=account] input')?.focus(), 450); }} />}
       {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}

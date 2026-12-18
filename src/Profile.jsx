@@ -12,10 +12,12 @@ import { TimeField } from './Picker.jsx';
 import { NotifyNote } from './Plans.jsx';
 import { setHabitAt, setRegAt } from './plans.js';
 import { bump } from './fx.js';
+import { WaterBell, WaterPanel } from './State.jsx';
 import { VOICES, speak, hush } from './voice.js';
 import { oldLink, sendLink, verifyCode, signOut, deleteAccount } from './sync.js';
 import { captcha } from './captcha.js';
 import { notifyTexts } from './notify.js';
+import { newsFresh } from './news.js';
 
 // акаунт і синхронізація (Supabase): email → лист із кодом → вхід.
 // Посилання в листі немає навмисно (див. sync.js). Без налаштованого Supabase картки немає.
@@ -156,11 +158,12 @@ export function Welcome({ s, sync, update }) {
   );
 }
 
-function Norm({ k, lb, v, min, max, step, unit, set }) {
+function Norm({ k, lb, v, min, max, step, unit, set, extra, children }) {
   return (
     <div class="sl">
-      <div class="h"><span>{lb}</span><b class="val">{fmt(v)}{unit}</b></div>
+      <div class="h"><span>{lb}</span><span><b class="val">{fmt(v)}{unit}</b>{extra}</span></div>
       <Range min={min} max={max} step={step} value={v} label={lb} color="var(--acc)" set={x => set(k, x)} />
+      {children}
     </div>
   );
 }
@@ -208,8 +211,12 @@ function useWide() {
   return w;
 }
 
-export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushed, setRemind, allow, loud, locked, onLock, replayTour, sec, setSec }) {
+export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushed, setRemind, allow, loud, locked, onLock, replayTour, replayNews, sec, setSec }) {
   const st = s.settings, dark = st.dark, SHORT = tl('short');
+  // нагадування про воду — те саме, що дзвіночок біля «Води»; у «Нормах» розгортається під повзунком
+  const [wOpen, setWOpen] = useState(false), water = { rem: st.waterRem, open: wOpen, lock: locked && onLock, set: r => { update(n => { n.settings.waterRem = r; }); if (r) loud(); } };
+  // повтор знайомства й новин — лише 14 днів, далі вони не потрібні; назва розділу складається лише з того, що в ньому зараз є
+  const againT = Date.now() - Date.parse(st.touredAt) < 14 * 864e5, againN = newsFresh();
   const hIn = useRef(), rIn = useRef(), rDay = useRef();
   const setNorm = (k, v) => update(n => { n.settings.norm[k] = v; });
   const editHabit = (id, fn) => update(n => { const h = n.settings.habits.find(h => h.id === id); if (h) fn(h); });   // могли щойно видалити на іншому пристрої
@@ -274,7 +281,8 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
         </>,
     norms: () => <><Lock on={locked} ask={onLock}>
           <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
-          <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} />
+          <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} extra={<WaterBell w={water} toggle={() => setWOpen(o => !o)} />}>
+            {wOpen && <WaterPanel w={water} close={() => setWOpen(false)} />}</Norm>
           <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} /></Lock>
         </>,
     remind: () => <><Lock on={locked} ask={onLock}>
@@ -301,8 +309,8 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
             : install.prompt ? <button class="primary" onClick={install.run}>{t('install')}</button>
             : <p class="note">{t('install_hint')}</p>}
           <p class="note">{t('offline')}</p>
-          {/* повтор знайомства — лише перші 14 днів після нього, далі він уже не потрібен */}
-          {!(Date.now() - Date.parse(st.touredAt) > 14 * 864e5) && <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>}
+          {againT && <button class="ghost" onClick={replayTour}>{t('tour_again')}</button>}
+          {againN && <button class="ghost" onClick={replayNews}>{t('news_again')}</button>}
         </>,
     privacy: () => <div class="priv"><p>{t('priv_short')}</p>{[1, 2, 5, 3, 4].map(i => <p key={i}><b>{t('pq' + i)}</b>{t('pa' + i)}</p>)}</div>,
   };
@@ -310,7 +318,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   // що зараз вибрано — праворуч у рядку меню
   const now = { habits: st.habits.length, regular: st.regular.length || '', season: oo(st.season), voice: st.voice.off ? oo(false) : t('v_n', st.voice.v + 1),
     remind: oo(notifyPerm === 'granted' && (st.remind || !st.quiet)), look: LANG_LB[LANGS.indexOf(st.lang)] };
-  const wide = useWide(), cur = sec || (wide ? 'habits' : null), title = k => t(TITLE[k]);
+  const wide = useWide(), cur = sec || (wide ? 'habits' : null), title = k => k === 'app' ? [t('app'), againT && t('app_tour'), againN && t('app_news')].filter(Boolean).join(', ') : t(TITLE[k]);
   const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
   const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
     {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (

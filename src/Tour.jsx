@@ -16,7 +16,7 @@ export function Tour({ tab, setTab, onDone, news, steps = news || STEPS }) {
   const [r, setR] = useState(null), [ready, setReady] = useState(false), [out, setOut] = useState(false), [veil, setVeil] = useState(false), btn = useRef(), card = useRef();
   // кінець: усе плавно розчиняється, і лише тоді знайомство закривається — на початку «Сьогодні»
   const finish = () => { document.getElementById('scroll').scrollTo({ top: 0, behavior: 'smooth' }); setShown(false); setOut(true); setTimeout(onDone, OUT); };
-  const [need, sels, key] = steps[cur], last = cur === steps.length - 1;
+  const [need, sels, key] = steps[cur], keys = [].concat(key), last = cur === steps.length - 1;
   useEffect(() => {
     if (i === cur) return;
     setShown(false); const tm = setTimeout(() => setCur(i), FADE); return () => clearTimeout(tm);
@@ -87,8 +87,7 @@ export function Tour({ tab, setTab, onDone, news, steps = news || STEPS }) {
       <div class={`tour-hole ${r ? 'on' : ''}`} style={px(hole)} />
       <div class={`tour-card ${shown ? 'on' : ''}`} ref={card} style={px({ ...pos, width: w })}>
         <small>{news && t('news') + ' · '}{cur + 1} / {steps.length}</small>
-        <b id="tour-t">{t(key + 't')}</b>
-        <p>{t(key)}</p>
+        <div id="tour-t">{keys.map(k => <div key={k}><b>{t(k + 't')}</b><p>{t(k)}</p></div>)}</div>
         <div class="acts">
           {news ? !last && <button class="skip" onClick={finish}>{t('news_skip')}</button> : cur > 0 && <button class="skip" onClick={back}>{t('tour_back')}</button>}
           <button ref={btn} class="go" aria-disabled={!ready} onClick={next}>{t(last ? (news ? 'got_it' : 'tour_end') : 'tour_next')}</button>

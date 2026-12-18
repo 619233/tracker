@@ -3,6 +3,13 @@
 // вібрація лише після справжнього дотику користувача (інакше Chrome пише помилку в консоль)
 const vibrate = p => navigator.userActivation?.hasBeenActive !== false && navigator.vibrate?.(p);
 export const buzz = () => vibrate(12);
+// Захист кнопок-дзвіночків від випадкового дотику під час гортання: тап не рахується, якщо палець з'їхав,
+// сторінка за цей час прокрутилась або дотик лише зупинив інерцію гортання (≤ 300 мс після прокрутки). Клавіатура (detail 0) і миша — завжди.
+let lastScroll = 0, tg = null;
+if (typeof window !== 'undefined') addEventListener('scroll', () => { lastScroll = Date.now(); }, { capture: true, passive: true });
+const top = () => (document.getElementById('scroll')?.scrollTop || 0) + scrollY;
+export const tapStart = e => { tg = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, s: top(), calm: Date.now() - lastScroll > 300 } : null; };   // мишу не чіпаємо: так випадково не гортають
+export const tapOk = e => !e.detail || !tg || (tg.calm && Math.hypot(e.clientX - tg.x, e.clientY - tg.y) < 10 && Math.abs(top() - tg.s) < 6);
 // лише конфеті й струс поважають системне «менше руху» (захист від запаморочення); решта анімацій — завжди
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

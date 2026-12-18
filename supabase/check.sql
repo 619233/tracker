@@ -135,5 +135,30 @@ begin
   select count(*) into n from public.settings where user_id = b;
   assert n = 1, 'видалення A зачепило B';
 end $$;
+-- вода: свій часовий пояс, щоб «зараз» було 11:05 — тоді нагадування о 11:00 саме в межах 15 хв
+do $$
+declare a uuid := gen_random_uuid(); e text := 'https://fcm.googleapis.com/fcm/send/water-' || a; d interval := (time '11:05' - (now() at time zone 'UTC')::time) + interval '24 hours';
+  z text := format('<X>-%s:%s', extract(hour from d)::int % 24, lpad(extract(minute from d)::int::text, 2, '0')); l jsonb; n int;
+begin
+  insert into auth.users (id, email) values (a, a || '@check.test');
+  insert into public.settings (user_id, data) values (a, '{"lang":"uk","waterRem":true,"norm":{"water":2}}');
+  insert into public.push_subs (endpoint, user_id, tz, p256dh, auth) values (e, a, z, repeat('A', 87), repeat('B', 22));
+  insert into public.days (user_id, day, data) values (a, (now() at time zone z)::date, '{"water":0.75}');
+  select list into l from public.plan_due() where endpoint = e;
+  assert l->0->>'text' = 'Час випити склянку води · 0,75 з 2 л' and l->0->>'id' = 'w-11:00' and jsonb_array_length(l) = 1, 'вода: ' || coalesce(l::text, 'нічого');
+  select count(*) into n from public.plan_due() where endpoint = e; assert n = 0, 'вода: двічі';
+  update public.push_subs set told = '{}' where endpoint = e; update public.days set data = '{"water":2}' where user_id = a;
+  select count(*) into n from public.plan_due() where endpoint = e; assert n = 0, 'вода: норму випито, а нагадує';
+  update public.days set data = '{"water":1}' where user_id = a; update public.settings set data = data - 'waterRem' where user_id = a;
+  select count(*) into n from public.plan_due() where endpoint = e; assert n = 0, 'вода: вимкнено, а нагадує';
+  update public.settings set data = '{"lang":"en","waterRem":true,"norm":{"water":"x"}}' where user_id = a;
+  select list into l from public.plan_due() where endpoint = e; assert l->0->>'text' = 'Time for a glass of water · 1 of 2 L', 'вода en: ' || coalesce(l::text, 'нічого');
+  update public.push_subs set told = '{}' where endpoint = e;   -- свій розклад: кожні 1,5 год з 08:00 — 11:00 є
+  update public.settings set data = '{"waterRem":{"every":1.5,"from":"08:00","to":"20:00"}}' where user_id = a;
+  select list into l from public.plan_due() where endpoint = e; assert l->0->>'id' = 'w-11:00', 'вода 1,5 год: ' || coalesce(l::text, 'нічого');
+  update public.push_subs set told = '{}' where endpoint = e;   -- кожні 2 год з 08:00 — 11:00 немає
+  update public.settings set data = '{"waterRem":{"every":2,"from":"08:00","to":"20:00"}}' where user_id = a;
+  select count(*) into n from public.plan_due() where endpoint = e; assert n = 0, 'вода: нагадує не за розкладом';
+end $$;
 rollback;
 select 'УСЕ ДОБРЕ: чужого не видно й не змінити, нагадування й видалення працюють' as "перевірка";

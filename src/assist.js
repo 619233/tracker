@@ -1,7 +1,7 @@
 // Асистент дня (етап 6): вільна розповідь → поля дня.
 // Головний спосіб — ШІ через Edge Function «assistant» (ключ ШІ лише на сервері, у Supabase Secrets).
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
-import { clamp, addEmo, addDays, mondayOf, monthKey, yearKey, regId } from './calc.js';
+import { clamp, addEmo, addDays, isoDate, mondayOf, monthKey, yearKey, regId } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
 import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
@@ -47,9 +47,13 @@ export function cleanOps(ops, ctx) {
   const out = [], now = new Date(ctx.now || ctx.date + 'T00:00');
   // «27 квітня», а ШІ дав квітень, що вже минув, — це наступний рік
   const ahead = d => { const n = typeof d === 'string' && d < addDays(ctx.date, -31) ? String(+d.slice(0, 4) + 1) + d.slice(4) : d; return near(n) ? n : d; };
-  for (const o of ops.slice(0, 30)) {
+  for (let o of ops.slice(0, 30)) {
     if (!o || typeof o !== 'object') continue;
     const t = txt(o.text);
+    // «нагадай через дві години»: ШІ інколи дає rem: 120 без часу — а «за 120 хв» без часу події нічого не означає, тож це від «зараз»
+    if (o.op === 'add_task' && o.done !== true && !tm(o.at) && mins(o.rem) && ctx.now?.startsWith(o.date)) {
+      const d = new Date(+now + o.rem * 6e4); o = { ...o, date: isoDate(d), at: d.toTimeString().slice(0, 5), rem: 0 };
+    }
     // «резюме закінчив», а «Резюме» — ціль: це виконана ціль, а не нова задача
     const sc = o.op === 'add_task' && t && o.done === true && SCOPES.find(k => same(ctx.goals?.[k] || [], t));
     if (sc) out.push({ op: 'done_goal', scope: sc, id: ctx.goals[sc].find(g => same([g], t)).id });

@@ -115,6 +115,21 @@ language sql security definer set search_path = '' as $$
       where r->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and r->>'wd' = (extract(isodow from g.day)::int - 1)::text
         and not exists (select 1 from public.days x where x.user_id = u.user_id and x.day = g.day and x.data->'reg' ? (r->>'id')
           and not jsonb_path_exists(x.data, '$.tasks[*] ? (@.id == $id && !(@.done == true) && !exists(@.rem))', jsonb_build_object('id', (r->>'id') || '-' || g.day), true))
+    union all   -- вода (settings.waterRem = {every год, from, to}; старе true — кожні 2 год 9–21): поки за сьогодні випито менше норми
+    select u.endpoint, u.ts, u.told, u.ts::date, jsonb_build_object('id', 'w-' || w.at, 'e', '💧', 'at', w.at, 'rem', 0,
+        'text', case u.st->>'lang' when 'ru' then 'Время выпить стакан воды · ' when 'en' then 'Time for a glass of water · ' when 'it' then 'È ora di un bicchiere d''acqua · ' else 'Час випити склянку води · ' end
+          || replace(trim_scale(round(a.had, 2))::text, '.', case when u.st->>'lang' = 'en' then '.' else ',' end) || case u.st->>'lang' when 'ru' then ' из ' when 'en' then ' of ' when 'it' then ' di ' else ' з ' end
+          || replace(trim_scale(round(a.need, 2))::text, '.', case when u.st->>'lang' = 'en' then '.' else ',' end) || case when u.st->>'lang' in ('en', 'it') then ' L' else ' л' end), false from u
+      cross join lateral (select case when jsonb_typeof(u.st->'waterRem') = 'object' then u.st->'waterRem' else '{}' end as wr) c
+      cross join lateral generate_series(
+        coalesce(case when c.wr->>'from' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then extract(epoch from (c.wr->>'from')::time)::int / 60 end, 540),
+        coalesce(case when c.wr->>'to' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then extract(epoch from (c.wr->>'to')::time)::int / 60 end, 1260),
+        coalesce(case when jsonb_typeof(c.wr->'every') = 'number' then least(greatest(round((c.wr->>'every')::numeric * 60), 30), 720)::int end, 120)) m
+      cross join lateral (select to_char(make_time(m / 60, m % 60, 0), 'HH24:MI') as at) w
+      cross join lateral (select coalesce((select case when jsonb_typeof(x.data->'water') = 'number' then (x.data->>'water')::numeric end
+          from public.days x where x.user_id = u.user_id and x.day = u.ts::date), 0) as had,
+        coalesce(case when jsonb_typeof(u.st->'norm'->'water') = 'number' then least(greatest((u.st->'norm'->>'water')::numeric, 0.25), 10) end, 2) as need) a
+      where (u.st->'waterRem' = 'true'::jsonb or jsonb_typeof(u.st->'waterRem') = 'object') and a.had < a.need
   ), f as (
     select t.*, t.day + (case when v->>'at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then v->>'at' else '09:00' end)::time
       - make_interval(mins => case when v->>'rem' ~ '^[0-9]{1,5}$' then (v->>'rem')::int end) as fire from t

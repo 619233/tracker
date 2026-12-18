@@ -245,3 +245,8 @@ it('«Скасувати» не чіпає доданого пізніше', () 
   undoDay(d, r, prev, keys);
   expect(d).toEqual({ tasks: [{ id: 'a', done: false }, { id: 'b', done: true }], habits: { h: false, x: true }, sleep: 6, thought: 'Друга' });
 });
+
+// «нагадай через дві години»: ШІ буває дає лише rem: 120 без часу — рахуємо час від «зараз»
+it.each([[120, '2026-12-17T12:00', '2026-12-17', '14:00'], [15, '2026-12-17T09:50', '2026-12-17', '10:05'], [120, '2026-12-17T23:10', '2026-12-18', '01:10']])('через %i хв від %s', (rem, now, date, at) =>
+  expect(cleanOps([{ op: 'add_task', date: '2026-12-17', text: 'Винести сміття', at: null, rem }], { date: '2026-12-17', now, tasks: [], habits: [] })).toEqual([{ op: 'add_task', date, text: 'Винести сміття', done: false, at, rem: 0 }]));
+it('на інший день без часу — як було', () => expect(cleanOps([{ op: 'add_task', date: '2026-12-20', text: 'Банк', at: null, rem: 60 }], { date: '2026-12-17', now: '2026-12-17T12:00', tasks: [], habits: [] })[0].date).toBe('2026-12-20'));

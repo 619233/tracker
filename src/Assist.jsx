@@ -12,10 +12,12 @@ import { DateField, TimeField } from './Picker.jsx';
 import { newId } from './store.js';
 import { speak, hush } from './voice.js';
 import { sb } from './sync.js';
+import { micTone } from './decor.js';
 import { MOOD, WELL, ENERGY, fmt } from './State.jsx';
 
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const FIX = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];   // ці рядки можна виправити тапом
+const HOLD = 8000;   // стільки тиші після слів телефон ще слухає далі (щоб подумати й договорити)
 const SILENCE = 15000;   // запобіжник: стільки тиші (мс) — і мікрофон вимикається сам; звичайно його натискає людина
 const NEED = ['sleep', 'water', 'stress', 'energy', 'mood', 'well', 'thought'];   // що має бути в дні — про пропущене асистент питає одним повідомленням
 const WHY = { off: 'as_off', limit: 'as_limit', error: 'as_noai' };
@@ -109,6 +111,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const [msgs, setMsgs] = useState(() => [{ bot: t('as_hello') }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [go, setGo] = useState(false);   // надіслати сказане голосом
   const [rec, setRec] = useState(false);
   const inp = useRef(), chat = useRef(), sr = useRef(), told = useRef(false), saved = useRef(0), done = useRef(true);
   const asking = useRef([]), skipped = useRef(false);   // чого бракує в дні (про це щойно спитали); «пропусти» — більше не питаємо
@@ -126,7 +129,8 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
 
   // наступне питання про те, чого бракує в дні (або null — усе є)
   // чого ще бракує в дні — список полів (порожній — усе є або людина сказала «пропусти»)
-  const missing = d => (skipped.current ? [] : NEED.filter(k => d[k] == null || d[k] === ''));
+  // спершу стан (сон, стрес, самопочуття…), воду — окремим питанням уже після: у розповіді про день вона заважає
+  const missing = d => { if (skipped.current) return []; const l = NEED.filter(k => d[k] == null || d[k] === ''), st = l.filter(k => k !== 'water'); return st.length ? st : l; };
   // одне питання про все пропущене + приклад відповіді одним повідомленням (одна відповідь — один запит до ШІ)
   const askAll = l => t('as_missing', l.map(k => t(k).toLocaleLowerCase(locale())).join(', '), l.map(k => tl('as_ex')[NEED.indexOf(k)]).join(', '));
   // плани попереду й невиконані задачі цього дня: «про звіт нагадай о 15» — це зміна наявного, а не нова задача
@@ -141,7 +145,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     last.current = { txt, at: Date.now() };
     setText(''); say({ me: txt });
     // «пропусти» — не питаємо більше про це поле, переходимо до наступного
-    if (asking.current.length && isSkip(txt)) { skipped.current = true; asking.current = []; return bot(t('as_skip'), 'skip'); }
+    if (asking.current.length && isSkip(txt)) return skipAll();
     // «не треба» у відповідь на «про що нагадати?»
     const ri = msgs.findLastIndex(m => m.remind && m.st === 'ask');
     if (ri >= 0 && isSkip(txt)) return reminded(ri, 'no', [], msgs[ri].remind);
@@ -157,6 +161,11 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     const { r, why } = quick ? { r: quick, why: null }
       : await understand(q && q !== 'thought' && !isCommand(txt) && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, ctx);
     setBusy(false); setLeft(aiLeft(isoDate(new Date())));
+    take(txt, r, why);
+  };
+  const skipAll = () => { skipped.current = true; asking.current = []; bot(t('as_skip'), 'skip'); };
+  // розібрану відповідь записуємо в день і питаємо про те, чого ще бракує
+  const take = (txt, r, why) => {
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
     if (why && isPlan(txt)) return bot(t('as_byhand'));
     // запамʼятовуємо, як було, — для кнопки «Скасувати»
@@ -219,20 +228,23 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   };
 
   // Голос мовою інтерфейсу: слухаємо, доки людина сама не натисне мікрофон ще раз (текст видно в полі).
-  // Chrome (особливо на Android) сам вимикає мікрофон на паузі — тоді одразу вмикаємо знову й дописуємо далі.
+  // Chrome (особливо на Android) сам вимикає мікрофон на паузі — вмикаємо знову, поки від останніх слів минуло менше HOLD:
+  // є час подумати й договорити; довше мовчить — вимикаємо зі звуком і поясненням, а не клацаємо туди-сюди без кінця.
   // Сказане лишається в полі: людина перевіряє, виправляє й надсилає стрілкою.
   // Запобіжник: SILENCE мс тиші — вважаємо, що договорив. Після тапу на рядок текст дописується до «Сон: ».
   const cut = useRef(() => {});   // надіслали або почали правити, не вимкнувши мікрофон, — далі не слухаємо
+  const tap = useRef(0), paused = useRef(false);   // paused — уже пояснили, що мікрофон вимкнувся сам
   const listen = () => {
+    if (Date.now() - tap.current < 600) return; tap.current = Date.now();   // випадковий подвійний дотик не вмикає й не вимикає
     if (rec) { done.current = true; return sr.current?.stop(); }
     hush();
     done.current = false;
-    let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false;   // over — запис закінчено: пізні шматки ігноруємо
-    const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { done.current = true; sr.current?.stop(); }, SILENCE); };
-    cut.current = () => { if (over) return; over = done.current = true; clearTimeout(quiet); setRec(false); sr.current?.abort(); };
+    let pre = text ? text + ' ' : '', heard = '', any = false, quiet, over = false, self = false, spoke = Date.now();   // spoke — коли востаннє чули слова   // self — вимкнувся сам, не людина   // over — запис закінчено: пізні шматки ігноруємо
+    const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { self = done.current = true; sr.current?.stop(); }, SILENCE); };
+    cut.current = () => { if (over) return; over = done.current = true; clearTimeout(quiet); setRec(false); micTone(false); sr.current?.abort(); };
     const start = () => {
       const r = sr.current = new SR(); r.lang = locale(); r.continuous = true; r.interimResults = true;
-      r.onresult = e => { if (over || r.ended) return; heard = joinSpeech(e.results); any = true; setText(pre + heard); wait(); };   // Android шле шматки й після зупинки
+      r.onresult = e => { if (over || r.ended) return; heard = joinSpeech(e.results); any = true; spoke = Date.now(); setText(pre + heard); wait(); };   // Android шле шматки й після зупинки
       r.onerror = e => {
         if (e.error === 'no-speech' || e.error === 'aborted') return;   // пауза — не помилка, слухаємо далі
         done.current = true; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say({ bot: t('as_mic_denied') });
@@ -240,14 +252,19 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
       r.onend = () => {
         if (over || r.ended) return; r.ended = true;   // одна сесія — один кінець (захист від подвійного надсилання)
         if (heard) { pre += heard + ' '; heard = ''; }
-        if (!done.current) return start();
-        clearTimeout(quiet); setRec(false); over = true;
-        if (any) setText(pre.trim()); else say({ bot: t('as_nospeech') });
+        if (!done.current && Date.now() - spoke < HOLD) return start();
+        if (!done.current) self = true;
+        clearTimeout(quiet); setRec(false); over = true; micTone(false);
+        // сказане не губиться: лежить у полі; людям було незрозуміло, що далі, — і вони казали все заново
+        // людина сама натиснула мікрофон — одразу надсилаємо (одне натискання замість двох); вимкнувся сам — чекаємо
+        if (any) { setText(pre.trim()); if (!self) setGo(true); else if (!paused.current) { paused.current = true; say({ bot: t('as_paused') }); } }
+        else say({ bot: t('as_nospeech') });
       };
       r.start();
     };
-    setRec(true); start(); wait();
+    setRec(true); micTone(true); start(); wait();
   };
+  useEffect(() => { if (go) { setGo(false); send(text); } }, [go]);
   const fix = k => { setText(t(k) + ': '); inp.current.focus(); };
 
   return (

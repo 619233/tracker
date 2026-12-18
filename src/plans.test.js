@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
 import { yearOn, nextYearly, yearlyOn, fireAt, fixRem, duePlans, upcoming, savePlan, removePlan, setTaskAt } from './plans.js';
-import { NEWS, newsSteps } from './news.js';
+import { NEWS, newsFresh, newsSeen, newsSteps } from './news.js';
 import { _dict } from './i18n.js';
 import { addRegular, regId } from './calc.js';
 import { cleanOps, applyOps, opWhen, setWhen, remindable, setRemind, isSkip } from './assist.js';
@@ -203,8 +203,16 @@ describe('час у рядку задачі', () => {
 });
 
 it('«Що нового»: не більше одного показу на вкладку, тексти є', () => {
-  expect(new Set(newsSteps.map(x => x[0])).size).toBe(newsSteps.length);
-  for (const [tab, , k] of newsSteps) { expect(Object.keys(NEWS.tabs)).toContain(tab); expect(_dict.D[k] && _dict.D[k + "t"]).toBeTruthy(); }
+  const l = newsSteps(); expect(new Set(l.map(x => x[0])).size).toBe(l.length); expect(NEWS.length).toBeLessThan(4);
+  for (const [, , ks] of l) for (const k of ks) expect(_dict.D[k] && _dict.D[k + 't']).toBeTruthy();
+});
+it('«Що нового»: пропущені оновлення складаються разом, побачені — ні', () => {
+  const all = [{ v: '2026-12-25', tabs: { week: ['.b', 'w2'], year: ['.y', 'y2'] } }, { v: '2026-12-17', tabs: { today: ['.a', 't1'], week: ['.c', 'w1'] } }];
+  expect(newsSteps(undefined, all)).toEqual([['today', ['.a', 'header.top'], ['t1']], ['week', ['.b, .c', 'header.top'], ['w2', 'w1']], ['year', ['.y', 'header.top'], ['y2']]]);
+  expect(newsSteps('2026-12-17', all).map(x => [x[0], x[2]])).toEqual([['week', ['w2']], ['year', ['y2']]]);
+  expect(newsSteps('2026-12-25', all)).toEqual([]); expect(newsSteps('2027-01-01', all)).toEqual([]);   // новіша версія на іншому пристрої
+  const d = Date.parse(NEWS[0].v.slice(0, 10)); expect(newsFresh(d + 13 * 864e5)).toBe(true); expect(newsFresh(d + 15 * 864e5)).toBe(false);
+  expect(newsSeen('')).toBe(NEWS[0].v); expect(newsSeen('2099-01-01')).toBe('2099-01-01');
 });
 
 describe('картка асистента: дата й час до «Так»', () => {

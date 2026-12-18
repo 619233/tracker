@@ -208,6 +208,8 @@ function tone(f0, f1, dur, type = 'sine', vol = .04, delay = 0, lp) {
   let n = o; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; }
   n.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05); return o;
 }
+// мікрофон: два тони вгору — слухаю, вниз — вимкнувся; чути, навіть не дивлячись на екран (не залежить від сезонних звуків)
+export function micTone(on) { try { const [a, b] = on ? [660, 990] : [990, 660]; tone(a, 0, .11, 'sine', .07); tone(b, 0, .14, 'sine', .07, .12); } catch { /* без звуку — не біда */ } }
 function noise(dur, freq, vol = .04, delay = 0, q = 1) {
   const c = ac(), t = c.currentTime + delay, b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

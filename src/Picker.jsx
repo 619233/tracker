@@ -1,6 +1,7 @@
 // Вибір дати (календар) і часу (циферблат) у стилі трекера — замість системних віконець, які на кожному телефоні інші.
 // На телефоні аркуш виїжджає знизу, на ПК — посередині. <dialog> дає фокус, Esc і затемнення.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { tapStart, tapOk } from './fx.js';
 import { t, tl, locale } from './i18n.js';
 import { Icon } from './icons.jsx';
 import { parseIso, isoDate, addDays, weekday, clamp } from './calc.js';
@@ -19,7 +20,7 @@ export function Sheet({ title, onClose, children }) {
 // кнопка з вибраним значенням; тап відкриває аркуш (lock — гостю замість аркуша кажемо увійти)
 export function Field({ text, empty, label, icon, short, lock, children }) {
   const [open, setOpen] = useState(false), btn = useRef(), close = () => { setOpen(false); requestAnimationFrame(() => btn.current?.focus({ preventScroll: true })); };
-  return <><button type="button" ref={btn} class={`pk ${empty ? 'none' : ''}`} aria-haspopup="dialog" aria-label={`${label}: ${text}`} onClick={() => (lock ? lock() : setOpen(true))}><Icon n={icon} />{!(short && empty) && text}</button>{open && children(close)}</>;
+  return <><button type="button" ref={btn} class={`pk ${empty ? 'none' : ''}`} aria-haspopup="dialog" aria-label={`${label}: ${text}`} onPointerDown={tapStart} onClick={e => tapOk(e) && (lock ? lock() : setOpen(true))}><Icon n={icon} />{!(short && empty) && text}</button>{open && children(close)}</>;
 }
 
 // value — 'YYYY-MM-DD'; min — раніші дні недоступні; yearly — рік не показуємо (день народження)

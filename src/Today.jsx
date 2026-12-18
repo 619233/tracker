@@ -29,7 +29,7 @@ function HeroRing({ pct }) {
   return <div id="heroRing"><Ring size={104} pct={p} color="var(--day)" label={Math.round(p * 100) + '%'} fs={24} /></div>;
 }
 
-export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit, goToday, editHabits, rem }) {
+export function Today({ s, date, today, enter, update, editDay, setDay, onDeleted, toggleTheme, onHabit, goToday, editHabits, rem, water }) {
   const dark = s.settings.dark, dc = DAY_COLORS[dark ? 'dark' : 'light'], H = s.settings.habits, DAYS = tl('days'), SHORT = tl('short');
   const week = weekDates(date), wd = weekday(date), D = d => fullDay(s.days[d], H);
   const day = D(date), tasks = day.tasks;
@@ -126,7 +126,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
             })}
           </div>
         </section>
-        <StateCard day={day} edit={edit} N={s.settings.norm} />
+        <StateCard day={day} edit={edit} N={s.settings.norm} water={water} />
       </div></div>
     </div>
   );

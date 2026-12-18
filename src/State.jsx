@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { level, sleepLevel, stressLevel, sleepMax, clash, addEmo } from './calc.js';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
-import { buzz, bump } from './fx.js';
+import { buzz, bump, tapStart, tapOk } from './fx.js';
 import { Range } from './Range.jsx';
+import { Icon } from './icons.jsx';
+import { Sheet, TimeField } from './Picker.jsx';
 
 export const ENERGY = ['🚀', '⚡⚡⚡⚡', '⚡⚡⚡', '⚡⚡', '🪫'];   // індекс 0 = найбільше; максимум — ракета
 export const MOOD = ['😄', '🙂', '😐', '😕', '😞'];
@@ -14,10 +16,10 @@ export const fmt = n => String(+n.toFixed(2)).replace('.', locale().startsWith('
 // Повзунки стану за нормами N (settings.norm).
 // def — де стоїть повзунок, поки значення не вказано (у дані не пишеться, щоб не псувати середні)
 export const SL = N => ({
-  sleep: { lb: t('sleep'), min: 0, max: 12, step: 0.5, def: N.sleep, unit: t('u_h'), hint: v => (v > sleepMax(N) ? t('too_much') : t('norm_x', fmt(N.sleep))), col: v => sleepLevel(v, N) },
-  water: { lb: t('water'), min: 0, max: 4, step: 0.25, def: 1, unit: t('u_l'), hint: () => t('norm_x', fmt(N.water)), col: v => level(v / N.water) },
-  stress: { lb: t('stress'), min: 1, max: 10, step: 1, def: 3, unit: ' / 10', hint: () => t('limit_x', N.stress), col: v => stressLevel(v, N) },
-  energy: { lb: t('energy'), min: 1, max: 5, step: 1, def: 3, unit: '', hint: () => '', col: v => (v >= 4 ? 'var(--high)' : v === 3 ? 'var(--mid)' : 'var(--low)') },
+  sleep: { lb: t('sleep'), min: 0, max: 12, step: 0.5, def: N.sleep, unit: t('u_h'), col: v => sleepLevel(v, N) },
+  water: { lb: t('water'), min: 0, max: 4, step: 0.25, def: 1, unit: t('u_l'), col: v => level(v / N.water) },
+  stress: { lb: t('stress'), min: 1, max: 10, step: 1, def: 3, unit: ' / 10', col: v => stressLevel(v, N) },
+  energy: { lb: t('energy'), min: 1, max: 5, step: 1, def: 3, unit: '', col: v => (v >= 4 ? 'var(--high)' : v === 3 ? 'var(--mid)' : 'var(--low)') },
 });
 const num = (k, v) => (k === 'energy' ? ENERGY[5 - v] : fmt(v));
 
@@ -30,7 +32,7 @@ export const LIVE = N => ({
 });
 
 // Повзунок: показане число «доганяє» справжнє з уповільненням (~0,6 с), кожен крок мʼяко спалахує
-function Slider({ k, v, set, N }) {
+function Slider({ k, v, set, N, extra }) {
   const c = SL(N)[k], val = v ?? c.def, live = LIVE(N)[k], x = live.x(val), ico = live.ico(val);
   const [shown, setShown] = useState(val);
   const t = useRef({ cur: val, to: val, raf: 0 }), box = useRef(), lastX = useRef(x);
@@ -54,14 +56,44 @@ function Slider({ k, v, set, N }) {
     <div class="sl" ref={box} data-x={x}>
       <div class="h">
         <span><span key={ico} class="sic swap" id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
-        <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>} <small>{c.hint(val)}</small></span>
+        <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>}{extra}</span>
       </div>
       <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(val)} set={x => set(k, x)} />
     </div>
   );
 }
 
-export function StateCard({ day, edit, N }) {
+// Нагадування пити воду: дзвіночок біля води. Сервер (push.sql) шле «💧 …» кожні every год від from до to, поки не випито норму.
+// w = { rem: settings.waterRem (false | true — старе «так» | { every, from, to }), set, lock (гостю — замість аркуша) }
+const WDEF = { every: 2, from: '09:00', to: '21:00' };
+const wRule = w => ({ ...WDEF, ...(typeof w.rem === 'object' && w.rem) });
+// налаштування нагадування: в аркуші біля «Води» і розгорнуте в «Нормах»; close — згорнути / закрити
+export function WaterPanel({ w, close }) {
+  const on = !!w.rem, r = wRule(w);
+  const put = p => { const x = { ...r, ...p }; if (x.from >= x.to) [x.from, x.to] = [x.to, x.from]; w.set(x); };   // «з» завжди раніше за «до»
+  return <div class="wr">
+    <h3>💧 {t('water_rem')}</h3>
+    <div class="tags pk-q">{[1, 1.5, 2, 3].map(h => <button type="button" key={h} class={on && r.every === h ? 'on' : ''} aria-pressed={on && r.every === h} onClick={() => put({ every: h })}>{t('water_every', fmt(h))}</button>)}</div>
+    <div class="row2"><span>{t('w_from')}</span><TimeField label={t('w_from')} value={r.from} set={v => v && put({ from: v })} /></div>
+    <div class="row2"><span>{t('w_to')}</span><TimeField label={t('w_to')} value={r.to} set={v => v && put({ to: v })} /></div>
+    <p class="note">{t('water_rem_n')}</p>
+    {on ? <><button type="button" class="primary" onClick={close}>{t('done_btn')}</button>
+      <button type="button" class="ghost" onClick={() => { w.set(false); close(); }}>{t('water_off')}</button></>
+      : <button type="button" class="primary" onClick={() => { put({}); close(); }}>{t('water_on')}</button>}
+  </div>;
+}
+// дзвіночок праворуч (як у задач): увімкнено — видно інтервал; tap — аркуш або, в «Нормах», розгорнути панель (toggle)
+export function WaterBell({ w, toggle }) {
+  const [open, setOpen] = useState(false), on = !!w.rem, r = wRule(w);
+  return <>
+    <button type="button" class={`wbell ${on ? 'on' : ''}`} aria-haspopup={toggle ? undefined : 'dialog'} aria-expanded={toggle ? w.open : undefined}
+      aria-label={t('water_rem') + (on ? ': ' + t('water_every', fmt(r.every)) : '')} onPointerDown={tapStart}
+      onClick={e => tapOk(e) && (w.lock ? w.lock() : toggle ? toggle() : setOpen(true))}><Icon n="bell" />{on && fmt(r.every) + t('u_h')}</button>
+    {open && <Sheet title={t('water_rem')} onClose={() => setOpen(false)}><WaterPanel w={w} close={() => setOpen(false)} /></Sheet>}
+  </>;
+}
+
+export function StateCard({ day, edit, N, water }) {
   const MOOD_LB = tl('mood'), WELL_LB = tl('well'), EMO = tl('emo');
   const set = (k, v) => edit(d => { d[k] = v; });
   const pick = (k, i) => { edit(d => { d[k] = d[k] === i ? null : i; }); buzz(); bump(`[data-k=${k}][data-v="${i}"]`); };   // повторний тап — зняти
@@ -79,7 +111,7 @@ export function StateCard({ day, edit, N }) {
   );
   return (
     <section class="card o4"><h2>{t('state')}</h2>
-      {['sleep', 'water', 'stress', 'energy'].map(k => <Slider key={k} k={k} v={day[k]} set={set} N={N} />)}
+      {['sleep', 'water', 'stress', 'energy'].map(k => <Slider key={k} k={k} v={day[k]} set={set} N={N} extra={k === 'water' && water && <WaterBell w={water} />} />)}
       <div class="sub-h">{t('mood')} · <b>{day.mood != null ? MOOD_LB[day.mood] : t('not_chosen')}</b></div>
       {chips('mood', MOOD, MOOD_LB)}
       <div class="tags" aria-label={t('emotions')}>
