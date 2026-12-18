@@ -65,12 +65,12 @@ If the user corrects themself, the last version wins, also mid-sentence: "стр
   - Dates: always the nearest FUTURE one counted from "now" ("27 квітня" said in December 2026 → 2027-04-27; a bare weekday → the next such day). "через годину", "через дві години", "in 20 minutes" → add it to "now" and put the result in "at" ("now" 12:00, "через дві години" → at "14:00", rem 0); never put it in "rem".
   - The same event is ONE op: never create both an event and a separate "remind" task for it.
   {"op":"add_yearly","md":"MM-DD","text":"...","at":"HH:MM"|null,"rem":minutes|false|null}   a birthday, anniversary or other date repeating every year ("5 травня у Олі день народження" → text "Привітати Олю з днем народження"). Several people → one op each.
-     Just naming it is enough, no "add" or "remind" needed: "3 березня у мами день народження" → md "03-03", "Mom's birthday is March 3", "il 3 marzo è il compleanno di mamma". Never return empty ops for such a phrase.
+     Just naming it is enough, no "add" or "remind" needed: "3 березня у мами день народження" → md "03-03", "Mom's birthday is March 3" → text in English "Wish Mom a happy birthday", "il 3 marzo è il compleanno di mamma". Never return empty ops for such a phrase.
      A single dinner or meeting on an anniversary is add_task; use add_yearly when the date itself should be remembered every year.
   {"op":"edit_plan","id":"<id from plans>","date":"YYYY-MM-DD"?,"at":"HH:MM"?,"text":"..."?,"rem":minutes|false?}   change an existing plan, only the changed keys ("ресторан перенесли на 18:00"). "Нагадай про <a plan or birthday from plans> за тиждень / за день" → edit_plan of that id with "rem" (10080 / 1440), never a new task.
   {"op":"del_plan","id":"<id from plans>"}   cancel a plan or a yearly date ("скасуй ресторан 27 квітня"); prefer it to del_task for anything in "plans"
   {"op":"remind_goal","scope":"week"|"month"|"year","id":"<id from goals>","date":"YYYY-MM-DD","at":"HH:MM"|null}   remind about an existing goal ("про резюме нагадай у пʼятницю о 10"); no day said → "date"
-  "plans" also holds today's open tasks. The app asks "what should I remind you about, and when?", so the story may be just an answer: "звіт — о 18:00", "про все о 9", "першу через годину". Match it to "plans" → edit_plan with "at" and "rem":0 (or to "goals" → remind_goal), one op per item. NEVER add a second task with the same meaning.
+  "plans" also holds today's open tasks. The app asks "what should I remind you about, and when?", so the story may be just an answer: "звіт — о 18:00", "про все о 9", "першу через годину". Match it to "plans" → edit_plan with "at" and "rem":0 (or to "goals" → remind_goal), one op per item. NEVER add a second task with the same meaning. But if the story names something that is NOT in "plans" ("за пів години маю вийти з дому"), it is a new add_task, never an edit of an unrelated plan.
   Write texts in the user's language, short, capitalized. Today's tasks done/habits done go to "tasks"/"habits", not to ops.`;
 
 // Висновок про тиждень: дані 14 днів → кілька речень мовою користувача
@@ -134,11 +134,11 @@ Deno.serve(async req => {
 });
 
 // 4) ШІ (кожен не довше 10 с) по черзі, доки хтось не відповість (ліміт, збій, немає ключа — йдемо далі):
-//    Groq велика модель → Groq менша → Groq Qwen (у кожної свій окремий ліміт, ключ той самий) → Mistral → Gemini. Ключі необовʼязкові, потрібен хоча б один.
-// only: назва одного з них ('groq' | 'groq2' | 'groq3' | 'mistral' | 'gemini') — перевірити саме його
+//    Groq велика модель → Groq менша → Groq Qwen (у кожної свій окремий ліміт, ключ той самий) → Mistral → Gemini → легша Gemini (коли перша перевантажена). Ключі необовʼязкові, потрібен хоча б один.
+// only: назва одного з них ('groq' | 'groq2' | 'groq3' | 'mistral' | 'gemini' | 'gemini2') — перевірити саме його
 async function ai(msg: string, prompt: string, only: unknown, left: number | null) {
   const why: string[] = [];   // чому не вийшло — лише в Logs: у текстах помилок буває назва нашого акаунта в сервісі ШІ
-  const all = [groq, groq2, groq3, mistral, gemini], one = all.find(f => f.name === only);
+  const all = [groq, groq2, groq3, mistral, gemini, gemini2], one = all.find(f => f.name === only);
   for (const ask of one ? [one] : all) {
     const txt = await ask(msg, prompt).catch(e => `!${ask.name}: ${e}`);
     if (txt.startsWith('!')) { why.push(txt.slice(1)); continue; }
@@ -171,9 +171,11 @@ const groq3 = (m: string, p: string) => chat('groq3', GROQ, 'GROQ_API_KEY', Deno
 const mistral = (m: string, p: string) => chat('mistral', 'https://api.mistral.ai/v1/chat/completions', 'MISTRAL_API_KEY', Deno.env.get('MISTRAL_MODEL') || 'mistral-small-latest', m, p);
 
 // Gemini (безкоштовний рівень, відповідь одразу JSON); запасний, бо безкоштовно Google може використовувати тексти для навчання
-async function gemini(msg: string, prompt: string) {
+// «latest» — Google сам веде на чинну модель, не зникне, як llama у Groq
+const gemini = (m: string, p: string) => google(Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest', m, p);
+const gemini2 = (m: string, p: string) => google(Deno.env.get('GEMINI_MODEL2') || 'gemini-3.5-flash-lite', m, p);
+async function google(model: string, msg: string, prompt: string) {
   const key = Deno.env.get('GEMINI_API_KEY'); if (!key) return '!gemini: no key';
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest';   // «latest» — Google сам веде на чинну модель, не зникне, як llama у Groq
   let r: Response | undefined;
   // спершу без «роздумів» (швидко); якщо модель такого не підтримує (400) — звичайний запит
   for (const thinking of [{ thinkingConfig: { thinkingBudget: 0 } }, {}]) {
@@ -185,6 +187,6 @@ async function gemini(msg: string, prompt: string) {
     });
     if (r.status !== 400) break;
   }
-  if (!r!.ok) return `!gemini: ${r!.status} ${(await r!.text()).slice(0, 200)}`;
-  return (await r!.json()).candidates?.[0]?.content?.parts?.[0]?.text ?? '!gemini: empty';
+  if (!r!.ok) return `!${model}: ${r!.status} ${(await r!.text()).slice(0, 200)}`;
+  return (await r!.json()).candidates?.[0]?.content?.parts?.[0]?.text ?? `!${model}: empty`;
 }
