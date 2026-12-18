@@ -136,11 +136,11 @@ Deno.serve(async req => {
 });
 
 // 4) ШІ (кожен не довше 10 с) по черзі, доки хтось не відповість (ліміт, збій, немає ключа — йдемо далі):
-//    Groq велика модель → Groq менша → Groq Qwen (у кожної свій окремий ліміт, ключ той самий) → Mistral → Gemini → легша Gemini (коли перша перевантажена). Ключі необовʼязкові, потрібен хоча б один.
-// only: назва одного з них ('groq' | 'groq2' | 'groq3' | 'mistral' | 'gemini' | 'gemini2') — перевірити саме його
+//    Groq велика модель → Groq менша → Groq Qwen (у кожної свій окремий ліміт, ключ той самий) → Cloudflare → Gemini → легша Gemini (коли перша перевантажена). Ключі необовʼязкові, потрібен хоча б один.
+// only: назва одного з них ('groq' | 'groq2' | 'groq3' | 'cloudflare' | 'gemini' | 'gemini2') — перевірити саме його
 async function ai(msg: string, prompt: string, only: unknown, left: number | null) {
   const why: string[] = [];   // чому не вийшло — лише в Logs: у текстах помилок буває назва нашого акаунта в сервісі ШІ
-  const all = [groq, groq2, groq3, mistral, gemini, gemini2], one = all.find(f => f.name === only);
+  const all = [groq, groq2, groq3, cloudflare, gemini, gemini2], one = all.find(f => f.name === only);
   for (const ask of one ? [one] : all) {
     const txt = await ask(msg, prompt).catch(e => `!${ask.name}: ${e}`);
     if (txt.startsWith('!')) { why.push(txt.slice(1)); continue; }
@@ -161,7 +161,8 @@ async function chat(name: string, url: string, keyName: string, model: string, m
       messages: [{ role: 'system', content: prompt }, { role: 'user', content: msg }] }),
   });
   if (!r.ok) return `!${name}: ${r.status} ${(await r.text()).slice(0, 200)}`;
-  return (await r.json()).choices?.[0]?.message?.content ?? `!${name}: empty`;
+  const c = (await r.json()).choices?.[0]?.message?.content ?? `!${name}: empty`;
+  return typeof c === 'string' ? c : JSON.stringify(c);   // Cloudflare у режимі JSON може віддати вже готовий обʼєкт
 }
 const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 // Groq (безкоштовно; ліміти окремі для кожної моделі — тому три моделі з одним ключем)
@@ -169,8 +170,11 @@ const groq = (m: string, p: string) => chat('groq', GROQ, 'GROQ_API_KEY', Deno.e
 const groq2 = (m: string, p: string) => chat('groq2', GROQ, 'GROQ_API_KEY', Deno.env.get('GROQ_MODEL2') || 'openai/gpt-oss-20b', m, p);
 // без «роздумів» — швидше й менше токенів із денного ліміту
 const groq3 = (m: string, p: string) => chat('groq3', GROQ, 'GROQ_API_KEY', Deno.env.get('GROQ_MODEL3') || 'qwen/qwen3.8-27b', m, p, { reasoning_effort: 'none' });
-// Mistral (безкоштовний план «Experiment»: тексти можуть іти на навчання моделі, тому він після Groq)
-const mistral = (m: string, p: string) => chat('mistral', 'https://api.mistral.ai/v1/chat/completions', 'MISTRAL_API_KEY', Deno.env.get('MISTRAL_MODEL') || 'mistral-small-latest', m, p);
+// Cloudflare Workers AI (безкоштовно 10 000 «нейронів» на день, далі просто помилка — йдемо до Gemini); та сама велика модель, що й у Groq
+const cloudflare = (m: string, p: string) => {
+  const id = Deno.env.get('CLOUDFLARE_ACCOUNT_ID'); if (!id) return Promise.resolve('!cloudflare: no account id');
+  return chat('cloudflare', `https://api.cloudflare.com/client/v4/accounts/${id}/ai/v1/chat/completions`, 'CLOUDFLARE_AI_TOKEN', Deno.env.get('CLOUDFLARE_MODEL') || '@cf/openai/gpt-oss-120b', m, p, { reasoning_effort: 'low' });
+};
 
 // Gemini (безкоштовний рівень, відповідь одразу JSON); запасний, бо безкоштовно Google може використовувати тексти для навчання
 // «latest» — Google сам веде на чинну модель, не зникне, як llama у Groq
