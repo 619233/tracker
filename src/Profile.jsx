@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACCENTS } from './theme.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { newId, defHabits } from './store.js';
-import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, NEW_HABIT } from './i18n.js';
+import { t, tl, LANGS, LANG_LB, locale, HABIT_ICONS, NEWER_ICONS, NEW_HABIT } from './i18n.js';
 import { fmt } from './State.jsx';
 import { Range } from './Range.jsx';
 import { isoDate, seasonOf, isSouth } from './calc.js';
@@ -108,11 +108,18 @@ function Remind({ st, update, email, perm, pushed, setRemind }) {
 }
 
 // перший символ (з урахуванням складених емодзі на кшталт 🧘‍♀️)
+// перше малювання 48 емодзі довге: готуємо їх заздалегідь, щоб список іконок відкривався без затримки
+function warmIcons() {
+  canDraw('🦷');
+  const c = document.createElement('canvas').getContext('2d'); if (!c) return;
+  c.font = '22px ' + getComputedStyle(document.body).fontFamily; c.fillText(HABIT_ICONS.join(''), 0, 22);
+}
 // вибір іконки звички: тап по готовій — і панель закрилась; нижче можна вставити свій емодзі
 function IconPick({ value, set }) {
-  const box = useRef(); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
+  // перевірка малюнка повільна (48 штук підвішували телефон), тож лише одна: є 🦷 — є й решта новіших
+  const box = useRef(), fresh = canDraw('🦷'); useEffect(() => box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
   return <div class="icons" ref={box} role="group" aria-label={t('habit_emoji')}>
-    <div>{HABIT_ICONS.filter(canDraw).map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
+    <div>{HABIT_ICONS.filter(e => fresh || !NEWER_ICONS.includes(e)).map(e => <button type="button" key={e} class={e === value ? 'on' : ''} aria-pressed={e === value} onClick={() => set(e)}>{e}</button>)}</div>
     <label>{t('habit_own')}<input onInput={e => { const v = first(e.currentTarget.value); if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v)) set(v); else e.currentTarget.value = ''; }} /></label>
   </div>;
 }
@@ -330,6 +337,7 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
   const now = { habits: st.habits.length, regular: st.regular.length || '', season: oo(st.season), voice: st.voice.off ? oo(false) : t('v_n', st.voice.v + 1),
     remind: oo(notifyPerm === 'granted' && (st.remind || !st.quiet)), look: LANG_LB[LANGS.indexOf(st.lang)] };
   const wide = useWide(), cur = sec || (wide ? 'habits' : null), title = k => k === 'app' ? [t('app'), againT && t('app_tour'), againN && t('app_news')].filter(Boolean).join(', ') : t(TITLE[k]);
+  useEffect(() => { if (cur !== 'habits') return; const tm = setTimeout(warmIcons, 400); return () => clearTimeout(tm); }, [cur]);
   const h1 = useRef(); useEffect(() => { if (sec && !wide) h1.current?.focus({ preventScroll: true }); }, [sec]);
   const menu = <div class="menu">{MENU.map(([g, keys]) => <section key={g}>{g && <h3 class="grp">{t(g)}</h3>}<div class="card">
     {keys.filter(k => k !== 'account' || sync.st !== 'off').map(k => (
