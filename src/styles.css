@@ -668,6 +668,10 @@ button.msg.saved:hover{background:var(--soft)}
 .msg.ops .acts .yes{background:var(--acc);color:var(--card);font-weight:700}
 /* асистент: рядки однієї відповіді + «Скасувати»; лічильник ШІ в заголовку */
 .rows{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.rows.talk{max-width:85%;background:var(--card);border-radius:16px;border-bottom-left-radius:4px;box-shadow:var(--shadow);padding:10px 12px}
+.rows.talk p{margin:0 0 6px;font-size:14px;line-height:1.45;white-space:pre-line}
+.rows .mst{font-size:13px;font-weight:600;padding:2px 4px}
+.chat .more{align-self:flex-start;border:0;border-radius:12px;padding:8px 14px;font:inherit;font-size:13px;background:var(--soft);color:var(--text);cursor:pointer}
 .rows.off .msg.saved{opacity:.45;text-decoration:underline 1px;text-underline-offset:calc(-.5ex - .5px);text-decoration-skip-ink:none}
 .fbk{align-self:flex-start;border:0;background:none;color:var(--sub);font:inherit;font-size:12px;padding:6px 4px;text-decoration:underline;text-underline-offset:3px;border-radius:8px;cursor:pointer}
 .fbk:hover{color:var(--text)}

@@ -54,6 +54,10 @@ describe('асистент: відповідь ШІ і запис у день', 
       .toEqual({ ...E, water: 1.25, well: 2, emo: ['тривога'], tasks: ['t1'] });
     expect(clean(null, ctx)).toEqual(E);
   });
+  it('число стресу — не емоція «стрес»; без числа емоція лишається', () => {
+    expect(clean({ stress: 8, emo: ['втома', 'стрес'] }, ctx)).toEqual({ ...E, stress: 8, emo: ['втома'] });
+    expect(clean({ emo: ['стрес'] }, ctx)).toEqual({ ...E, emo: ['стрес'] });
+  });
   it('applyDay: поля, емоції без суперечностей, задачі, звички, думка', () => {
     const d = { tasks: [{ id: 't1', text: 'a', done: false }], emo: ['спокій'], thought: 'перша' };
     const got = applyDay(d, clean({ sleep: 7, mood: 2, emo: ['тривога'], tasks: ['t1'], habits: ['h2'], thought: 'друга' }, ctx));

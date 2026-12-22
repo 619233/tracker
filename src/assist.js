@@ -6,6 +6,7 @@ import { EMO_KEYS } from './i18n.js';
 import { iconFor } from './habitIcon.js';
 import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
+import { cleanReply, cleanTalk, onlyNothing } from './talk.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
 //              tasks:[id виконаних], habits:[id виконаних], thought } — чого не сказано, того немає (null / []).
@@ -24,10 +25,14 @@ export function clean(r, ctx) {
   for (const [k, [a, b, s]] of Object.entries(NUMS)) if (typeof r[k] === 'number' && isFinite(r[k])) o[k] = clamp(Math.round(r[k] / s) * s, a, b);
   for (const k of ['mood', 'well']) if (Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 4) o[k] = r[k];
   const ids = (l, all) => (Array.isArray(l) ? all.map(x => x.id).filter(id => l.includes(id)) : []);
-  o.emo = ids(r.emo, EMO_KEYS.map(id => ({ id })));
+  o.emo = ids(r.emo, EMO_KEYS.map(id => ({ id }))).filter(e => e !== 'стрес' || o.stress == null);   // «стрес вісім» — це рівень, а не емоція
   o.tasks = ids(r.tasks, ctx.tasks); o.habits = ids(r.habits, ctx.habits);
-  if (typeof r.thought === 'string' && r.thought.trim()) o.thought = r.thought.trim().slice(0, 500);
+  // саме «нічого не зробила» — не думка дня
+  if (typeof r.thought === 'string' && r.thought.trim() && !onlyNothing(r.thought)) o.thought = r.thought.trim().slice(0, 500);
   o.ops = cleanOps(r.ops, ctx);
+  // тепла відповідь і вчорашні задачі, про які сказано, що вони зроблені
+  const reply = cleanReply(r.reply), yd = ids(r.yesterday_done, ctx.yesterday || []);
+  if (reply) o.reply = reply; if (yd.length) o.ydone = yd;
   return o;
 }
 
@@ -189,6 +194,14 @@ export function setRemind(n, x, today) {
   if (findPlan(n, x.id)) savePlan(n, { id: x.id, text: x.text, date: x.date, at: x.at || null, rem: x.at ? 0 : null }, today);
 }
 
+// Зроблене сьогодні поза списком («прибрала в кімнаті») — це факт, а не прохання: записуємо одразу, як сон чи настрій, а не чекаємо «Так».
+// Раніше воно лежало в картці «Зробити?» і губилося, якщо її не помітити. Скасувати можна разом з усім.
+export function takeWins(r, date, mkId) {
+  const w = r.ops.filter(o => o.op === 'add_task' && o.done && o.date === date);
+  if (w.length) { r.ops = r.ops.filter(o => !w.includes(o)); r.wins = w.map(o => ({ id: mkId(), text: o.text })); }
+  return r;
+}
+
 // Записує результат у день d (мутує). Повертає ключі полів, які змінились — для рядків «✓ …».
 export function applyDay(d, r) {
   const got = [];
@@ -196,6 +209,11 @@ export function applyDay(d, r) {
   if (r.emo.length) { d.emo = r.emo.reduce(addEmo, d.emo || []); got.push('emo'); }
   if (r.tasks.length) { (d.tasks || []).forEach(t => { if (r.tasks.includes(t.id)) t.done = true; }); got.push('tasks'); }
   if (r.habits.length) { d.habits ??= {}; r.habits.forEach(id => { d.habits[id] = true; }); got.push('habits'); }
+  if (r.wins?.length) {
+    d.tasks ??= [];
+    r.wins.forEach(w => { const x = d.tasks.find(y => same([y], w.text)); if (!x) d.tasks.push({ ...w, done: true }); else { w.id = x.id; w.was = x.done; x.done = true; } });   // така вже є в списку — відмічаємо її
+    got.push('wins');
+  }
   if (r.thought) { d.thought = d.thought ? d.thought + '\n' + r.thought : r.thought; got.push('thought'); }
   return got;
 }
@@ -204,6 +222,7 @@ export function applyDay(d, r) {
 export function undoDay(d, r, prev, keys) {
   for (const k of keys) {
     if (k === 'tasks') (d.tasks || []).forEach(x => { if (r.tasks.includes(x.id)) x.done = !!prev.tasks?.find(y => y.id === x.id)?.done; });
+    else if (k === 'wins') r.wins.forEach(w => { if (w.was == null) d.tasks = (d.tasks || []).filter(x => x.id !== w.id); else { const x = (d.tasks || []).find(y => y.id === w.id); if (x) x.done = w.was; } });
     else if (k === 'habits') r.habits.forEach(id => { if (d.habits) d.habits[id] = !!prev.habits?.[id]; });
     else if (k === 'thought') d.thought = (d.thought || '').replace((prev.thought ? '\n' : '') + r.thought, () => '').replace(/^\n/, '');
     else if (prev[k] === undefined) delete d[k]; else d[k] = prev[k];
@@ -226,13 +245,62 @@ async function callAI(body) {
   return { why: 'error' };
 }
 
+// Зайве від ШІ: думка, що повторює щойно записані справи, і самопочуття, виведене лише з настрою (said — попередня репліка асистента: «Як почуваєшся?» — «погано»)
+const BODY = ['голов', 'спин', 'живіт', 'живот', 'горл', 'горло', 'нежит', 'насморк', 'кашел', 'кашл', 'нудит', 'тошнит', 'зноб', 'озноб', 'ниет', 'ниє', 'стомл', 'сил(?!ь)', 'виспа', 'выспа', 'ache', 'pain', 'sore', 'cough', 'exhaust', 'dolor', 'tosse', 'nausea'];
+// звичку ШІ впізнає й без її назви: «finito un libro» — це «Читання»
+const KIN = [['чит', 'книг', 'read', 'book', 'libr', 'legg', 'lett'], ['гуля', 'прогул', 'walk', 'passegg', 'cammin']];
+// ті самі звички, коли ШІ записав їх справою: тут лише дієслова («Купити книгу» — не читання)
+const KIN_DID = [['чита', 'почита', 'прочита', 'дочита', 'read(?!y)', 'legg'], ['гуля', 'погуля', 'прогул', 'вигул', 'выгул', 'пішки', 'пешком', 'walk', 'passegg', 'cammin']];
+const SMALL = new Set('сьогодні сегодня today oggi потім потом ще ещё вже уже нарешті наконец the and una uno del for'.split(' '));
+const stems = s => (low(s).match(/[\p{L}ʼ]{3,}/gu) || []).filter(w => !SMALL.has(w)).map(w => w.slice(0, 5));   // 5, щоб akin бачив, що слово коротке
+// «пили» — «пити», «їли» — «їсти»: у коротких слів спільний лише початок
+const akin = (a, b) => a.slice(0, 4) === b.slice(0, 4) || (a.length < 5 && b.length < 5 && (a.slice(0, 2) === b.slice(0, 2) || (a[0] === 'ї' && b[0] === 'ї')));
+// емоція, про яку людина не сказала («посварилась» → «злість»), — здогад ШІ. EMO_WORDS — слова запасних правил, тут ще ширше, щоб не загубити сказаного.
+// shortcut: за коренями слів; емоцію, названу зовсім незвично, не запишемо — її легко додати дотиком
+const EMO_MORE = {
+  'спокій': ['умиротвор', 'peace', 'seren', 'розслаб', 'расслаб', 'relax', 'rilass'], 'радість': ['щасл', 'счаст', 'кайф', 'раді(?!о)', 'радую', 'порад', 'захват', 'восторг', 'задовол', 'доволь', 'доволен', 'приємн', 'приятн', 'смія', 'смея', 'glad', 'excited', 'delight', 'enjoy', 'proud', 'laugh', 'entusiast', 'divert', 'fier[oa]', 'risat'],
+  'вдячність': ['дяку', 'спасиб', 'thank', 'grazie', 'ringrazi'], 'натхнення': ['мотив', 'надих', 'воодуш', 'окрил', 'inspir', 'motivat', 'ispir'],
+  'втома': ['вимот', 'вимуч', 'виснаж', 'замуч', 'замор', 'вымот', 'вымуч', 'измот', 'измуч', 'сил(?!ьн)', 'виспа', 'выспа', 'невисп', 'недосп', 'сонн', 'нулі', 'нуле', 'вигор', 'выгор', 'розбит', 'разбит', 'ледве', 'еле', 'drain', 'worn', 'sleepy', 'exhaust', 'burn', 'energy', 'esaust', 'sfinit', 'distrutt', 'a terra', 'assonnat'],
+  'тривога': ['бою', 'страх', 'страш', 'панік', 'паніч', 'паник', 'мандраж', 'неспок', 'беспок', 'nerv', 'scared', 'afraid', 'panic', 'fear', 'paura', 'agitat'], 'стрес': ['stress', 'напруж', 'напряж', 'overwhelm', 'pressure', 'tense', 'tes[oa](?!\\p{L})'],
+  'сум': ['засмут', 'смут', 'плак', 'плач', 'розплак', 'заплак', 'расплак', 'сльоз', 'слез', 'слёз', 'туга', 'тоск', 'печал', 'розстро', 'расстро', 'розчаров', 'разочар', 'депрес', 'unhappy', 'cry', 'cried', 'tears', 'upset', 'down(?!\\p{L})', 'depress', 'heartbr', 'piang', 'pianto', 'lacrim', 'delus', 'giù'],
+  'злість': ['злюс', 'злиш', 'злит', 'злил', 'злят', 'злюч', 'злост', 'розізли', 'роззли', 'разозл', 'обозл', 'розлю', 'лють', 'гнів', 'гнев', 'серджу', 'сержу', 'розсерд', 'рассерд', 'драту', 'раздраж', 'біси', 'вибіс', 'выбес', 'взбес', 'агрес', 'ненавид', 'mad(?!\\p{L})', 'anger', 'furious', 'irritat', 'aggress', 'rabbia', 'arrabb', 'incazz', 'furios'],
+  'самотність': ['самоті', 'одиноч', 'alone', 'loneli', 'solitar', 'da sol[oa]'] };
+export function tidy(r, text, ctx) {
+  // коротке «так, дуже» — відповідь на питання асистента, тож зважаємо й на нього
+  const said = text.trim().split(/\s+/).length <= 4 ? low(ctx.said || '') : '', felt = `${low(text)} ${said}`;
+  r.emo = r.emo.filter(e => has(felt, [...EMO_WORDS[e], ...EMO_MORE[e]]));
+  if (r.well >= 2 && !has(said, [...WELL_KEY, 'ti senti']) && ![WELL_KEY, SICK, BODY, WELL_WORDS[3].filter(w => w !== 'пога')].some(l => has(low(text), l))) delete r.well;
+  for (const o of r.ops.filter(o => o.op === 'add_task' && o.done && o.date === ctx.date)) {
+    // звичка з числом («10 000 кроків») потребує саме цієї кількості — її не чіпаємо
+    const i = KIN_DID.findIndex(k => has(low(o.text), k)), h = i >= 0 && ctx.habits.find(h => has(low(h.n), KIN[i]) && !/\d/.test(h.n)); if (!h) continue;
+    r.ops = r.ops.filter(x => x !== o); if (!r.habits.includes(h.id)) r.habits.push(h.id);
+    if (stems(o.text).length > 2 && !r.thought) r.thought = o.text;   // «гуляли з подругою в парку»: подробиці не губимо
+  }
+  if (r.thought) {
+    const done = [...r.ops.filter(o => o.op === 'add_task' && o.done).map(o => o.text), ...ctx.tasks.filter(x => r.tasks.includes(x.id)).map(x => x.text)].map(stems);
+    const kin = KIN.filter(k => ctx.habits.some(h => r.habits.includes(h.id) && has(low(h.n), k)));
+    const twice = s => { const w = stems(s); return w.length && (done.some(d => w.every(x => d.some(y => akin(x, y)))) || (w.length <= 3 && kin.some(k => has(low(s), k)))); };
+    const left = (r.thought.match(/[^.!?…\n]+[.!?…\n]*/gu) || []).filter(s => !twice(s)).join('').trim();
+    if (left) r.thought = left; else delete r.thought;
+  }
+  return r;
+}
+
 // ШІ, а якщо не вийшло — правила. «Вчора теж читав» ШІ часто пропускає — тоді звички за вчора знаходимо самі.
 export async function understand(text, lang, ctx) {
   const { res, why } = await callAI({ text, lang, ...ctx });
-  const r = clean(why ? parseRules(text, ctx) : res, ctx);
+  // з «нічого не зробила» ШІ повторно записує справи, які бачить у дні, — лишаємо саму відповідь
+  const r = clean(why ? parseRules(text, ctx) : onlyNothing(text) ? { reply: res?.reply } : res, ctx);
+  if (!why) tidy(r, text, ctx);
   if (!r.ops.some(o => o.op === 'habit_done')) r.ops.push(...yesterday(text, ctx));
   r.habits = r.habits.filter(id => !r.ops.some(o => o.op === 'habit_done' && o.id === id));   // «вчора читав» — не сьогоднішня відмітка
   return { r, why };
+}
+
+// Репліка розмови: окремий короткий режим функції. body — про день і попередні репліки, open — вчорашні незроблені задачі
+export async function talk(body, open) {
+  const { res, why } = await callAI({ mode: 'chat', ...body });
+  return { r: why ? null : cleanTalk(res, open, body.last, body.text), why };
 }
 
 // звички, названі в частині речення зі словом «вчора» / «yesterday» → зміна «виконано вчора» (на картці «Так / Ні»)
@@ -254,6 +322,7 @@ export async function aiAdvice(mode, data, lang) {
 // Відповідь на «ще бракує: стрес, енергія…»: якщо прості правила знайшли ВСІ ці поля — ШІ не потрібен (економимо ліміт)
 export function rulesCover(keys, text, ctx) {
   if (isCommand(text)) return null;   // «стрес 3 і додай задачу…» — прохання правила загубили б
+  if (!onlyFields(text)) return null;       // «стрес 3, а ще прибрала кухню» — кухня загубилася б
   const r = clean(parseRules(text, ctx), ctx);
   return keys.every(k => r[k] != null) ? r : null;
 }
@@ -268,6 +337,7 @@ export function quickAnswer(key, text, ctx) {
     return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null) || p.tasks.length || p.habits.length ? null : clean({ thought: text.trim().slice(0, 500) }, ctx);
   }
   if (text.trim().split(/\s+/).length > 4) return null;   // довга відповідь — це вже розповідь
+  if (!onlyFields(text)) return null;
   const r = clean(parseRules(`${ASK_WORD[key]} ${text}`, ctx), ctx);
   return r[key] != null ? r : null;
 }
@@ -374,6 +444,16 @@ const fields = parts => parts.flatMap(p => {
   }
   return [...out, p.slice(from)];
 });
+
+// чи є в тексті самі лише поля дня: кожне довше слово — назва поля, число, рівень чи емоція. Думку (все після слова «думка») не чіпаємо
+const FILL = ['сьогодн', 'сегодн', 'today', 'oggi', 'десь', 'приблизно', 'майже', 'загалом', 'дуже', 'очень', 'very', 'molto', 'about', 'around', 'circa', 'трохи', 'годин', 'час(ов|а|ів)?(?!\\p{L})', 'hour', 'хвилин', 'минут', 'minut', 'було', 'була', 'было', 'была', 'were', 'level', 'рівень', 'уровень', 'livello', 'думаю', 'мабуть', 'наверное', 'maybe', 'forse', 'тобто', 'себе', 'собі', 'sento', 'почуваюс'];
+const KNOWN = [...FIELD.flatMap(f => f[1]), ...MOOD_KEY, ...WELL_KEY, ...WORDS, ...LITRE, ...GLASS, ...Object.values(EMO_WORDS).flat(), ...Object.keys(WORDNUM), ...MEH, ...FILL];
+export const onlyFields = text => {
+  const s = low(text), th = s.match(rx(['думка', 'thought', 'мысль', 'pensiero']));
+  return (th ? s.slice(0, th.index) : s).split(/[^\p{L}ʼ]+/u).every(w => w.length < 4 || has(w, KNOWN));
+};
+// у репліці є щось для трекера (число дня чи прохання) — це не просто розмова
+export const isFact = (text, ctx) => { const r = parseRules(text, ctx); return isCommand(text) || Object.keys(NUMS).some(k => r[k] != null); };
 
 export function parseRules(text, ctx) {
   const r = { emo: [], tasks: [], habits: [] };
