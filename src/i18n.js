@@ -54,6 +54,7 @@ const D = {
   as_tell: ['Дякую, що розповідаєш. А що ще було сьогодні?', 'Спасибо, что рассказываешь. А что ещё было сегодня?', 'Thanks for telling me. What else happened today?', 'Grazie che me lo racconti. Cos’altro è successo oggi?'],
   as_did: ['А проте сьогодні вже є: {0}. Це не «нічого».', 'А ведь сегодня уже есть: {0}. Это не «ничего».', 'Still, today already has: {0}. That’s not “nothing”.', 'Eppure oggi c’è già: {0}. Non è «niente».'],
   as_feel: ['Як ти почуваєшся?', 'Как ты себя чувствуешь?', 'How are you feeling?', 'Come ti senti?'],
+  as_open: ['Хочеш розповісти більше?', 'Хочешь рассказать больше?', 'Do you want to tell me more?', 'Vuoi raccontarmi di più?'],
   as_quiet: ['Такі дні теж потрібні. Як ти почуваєшся?', 'Такие дни тоже нужны. Как ты себя чувствуешь?', 'Days like this are needed too. How are you feeling?', 'Servono anche giorni così. Come ti senti?'],
   as_tmrw: ['Розкажеш завтра, як пройде день?', 'Расскажешь завтра, как пройдёт день?', 'Will you tell me tomorrow how the day goes?', 'Mi racconti domani come va la giornata?'],
   as_talk_err: ['Зараз не виходить відповісти. Спробуй трохи пізніше 🙂', 'Сейчас не получается ответить. Попробуй чуть позже 🙂', 'I can’t reply right now. Try again a bit later 🙂', 'Ora non riesco a rispondere. Riprova tra poco 🙂'],

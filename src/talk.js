@@ -65,8 +65,17 @@ export const noAsk = text => parts(text).filter(x => !x.includes('?')).join('').
 const GLAD = /(^|[.!?…,]\s*)(?:я\s+)?(?:(?:дуже|так|очень)\s+)?(?:рада|радий|рад)(,?\s+)(що|чути|бачити|что|слышать|видеть)(?!\p{L})/giu;
 const noGender = s => s.replace(GLAD, (m, a, b, c) => { const w = /^(что|слышать|видеть)$/i.test(c) ? 'приятно' : 'приємно'; return a + (/,\s*$/.test(a) ? w : w[0].toUpperCase() + w.slice(1)) + b + c; });
 export const parts = s => s.match(/[^.!?…]+[.!?…]*/gu) || [];
+// «ви з мамою», «вы вдвоём» — двоє людей, а не ввічливе звертання
+const WITH = 'мам|матус|тат|пап|батьк|родител|брат|сестр|подру|друз|друг|бабус|бабуш|дідус|дедуш|дочк|донь|дочер|сином|сыном|чолові|мужем|дружин|женой|хлопц|парн|дівч|девуш|колег|коллег|сусід|сосед|дітьми|детьми|ним(?!\\p{L})|нею(?!\\p{L})|ней(?!\\p{L})|ними(?!\\p{L})';
+const TWO = new RegExp(`(?<!\\p{L})[Вв][иы]\\s+(?:(?:зі|із|з|со|с)\\s+(?:(?:сво|тво)\\p{L}+\\s+)?(?:${WITH}|\\p{Lu})|обоє|обидв|оба(?!\\p{L})|обе(?!\\p{L})|[ву]?двох(?!\\p{L})|вдво[её]м)`, 'u');
 // речення на «ви / вы» прибираємо; не лишилось нічого — null, і застосунок скаже своє
-const noFormal = s => parts(s).filter(x => !/(?<!\p{L})(ви|вы|вас|вам|вами|ваш\p{L}*)(?!\p{L})/iu.test(x)).join('').trim();
+const noFormal = s => parts(s).filter(x => TWO.test(x) || !/(?<!\p{L})(ви|вы|вас|вам|вами|ваш\p{L}*)(?!\p{L})/iu.test(x)).join('').trim();
+// «Ти ще злюсь» — ШІ переписав слово людини, не змінивши особи: злість виправляємо (MAD), речення з іншим таким дієсловом (ME) прибираємо
+const ME = /(?<!\p{L})(ти|ты)((?:\s+(?:ще|досі|так|зараз|все|всё|ещё|еще|й|дуже|сейчас|до сих пор|очень))*\s+)(?!(?:чому|кому|чию|яку|якому)сь)(\p{L}+[юу]с[ья])(?!\p{L})/giu;
+// асистент сам не злиться, тож «злюсь» у його відповіді — завжди про людину, і без «ти» теж; слова в лапках не чіпаємо
+const MAD = /(?<!\p{L})(злю|серджу|сержу)с[ья](?!\p{L})(?![^«]*»)/giu;
+const noMe = s => { const end = langOf(s) === 'ru' ? 'ься' : 'ся', t = s.replace(MAD, (m, v) => (/^зл/i.test(v) ? 'злиш' : 'сердиш') + end);
+  return parts(t).filter(x => x.search(ME) < 0).join('').trim(); };
 // «Який сьогодні був довгий день.» — обривок питання без знака; короткий вигук («Яка краса.») лишаємо
 const STUB = /^\s*(Який|Яка|Яке|Які|Какой|Какая|Какое|Какие|Qual|Quale|Quali)(\s+\S+){3,}\.$/u;
 const noStub = s => (parts(s).some(x => STUB.test(x)) ? parts(s).filter(x => !STUB.test(x)).join('').trim() : s);
@@ -121,10 +130,28 @@ export function noInvent(reply, known) {
 // перевірки прибрали все, крім питання, — додаємо одне тепле речення (warm), щоб відповідь не була допитом. before — відповідь до перевірок
 const told = x => parts(x || '').some(y => /\p{L}/u.test(y) && !y.includes('?'));
 export const warmUp = (out, before, warm) => (out && !told(out) && told(before) ? `${warm} ${out}` : out);
+// Важкий момент (sad): без усмішок і без порад, про які не просили («помирись», «чи спробувала розслабитися?»). Порада була єдиним питанням — ставимо open, щоб розмова не обірвалась.
+// Відповідь, що лише повторює слова людини («Зрозуміло, що голова важка»), у будь-який день лишаємо самим питанням — тепле речення додасть warmUp.
+// shortcut: поради — за коренями слів; іншу стримує тільки інструкція ШІ
+const SMILE = /\s*[\u{1F600}-\u{1F60F}\u{1F642}\u{1F917}\u{1F970}\u{1F973}]\uFE0F?/gu;
+const PUSH = [['помир|примир|мирит|make up with|reconcil|fare pace|riconcili', 'мир|помир|примир|make up|made up|reconcil|pace|riconcil'], ['спробу|попроб|пробова|try(?:ing)? |have you tried|did you try|prova(?:re)? a |hai provato', 'спробу|попроб|пробова|try|tried|prova'],
+  ['вирішит|вирішува|вирішиш|розвʼязати|розвʼязув|решить|решишь|решать|resolve|solve|work it out|risolv', 'виріш|реши|реша|resolv|solve|risol']];
+const ECHO = new Set('зрозуміло розумію бачу чую понятно понимаю вижу слышу ясно understand see hear got that you your are capisco vedo sento che hai sei тебе тобі тебя зараз сейчас now ora'.split(' '));
+export function gentle(reply, text, sad, open) {
+  if (!reply) return null;
+  const said = norm(text), l = parts(reply), heads = said.split(' ').map(x => x.slice(0, 5));
+  const push = x => PUSH.some(([say, know]) => w(say, norm(x)) && !w(know, said));
+  const echo = x => { const c = norm(x).split(' ').filter(y => y.length > 2 && !ECHO.has(y)); return c.length > 1 && c.every(y => heads.includes(y.slice(0, 5))); };
+  let out = sad ? l.filter(x => !push(x)) : l; const ask = x => x.includes('?');
+  const lost = l.some(ask) && !out.some(ask), told = out.filter(x => !ask(x) && /\p{L}/u.test(x));
+  if (told.length && told.every(echo) && (lost || out.some(ask))) out = out.filter(x => !told.includes(x));
+  const s = (out.join('') + (lost ? ' ' + open : '')).replace(sad ? SMILE : /$^/, '').replace(/ {2,}/g, ' ').trim();
+  return /\p{L}/u.test(s) ? s : null;
+}
 // відповідь ШІ до 700 знаків, обрізана на кінці речення
 export function cleanReply(x) {
   if (typeof x !== 'string' || !x.trim()) return null;
-  const t = noStub(noFormal(noGender(x.trim()))); if (!t) return null; if (t.length <= 700) return t;
+  const t = noStub(noMe(noFormal(noGender(x.trim())))); if (!t) return null; if (t.length <= 700) return t;
   const c = t.slice(0, 700), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! '), c.lastIndexOf('? ')); return i > 200 ? c.slice(0, i + 1) : c + '…';
 }
 // Те, що модель може забути, вирішує код: лише план («завтра о 17 ресторан») — без балачки; у важкий день — без питання про вчорашні плани

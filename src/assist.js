@@ -265,11 +265,41 @@ const EMO_MORE = {
   'сум': ['засмут', 'смут', 'плак', 'плач', 'розплак', 'заплак', 'расплак', 'сльоз', 'слез', 'слёз', 'туга', 'тоск', 'печал', 'розстро', 'расстро', 'розчаров', 'разочар', 'депрес', 'unhappy', 'cry', 'cried', 'tears', 'upset', 'down(?!\\p{L})', 'depress', 'heartbr', 'piang', 'pianto', 'lacrim', 'delus', 'giù'],
   'злість': ['злюс', 'злиш', 'злит', 'злил', 'злят', 'злюч', 'злост', 'розізли', 'роззли', 'разозл', 'обозл', 'розлю', 'лють', 'гнів', 'гнев', 'серджу', 'сержу', 'розсерд', 'рассерд', 'драту', 'раздраж', 'біси', 'вибіс', 'выбес', 'взбес', 'агрес', 'ненавид', 'mad(?!\\p{L})', 'anger', 'furious', 'irritat', 'aggress', 'rabbia', 'arrabb', 'incazz', 'furios'],
   'самотність': ['самоті', 'одиноч', 'alone', 'loneli', 'solitar', 'da sol[oa]'] };
+// людина каже про щось важке — навіть якщо ШІ не назвав емоції; «стрес 3» сюди не входить, високий стрес видно з hardDay
+const ROW = ['посвар', 'сварил', 'сварк', 'поссор', 'ссор', 'quarrel', 'argued', 'had an? (?:fight|row|argument)', 'litig'];
+const HURT = [...ROW, 'болить', 'болит', 'hurt', 'headache', 'fa male', 'важк', 'тяжел', 'тяжёл', 'pesant', 'не виспа', 'не выспа', 'невисп', 'недосп'];
+export const hardText = text => has(low(text), [...['тривога', 'сум', 'злість', 'самотність'].flatMap(e => [...EMO_WORDS[e], ...EMO_MORE[e]]), ...EMO_WORDS['втома'], ...HURT]);
+// Подія з людиною чи сварка, яку ШІ розібрав, але нікуди не поклав (раз записав лише «злість»), — іде в думку дня словами людини.
+// who: false — у розмові, де згадка людини частіше відповідь на питання; там рятуємо лише сварку.
+// shortcut: лише ці дві теми; решту загубленого з тексту надійно не впізнати
+const WHO = ['мам', 'мат[иі](?!\\p{L})', 'тат(?=(?:о|а|у|ом|ові)(?!\\p{L}))', 'пап(?=(?:а|ы|е|у|ой)(?!\\p{L}))', 'брат(?!и(?!\\p{L})|ь)', 'сестр', 'подру[гжз]', 'друз', 'друг(?=(?:ом|ові)?(?!\\p{L}))', 'бабус', 'бабуш', 'дідус', 'дедуш', 'чоловік', 'муж(?=(?:а|ем|у)?(?!\\p{L}))', 'дружин', 'доньк', 'дочк', 'син(?=(?:а|ом|ові)?(?!\\p{L}))', 'сын(?=(?:а|ом|у)?(?!\\p{L}))',
+  'колег', 'коллег', 'сусід', 'сосед', 'm[ou]m(?!\\p{L})', 'mother', 'dad(?!\\p{L})', 'father', 'brother', 'sister', 'friend(?!ly)', 'husband', 'wife', 'colleague', 'mamma', 'madre', 'papà', 'padre', 'fratell', 'sorell', 'amic[aohi]', 'marito', 'moglie', 'colleg[ah]'];
+const LATER = ['завтра', 'tomorrow', 'domani', 'хочу', 'want', 'vorrei', 'треба', 'надо', 'нужно', 'need', 'порад(?!і|у)', 'посовет', 'suggest', 'consigli'], PEACE = ['помир', 'примир', 'made up', 'pace'];
+export function lost(text, r, ctx, who = true) {
+  if (isCommand(text) || r.ops.some(o => o.op !== 'add_task' || !o.done)) return null;
+  const known = [...r.ops, ...(ctx.tasks || []).filter(x => r.tasks.includes(x.id)), ...(ctx.yesterday || []).filter(x => r.ydone?.includes(x.id))].map(x => low(x.text));
+  const nums = c => { const p = parseRules(c, { tasks: [], habits: [] }); return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null); };
+  const event = c => {
+    const s = low(c); if (c.includes('?') || has(s, LATER)) return null;
+    const row = s.match(rx(ROW)), m = row || (who && s.match(rx(WHO)));
+    if (!m || known.some(x => has(x, [m[1]])) || (row ? NOT.test(s.slice(0, m.index)) : stems(c).length < 2 || NOT.test(s))) return null;
+    return row && (nums(c) || c.split(/\s+/).length > 8) ? c.slice(m.index) : nums(c) ? null : c;
+  };
+  const out = []; let on = false;   // on — попередній шматок узято: «досі злюсь», «але помирились» ідуть разом із ним
+  for (const c of text.split(/(?<=[.!?…;:,\n])\s+|\s+(?=(?:а|але|но|but|ma|però)\s)/u)) {
+    const e = event(c) ?? (on && !nums(c) && !c.includes('?') && (hardText(c) || has(low(c), PEACE)) ? c : null);
+    on = !!e; if (e) out.push(e);
+  }
+  const s = out.join(' ').replace(/^(?:а|але|і|й|та|но|и|but|and|ma|e)\s+(?=\p{L})/iu, '').replace(/[\s,;:]+$/u, '');
+  return s ? up(s.slice(0, 500)) : null;
+}
 export function tidy(r, text, ctx) {
   // коротке «так, дуже» — відповідь на питання асистента, тож зважаємо й на нього
   const said = text.trim().split(/\s+/).length <= 4 ? low(ctx.said || '') : '', felt = `${low(text)} ${said}`;
   r.emo = r.emo.filter(e => has(felt, [...EMO_WORDS[e], ...EMO_MORE[e]]));
   if (r.well >= 2 && !has(said, [...WELL_KEY, 'ti senti']) && ![WELL_KEY, SICK, BODY, WELL_WORDS[3].filter(w => w !== 'пога')].some(l => has(low(text), l))) delete r.well;
+  // сварка — не виконана справа: прибираємо з «Ще зроблено», а подія йде в думку дня
+  const rows = r.ops.filter(o => o.op === 'add_task' && o.done && has(low(o.text), ROW)); r.ops = r.ops.filter(o => !rows.includes(o));
   for (const o of r.ops.filter(o => o.op === 'add_task' && o.done && o.date === ctx.date)) {
     // звичка з числом («10 000 кроків») потребує саме цієї кількості — її не чіпаємо
     const i = KIN_DID.findIndex(k => has(low(o.text), k)), h = i >= 0 && ctx.habits.find(h => has(low(h.n), KIN[i]) && !/\d/.test(h.n)); if (!h) continue;
@@ -282,7 +312,7 @@ export function tidy(r, text, ctx) {
     const twice = s => { const w = stems(s); return w.length && (done.some(d => w.every(x => d.some(y => akin(x, y)))) || (w.length <= 3 && kin.some(k => has(low(s), k)))); };
     const left = (r.thought.match(/[^.!?…\n]+[.!?…\n]*/gu) || []).filter(s => !twice(s)).join('').trim();
     if (left) r.thought = left; else delete r.thought;
-  }
+  } else { const e = lost(text, r, ctx) || rows[0]?.text; if (e) r.thought = e; }
   return r;
 }
 
@@ -300,7 +330,9 @@ export async function understand(text, lang, ctx) {
 // Репліка розмови: окремий короткий режим функції. body — про день і попередні репліки, open — вчорашні незроблені задачі
 export async function talk(body, open) {
   const { res, why } = await callAI({ mode: 'chat', ...body });
-  return { r: why ? null : cleanTalk(res, open, body.last, body.text), why };
+  const r = why ? null : cleanTalk(res, open, body.last, body.text);
+  if (r && !r.log && !r.thought) r.thought = lost(body.text, { ops: [], tasks: [], ydone: r.ydone }, { yesterday: open }, false);
+  return { r, why };
 }
 
 // звички, названі в частині речення зі словом «вчора» / «yesterday» → зміна «виконано вчора» (на картці «Так / Ні»)

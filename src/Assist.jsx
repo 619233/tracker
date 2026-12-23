@@ -4,9 +4,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, tIn, tlIn, locale, EMO_KEYS } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText } from './assist.js';
 import { noGuess } from './gender.js';
-import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp } from './talk.js';
+import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle } from './talk.js';
 import { parseIso, isoDate, addDays } from './calc.js';
 import { upcoming, nextYearly, findPlan, fireAt } from './plans.js';
 import { bell } from './Plans.jsx';
@@ -163,7 +163,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     c.ask = null; heard({ me: txt });
     if (was === 'yesterday' && isYes(txt) && !r.ydone.length && open[0]) r.ydone = [open[0].id];   // «так» — про ту задачу, про яку спитали
     if (was === 'joy' && !r.thought && !r.bye && txt.includes(' ')) r.thought = txt.slice(0, 500);
-    const text = ((kind(r.reply, txt, hardDay(day)) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
+    const text = ((kind(r.reply, txt, hardDay(day) || hardText(txt)) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
     record({ emo: [], tasks: [], habits: [], ops: [], ...(r.thought && { thought: r.thought }), ...(r.ydone.length && { ydone: r.ydone }) }, text);
     heard({ you: text }); if (end || r.bye) c.on = false;
     return true;
@@ -174,7 +174,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const her = (txt, k, ...a) => tIn(speaks(mine(txt), s.settings.lang), k, ...a);   // запасні тексти — її мовою, навіть якщо застосунок іншою
   const any = (txt, k) => { const l = tlIn(speaks(mine(txt), s.settings.lang), k); return l[Math.floor(Math.random() * l.length)]; };
   // sad — важкий день або названа важка емоція: тоді тепле речення співчутливе
-  const kind = (reply, txt, sad) => warmUp(fitNothing(noGuess(noInvent(sameLang(reply, mine(txt), s.settings.lang), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), reply, any(txt, sad ? 'as_heavy' : 'as_warm'));
+  const kind = (reply, txt, sad) => warmUp(gentle(fitNothing(noGuess(noInvent(sameLang(reply, mine(txt), s.settings.lang), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), txt, sad, her(txt, 'as_open')), reply, any(txt, sad ? 'as_heavy' : 'as_warm'));
   const pickBye = txt => any(txt, 'as_bye');
   // записує розібране в день і показує однією карткою з відповіддю; повертає, що вийшло
   const record = (r, answer) => {
@@ -235,7 +235,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     if (why && isPlan(txt)) return bot(t('as_byhand'));
     const had = asking.current.length; asking.current = [];
     heard({ me: txt });
-    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, x, ask); const sad = x.hard || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); return f && (kind(f, txt, sad) || (sad ? any(txt, 'as_heavy') : her(txt, 'as_tell'))); }), lines = r.ops.map(o => opText(o, s, date));
+    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, x, ask); const sad = x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); return f && (kind(f, txt, sad) || (sad ? any(txt, 'as_heavy') : her(txt, 'as_tell'))); }), lines = r.ops.map(o => opText(o, s, date));
     if (reply) replied(reply, ask, hard);
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
     const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...lines].join('; ') || '—' });
