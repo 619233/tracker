@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
 import { noRetell, phoneNight, screenPain, braveAt, noWish, fitReply, wantOf, isLong, dayNow, dayWins, praised, askLess, fitWant, noFluff, noOrphan, ownTip, noCount, kindly, cleanTalk, gentle, noInvent, sameLang, speaks } from './talk.js';
-import { tidy, askedThought, noList, clean, isRow, hardText, noNap, noOldRow, freshThought } from './assist.js';
+import { tidy, askedThought, noList, clean, isRow, hardText, noNap, noOldRow, freshThought, keepWater } from './assist.js';
 import { factText } from './i18n.js';
 import { langFor } from './store.js';
 import { noGuess, genderOf } from './gender.js';
@@ -221,6 +221,14 @@ describe('стара думка дня', () => {
   it('ШІ її не отримує', () => { const s = { settings: { habits: [], norm: {} }, days: { '2026-12-24': { sleep: 7, thought: 'Посварилась з другом' } } }; expect(JSON.stringify(dayNow(s, '2026-12-24'))).not.toMatch(/Посварилась|thought/); });
   it.each([['It is hard to carry the weight of a quarrel. The cake sounds lovely.', 'baked a cake with my aunt', '', 'The cake sounds lovely.'], ['Після сварки важко.', 'спекла торт', '', null], ['Після сварки важко.', 'посварилась з другом', '', 'Після сварки важко.'], ['Після сварки важко.', 'він досі не пише', 'посварилась з другом', 'Після сварки важко.'], ['After a quarrel it is hard.', 'baked a lemon cake with my aunt today', 'посварилась з другом', null]])('%s ← %s', (a, x, p, b) => expect(noOldRow(a, x, p)).toBe(b));
   it.each([['Посварилась з другом', 'Сварка з другом', ''], ['Посварилась з другом\nПосварився з другом', '', 'Посварилась з другом'], ['Сварка з другом\nСпекла торт з тіткою', 'Посварилась з другом через гроші', 'Спекла торт з тіткою'], ['Мама приїхала', 'Мама не приїхала', 'Мама приїхала'], ['Посварилась з сестрою', 'Посварилась з другом', 'Посварилась з сестрою'], ['Quarrel with my friend', 'Had a fight with my friend', '']])('без дублів: %s + %s', (a, k, b) => expect(freshThought(a, k)).toBe(b));
+});
+
+describe('розповідь не затирає вже записану воду', () => {
+  const run = (text, v, have) => { const r = { water: v }, kept = keepWater(r, text, have); return [r.water, kept]; };
+  it.each([['had a glass of water after the run', 0.25], ['drank a bottle of water on the bus', 0.5], ['today I had 3 glasses of water', 0.75], ['випила склянку води', 0.25], ['drank about one and a half litres of water', 1.5]])('менше за записане — лишаємо: %s', (x, v) => expect(run(x, v, 2)).toEqual([undefined, true]));
+  it.each([['another glass of water before bed', 0.25, 2.25], ['ввечері ще випила склянку води', 0.25, 2.25], ['выпила ещё один стакан воды', 0.25, 2.25], ['ancora un bicchiere d’acqua', 0.25, 2.25], ['one more bottle of water', 4, 4]])('«ще склянка» додається: %s', (x, v, o) => expect(run(x, v, 2)).toEqual([o, false]));
+  it.each([['вода 1,5', 1.5], ['water: 1', 1], ['насправді випила 1 літр', 1], ['actually I drank 1 litre', 1], ['all in all 1.5 litres of water, in total', 1.5]])('пряме виправлення замінює: %s', (x, v) => expect(run(x, v, 2)).toEqual([v, false]));
+  it('більше за записане чи порожній день — пишемо; без води — нічого', () => { expect(run('drank 3 litres', 3, 2)).toEqual([3, false]); expect(run('a glass of water', 0.25, undefined)).toEqual([0.25, false]); expect(run('water stayed the same', 2, 2)).toEqual([undefined, false]); const r = {}; expect(keepWater(r, 'x', 2)).toBe(false); expect(r).toEqual({}); });
 });
 
 describe('мова за замовчуванням', () => {

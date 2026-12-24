@@ -93,6 +93,7 @@ const D = {
   as_ms_times: ['{0}: уже {1} разів', '{0}: уже {1} раз', '{0}: {1} times already', '{0}: già {1} volte'],
   as_ms_days: ['Уже {1} заповнених днів', 'Уже {1} заполненных дней', '{1} days filled in already', 'Già {1} giorni compilati'],
   as_ok: ['Записано 👍', 'Записано 👍', 'Saved 👍', 'Salvato 👍'],
+  as_water: ['Воду лишаю {0} л. Щоб замінити, напиши, наприклад, «вода 1».', 'Воду оставляю {0} л. Чтобы заменить, напиши, например, «вода 1».', 'Keeping water at {0} l. To replace it, write, for example, “water 1”.', 'Lascio l’acqua a {0} l. Per cambiarla, scrivi per esempio «acqua 1».'],
   as_nap: ['Трохи подрімати вдень буває дуже до речі 🙂 У нічний сон це не рахую.', 'Немного подремать днём бывает очень кстати 🙂 В ночной сон это не считаю.', 'A little nap can be just the thing 🙂 I don’t count it as night sleep.', 'Un pisolino a volte ci vuole 🙂 Non lo conto come sonno della notte.'],
   as_none: ['Не вдалося зрозуміти 🙂 Спробуй: «спав 7 годин, настрій добрий».', 'Не удалось понять 🙂 Попробуй: «спал 7 часов, настроение хорошее».', 'Didn’t get that 🙂 Try: “slept 7 hours, mood good”.', 'Non ho capito 🙂 Prova: «ho dormito 7 ore, umore buono».'],
   as_off: ['Без входу в акаунт працюють прості правила. Увійди в «Профілі» — і розумітиме ШІ.',

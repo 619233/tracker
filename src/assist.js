@@ -380,6 +380,17 @@ export function tidy(r, text, ctx) {
 }
 
 // ШІ, а якщо не вийшло — правила. «Вчора теж читав» ШІ часто пропускає — тоді звички за вчора знаходимо самі.
+// Вода накопичується за день, а ШІ віддає лише названу зараз порцію: «склянка води» при записаних 2 л стирала їх до 0,25.
+// «ще склянка» — додаємо; пряме «вода 1,5» чи «насправді…» — замінюємо; інше менше за записане лишаємо. true — залишили записане
+const MORE = /(?<!\p{L})((ще|еще|ещё)\s+((випи|выпи)\p{L}*\s+)?((одн|один)\p{L}*\s+)?(склян|стакан|пляш|бутыл|чашк)|(another|one more|an extra)\s+(glass|bottle|cup|lit)|(un altro|ancora un)\p{L}*\s+(bicchiere|bottiglia|litro))/iu;
+const FIX = /^\s*(вод[аи]|water|acqua)\s*[:—–=-]?\s*\d|(?<!\p{L})(насправді|actually|на самом деле|in realt|всього|всего|in total|altogether|in tutto)/iu;
+export function keepWater(r, text, have) {
+  if (r.water == null || !have || FIX.test(text)) return false;
+  if (MORE.test(text) && r.water < have) { r.water = Math.min(NUMS.water[1], have + r.water); return false; }
+  if (r.water > have) return false;
+  const kept = r.water < have; delete r.water; return kept;
+}
+
 export async function understand(text, lang, ctx) {
   const { res, why } = await callAI({ text, lang, ...ctx });
   // з «нічого не зробила» ШІ повторно записує справи, які бачить у дні, — лишаємо саму відповідь

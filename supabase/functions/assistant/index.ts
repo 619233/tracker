@@ -29,7 +29,7 @@ const TONE = `Style of "reply": a close friend writing in a messenger, in the la
 // Те саме коротко — одразу після репліки: правила з середини довгої інструкції моделі гублять
 const REMIND = 'For "reply": the language of "story" (English story → English reply), "ти / ты", singular. Decide "need" first, never offer help aloud. Do not repeat their words, add nothing they did not say: no time of day, place, person, reason or feeling. Their gender is unknown until their own words show it: not "ти пила", but "Який був чай?".';
 // Грамотність: одне правило для всіх мов, приклади — лише для мови, де модель справді помиляється (зараз українська)
-const GRAMMAR = 'Every text you write ("reply", "thought", "ops") is in the language of "story" and correct like a careful native writer\'s: right cases, endings and agreement, only real words. ';
+const GRAMMAR = 'Every text you write is correct like a careful native writer\'s: right cases, endings and agreement, only real words. ';
 const GRAMMAR_UK = 'Правильно українською: «Здала курсову», «Купила хліба», «вдень трохи подрімала», «короткий денний сон», «очам скоро полегшає», «огида до себе», «отримуєш», «з Олею» → «Оля», «з Юлею» → «Юля». ';
 // Мова розповіді — за службовими словами, далі за літерами; не видно — мова застосунку (те саме робить speaks у src/talk.js)
 const NAME: Record<string, string> = { uk: 'Ukrainian', ru: 'Russian', en: 'English', it: 'Italian' };
@@ -43,7 +43,15 @@ const langOf = (s: string, lang: string) => {
   return !two.length || two.includes(lang) ? lang : two[0];
 };
 const grammar = (l: string) => GRAMMAR + (l === 'uk' ? GRAMMAR_UK : '');
-const only = (l: string) => (NAME[l] ? ` The story is in ${NAME[l]}: write "reply", "thought" and all texts only in ${NAME[l]}, whatever language the examples are in.` : '');
+const only = (l: string) => (NAME[l] ? ` The story is in ${NAME[l]}: write "reply" and "thought" only in ${NAME[l]}, whatever language the examples are in.` : '');
+// Задачі, цілі й звички — мовою застосунку (так їх читають у трекері), відповідь і думка — мовою розповіді
+// Форма зробленої справи своя для кожної мови: в англійській минулий час без роду, в інших без роду — лише іменник
+const DONE_FORM: Record<string, string> = {
+  en: 'past tense: "Called the bank", "Picked up the parcel", never "Call the bank" or "Pick up the parcel"',
+  uk: 'past tense only if the story itself shows their gender ("подзвонила" → «Подзвонила в банк»), else a noun: «Дзвінок у банк», «Прибирання кухні», «Оплата рахунку»; never an infinitive («Подзвонити»), never a guessed gender',
+  ru: 'past tense only if the story itself shows their gender ("позвонил" → «Позвонил в банк»), else a noun: «Звонок в банк», «Уборка кухни», «Оплата счёта»; never an infinitive («Позвонить»), never a guessed gender',
+  it: 'a noun: "Telefonata in banca", "Pulizia della cucina", "Pagamento della bolletta"; never an infinitive ("Chiamare")' };
+const tasksIn = (ui: string) => (NAME[ui] ? ` Every "text" and "name" in "ops" is in ${NAME[ui]}, the app language: ALWAYS translate it when the story is in another language. A done add_task ("done": true) is ${DONE_FORM[ui]}. A plan ("done": false) stays "to do": "Call Mom", «Подзвонити мамі».` : '');
 const REMIND_OPS = 'For "ops": each thing done today that is not in "tasks" or "habits" is its own add_task with "done": true ("прибрала, зварила суп" → two ops). A walk or reading in any wording ("ho camminato tanto") → the id in "habits", not ops. ';
 
 const PROMPT = `You fill in a daily habit tracker from the user's short story about their day, in Ukrainian, Russian, English or Italian, usually dictated: no punctuation, slang, mixed languages, misheard words. Read for meaning.
@@ -66,7 +74,7 @@ A correction ("насправді сон 8") → only that field. The last versi
 - tasks: ids from "tasks" that are done
 - habits: ids from "habits" done today, in any wording or language ("гуляла з собакою" → "Прогулянка"). A habit with an amount ("10 000 кроків", "Вода 2 л") needs that amount reached: "погуляв" is not "10 000 кроків"; "випила два літри" → water 2 AND "Вода 2 л"
 - ops: changes to the tracker they clearly ask for AND everything they DID today that is not in "tasks" or "habits". Fill before "thought". Items:
-  {"op":"add_task","date":"YYYY-MM-DD","text":"...","done":false,"at":"HH:MM"|null,"rem":minutes|false|null}   a one-off task or plan ("треба X завтра"). Done today → "date", "done":true, "text" in the past tense as they said it ("called the bank" → "Called the bank", never "Call the bank"), one op per finished chore; not passing time (lying, eating, a screen) and not turns of the story ("бігла на автобус", "сама їй написала")
+  {"op":"add_task","date":"YYYY-MM-DD","text":"...","done":false,"at":"HH:MM"|null,"rem":minutes|false|null}   a one-off task or plan ("треба X завтра"). Done today → "date", "done":true, "text" says it is already done, in the form and language given in "remember", one op per finished chore; not passing time (lying, eating, a screen) and not turns of the story ("бігла на автобус", "сама їй написала")
   {"op":"add_goal","scope":"week"|"month"|"year","text":"..."}   also when just named ("ціль на рік — …"); with a reminder also "date" and "at"
   {"op":"done_goal"|"del_goal","scope":"week"|"month"|"year","id":"<goals>"}
   {"op":"remind_goal","scope":"week"|"month"|"year","id":"<goals>","date":"YYYY-MM-DD","at":"HH:MM"|null}   no day said → "date"
@@ -89,7 +97,7 @@ A correction ("насправді сон 8") → only that field. The last versi
   rem: minutes BEFORE "at": as said ("за годину" 60, "за день" 1440, "нагадай о 12" for 13:00 → 60); else 60 for something to get to (meeting, restaurant, doctor, train), 0 for the rest and when no time; "без нагадування" → false.
   Dates are the nearest FUTURE ones ("27 квітня" said in December 2026 → 2027-04-27).
   "plans" also holds today's open tasks, and the story may just answer "what to remind about, and when?" ("звіт — о 18:00", "про все о 9") → edit_plan with "at" and "rem":0 (goals → remind_goal), one per item, never a second task. Something NOT in "plans" is a new add_task.
-  Texts: the language of "story", the user's words, never translated, short, capitalized.
+  Texts of "ops": the app language (see "remember"), the user's words (translated only if the story is in another language), short, capitalized.
 - thought: whole phrases in their own words, cleaned of filler: what they call a thought, AND events, people, feelings with reasons that fit no other key, also from the middle of a long story ("Зустріла вчительку, згадували школу"). Not: things they DID, values and states, "did nothing", "не знаю, з чого почати / за що взятись", a plan, a correction, a request. Nothing left → null
   Example: "спала 8 годин, прибрала в кімнаті, зварила суп, посварилась з сестрою" → sleep 8; two done add_task ("Прибрала в кімнаті", "Зварила суп"); thought "Посварилась з сестрою".
 - yesterday_done: ids from "yesterday" that got done, else []
@@ -156,7 +164,7 @@ Deno.serve(async req => {
   }
   const text = typeof b.text === 'string' ? b.text.trim().slice(0, 6000) : '';   // довга розповідь про весь день — теж одна репліка
   if (!text) return out({ error: 'empty' }, 400);
-  const lang = langOf(text, String(b.lang).slice(0, 5));
+  const ui = String(b.lang).slice(0, 5), lang = langOf(text, ui);
   const list = (l: unknown, f: string) => (Array.isArray(l) ? l.slice(0, 50).map(x => ({ id: String(x?.id).slice(0, 64), name: String(x?.[f] ?? '').slice(0, 200) })) : []);
   // що асистент знає про день — для відповіді; завелике відкидаємо, щоб не зʼїло ліміт
   const fit = (x: unknown, n: number) => (x && JSON.stringify(x).length <= n ? x : null);
@@ -178,7 +186,7 @@ Deno.serve(async req => {
     now: cut(b.now) || null, plans: Array.isArray(b.plans) ? list(b.plans, 'text').map((x, i) => ({ ...x, date: cut(b.plans[i]?.date), at: cut(b.plans[i]?.at) || null, yearly: b.plans[i]?.yearly === true })) : [], ...about, said: String(b.said ?? '').slice(0, 700) || null, story: text };
   // питання — готовим змістом, а не назвою: інакше модель бере задачу з прикладу інструкції, а не справжню
   const ask = about.ask === 'yesterday' && about.yesterday[0] ? `did yesterday's plan "${about.yesterday[0].name}" work out?` : about.ask === 'joy' ? 'what made them glad today?' : null;
-  return ai(JSON.stringify({ ...input, ask, remember: REMIND_OPS + grammar(lang) + REMIND + only(lang) }), PROMPT, b.only, left);
+  return ai(JSON.stringify({ ...input, ask, remember: REMIND_OPS + grammar(lang) + (ui === 'uk' && lang !== ui ? GRAMMAR_UK : '') + REMIND + only(lang) + tasksIn(ui) }), PROMPT, b.only, left);
 });
 
 // 4) ШІ (кожен не довше 10 с) по черзі, доки хтось не відповість (ліміт, збій, немає ключа — йдемо далі):

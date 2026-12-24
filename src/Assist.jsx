@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, tIn, tlIn, locale, EMO_KEYS, factText, listOf } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow, noOldRow, freshThought } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow, noOldRow, freshThought, keepWater } from './assist.js';
 import { noGuess } from './gender.js';
 import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle, dayNow, dayWins, praised, askLess, wantOf, isLong, FOCUS, fitWant, noFluff, noCount, noOrphan, ownTip, noRetell, noWish, phoneNight, screenPain, hasTip } from './talk.js';
 import { parseIso, isoDate, addDays } from './calc.js';
@@ -272,13 +272,16 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     if (th) delete r.thought;
     // похвала з даних: важкий день — без неї, просто втома — без оплесків
     heard({ me: txt });
+    const kept = keepWater(r, txt, day.water);   // мала порція з розповіді не стирає записане
     const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, th ? { ...x, got: [...x.got, 'thought'] } : x, ask); if (want) return f && (fitWant(noGuess(sameLang(f, mine(txt), s.settings.lang), mine(txt))) || her(txt, 'as_tell')); const sad = r.need === 'support' || x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); const k = f && kind(f, txt, sad, r.need), tip = r.brave ? (/боя|боїш|страш|смілив|смел|brave|scar|afraid|coragg|paura/i.test(k || '') ? '' : her(txt, 'as_brave')) : r.need !== 'advice' || hasTip(k) ? '' : phoneNight(txt) ? her(txt, 'as_tip_phone') : screenPain(txt) ? her(txt, 'as_tip_screen') : '';   // ШІ не дав поради — м’яко радимо самі
       return f && praised([k || (sad || (tip && !r.brave) ? any(txt, 'as_heavy') : tip ? '' : her(txt, 'as_tell')), tip].filter(Boolean).join(' '), x.hard || r.need === 'support' ? '' : praise(txt, x.wins, sad)); }), lines = r.ops.map(o => opText(o, s, date));
     if (reply) replied(reply, ask, hard);
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
     const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...(th ? [th] : []), ...lines].join('; ') || '—' });
     offer(th);
-    if (!got.length && !r.ops.length) { if (!reply && !th) r.nap ? say({ bot: her(txt, 'as_nap') }) : chatting.current.hist.length > 1 && talkState(date).n >= TALK ? say({ bot: her(txt, 'as_tmrw') }) : bot(t('as_none'), 'none'); return report(); }
+    // мовчки не відкидаємо: кажемо, що лишили й як замінити
+    if (kept) say({ bot: her(txt, 'as_water', day.water.toLocaleString(lang_(txt))) });
+    if (!got.length && !r.ops.length) { if (!reply && !th && !kept) r.nap ? say({ bot: her(txt, 'as_nap') }) : chatting.current.hist.length > 1 && talkState(date).n >= TALK ? say({ bot: her(txt, 'as_tmrw') }) : bot(t('as_none'), 'none'); return report(); }
     if (r.ops.length) { say({ ops: r.ops, lines, st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
       bot(t('as_confirm'), 'confirm'); }
     else if (had && !miss.length) bot(t('as_all'), 'all');
