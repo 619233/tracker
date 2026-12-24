@@ -254,6 +254,13 @@ const KIN = [['чит', 'книг', 'read', 'book', 'libr', 'legg', 'lett'], ['�
 const KIN_DID = [['чита', 'почита', 'прочита', 'дочита', 'read(?!y)', 'legg'], ['гуля', 'погуля', 'прогул', 'вигул', 'выгул', 'пішки', 'пешком', 'walk', 'passegg', 'cammin']];
 const SMALL = new Set('сьогодні сегодня today oggi потім потом ще ещё вже уже нарешті наконец the and una uno del for'.split(' '));
 const stems = s => (low(s).match(/[\p{L}ʼ]{3,}/gu) || []).filter(w => !SMALL.has(w)).map(w => w.slice(0, 5));   // 5, щоб akin бачив, що слово коротке
+// нова думка дня без того, що в known уже є: «Сварка з другом» і «Посварилась з другом» — одне й те саме. «Не приїхала» й «приїхала» — різне
+export const freshThought = (th, known) => {
+  const key = s => ({ no: /(?<![\p{L}ʼ])(не|ні|not|non|never)(?![\p{L}ʼ])|nʼt/u.test(low(s)), w: isRow(s) ? ['#', ...stems(low(s).replace(new RegExp(rx(ROW).source + '[\\p{L}ʼ]*', 'gu'), ' '))] : stems(s) });
+  const seen = (known || '').split('\n').filter(Boolean).map(key), out = [];
+  for (const l of (th || '').split('\n')) { const k = key(l); if (!l.trim() || (k.w.length && seen.some(x => x.no === k.no && k.w.every(a => x.w.some(b => akin(a, b)))))) continue; seen.push(k); out.push(l); }
+  return out.join('\n');
+};
 // «пили» — «пити», «їли» — «їсти»: у коротких слів спільний лише початок
 const akin = (a, b) => a.slice(0, 4) === b.slice(0, 4) || (a.length < 5 && b.length < 5 && (a.slice(0, 2) === b.slice(0, 2) || (a[0] === 'ї' && b[0] === 'ї')));
 // емоція, про яку людина не сказала («посварилась» → «злість»), — здогад ШІ. EMO_WORDS — слова запасних правил, тут ще ширше, щоб не загубити сказаного.
@@ -270,6 +277,9 @@ const EMO_MORE = {
 const ROW = ['посвар', 'сварил', 'сварк', 'поссор', 'ссор', 'quarrel', 'argued', 'had an? (?:fight|row|argument)', 'litig'];
 export const isRow = text => has(low(text), ROW);
 const HURT = [...ROW, 'плака', 'сльоз', 'слез', 'завалила', 'завалив', 'провалил', 'провалив', 'cried', 'crying', 'failed', 'pianto', 'bocciat', 'болить', 'болит', 'hurt', 'headache', 'fa male', 'важк', 'тяжел', 'тяжёл', 'pesant', 'не виспа', 'не выспа', 'невисп', 'недосп'];
+// сварка у відповіді — лише коли людина говорить про неї зараз або в розмові коротко продовжує щойно сказане (prev); інакше це хвіст зі старої репліки
+export const noOldRow = (reply, txt, prev = '') => { if (!reply || isRow(txt) || (isRow(prev) && txt.trim().split(/\s+/).length <= 7)) return reply;
+  const out = (reply.match(/[^.!?…]+[.!?…]*\s*/gu) || []).filter(x => !isRow(x)).join('').trim(); return /\p{L}/u.test(out) ? out : null; };
 export const hardText = text => has(low(text), [...['тривога', 'сум', 'злість', 'самотність'].flatMap(e => [...EMO_WORDS[e], ...EMO_MORE[e]]), ...EMO_WORDS['втома'], ...HURT]);
 // Подія з людиною чи сварка, яку ШІ розібрав, але нікуди не поклав (раз записав лише «злість»), — іде в думку дня словами людини.
 // who: false — у розмові, де згадка людини частіше відповідь на питання; там рятуємо лише сварку.

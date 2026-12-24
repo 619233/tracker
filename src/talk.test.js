@@ -92,7 +92,7 @@ describe('розмова', () => {
 
 describe('памʼять і питання', () => {
   const s = S({ '2026-12-10': { tasks: [{ id: 'a', text: 'Скласти іспит', done: true }, { id: 'r1-2026-12-10', text: 'Спортзал', done: true }] }, '2026-12-17': { sleep: 5, thought: 'важко' }, '2026-12-19': { tasks: [{ id: 'y', text: 'Лист', done: false }] }, [D]: { habits: { h1: true }, tasks: [] } });
-  it('останні дні — лише непорожні', () => expect(recent(s, D)).toEqual([{ date: '2026-12-17', sleep: 5, thought: 'важко' }]));
+  it('останні дні — лише непорожні', () => expect(recent(s, D)).toEqual([{ date: '2026-12-17', sleep: 5 }]));
   it('сьогодні — назвами', () => expect(dayInfo(s, D)).toEqual({ habits: ['Читання'] }));
   it('банка перемог — без регулярних', () => expect(pastWins(s, D)).toEqual([{ date: '2026-12-10', text: 'Скласти іспит' }]));
   it('одне питання й раз на день', () => {

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, tIn, tlIn, locale, EMO_KEYS, factText, listOf } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow, noOldRow, freshThought } from './assist.js';
 import { noGuess } from './gender.js';
 import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle, dayNow, dayWins, praised, askLess, wantOf, isLong, FOCUS, fitWant, noFluff, noCount, noOrphan, ownTip, noRetell, noWish, phoneNight, screenPain, hasTip } from './talk.js';
 import { parseIso, isoDate, addDays } from './calc.js';
@@ -181,7 +181,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     c.ask = null; heard({ me: txt });
     if (was === 'yesterday' && isYes(txt) && !r.ydone.length && open[0]) r.ydone = [open[0].id];   // «так» — про ту задачу, про яку спитали
     if (was === 'joy' && !r.thought && !r.bye && txt.includes(' ')) r.thought = txt.slice(0, 500);
-    const text = ((kind(r.reply, txt, r.need === 'support' || hardDay(day) || hardText(txt), r.need) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
+    const text = ((kind(r.reply, txt, r.need === 'support' || hardDay(day) || hardText(txt), r.need, c.hist.filter(x => x.me).at(-2)?.me) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
     const keep = was === 'joy' || askedThought(txt);   // «що порадувало?» ми питали самі, тож відповідь — одразу в думку дня
     record({ emo: [], tasks: [], habits: [], ops: [], ...(keep && r.thought && { thought: r.thought }), ...(r.ydone.length && { ydone: r.ydone }) }, text);
     if (!keep) offer(r.thought);
@@ -194,12 +194,13 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const her = (txt, k, ...a) => tIn(speaks(mine(txt), s.settings.lang), k, ...a);   // запасні тексти — її мовою, навіть якщо застосунок іншою
   const any = (txt, k) => { const l = tlIn(speaks(mine(txt), s.settings.lang), k); return l[Math.floor(Math.random() * l.length)]; };
   // sad — важкий день або названа важка емоція: тоді тепле речення співчутливе
-  const kind = (reply, txt, sad, need) => askLess(warmUp(noOrphan(gentle(noList(noFluff(fitNothing(noWish(noRetell(noGuess(noInvent(sameLang(reply, mine(txt), s.settings.lang), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), need, sad)), txt, sad, her(txt, 'as_open'), need), reply), reply, any(txt, sad ? 'as_heavy' : 'as_warm')), chatting.current.asked);
+  const kind = (reply, txt, sad, need, prev) => askLess(warmUp(noOrphan(gentle(noList(noFluff(fitNothing(noWish(noRetell(noGuess(noInvent(noOldRow(sameLang(reply, mine(txt), s.settings.lang), txt, prev), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), need, sad)), txt, sad, her(txt, 'as_open'), need), reply), reply, any(txt, sad ? 'as_heavy' : 'as_warm')), chatting.current.asked);
   const lang_ = txt => speaks(mine(txt), s.settings.lang), didHabits = txt => factText(lang_(txt), { k: 'habits', n: s.settings.habits.filter(h => day.habits?.[h.id]).length, of: s.settings.habits.length });
   const praise = (txt, l, sad) => (l.length ? her(txt, sad ? 'as_praise_sad' : 'as_praise', listOf(lang_(txt), l.map(x => factText(lang_(txt), x)))) : '');
   const pickBye = txt => any(txt, 'as_bye');
   // думка дня — особисте: спершу пропонуємо. Без відповіді на попередню пропозицію — додаємо до неї, щоб картка була одна
-  const offer = th => th && setMsgs(l => { const old = l.find(m => m.th && m.st === 'ask'); return [...l.filter(m => m !== old), { th: old && old.th !== th ? old.th + '\n' + th : th, st: 'ask' }]; });
+  // уже записане в день чи вже запропоноване вдруге не додаємо
+  const offer = th => th && setMsgs(l => { const old = l.find(m => m.th && m.st === 'ask'), x = freshThought([old?.th, th].filter(Boolean).join('\n'), day.thought), rest = l.filter(m => m !== old); return x ? [...rest, { th: x, st: 'ask' }] : rest; });
   const keepTh = (i, yes) => {
     const m = msgs[i]; if (m?.st !== 'ask') return;
     if (!yes) return setMsgs(l => l.map(x => (x === m ? { ...x, st: 'no' } : x)));

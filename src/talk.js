@@ -12,12 +12,12 @@ export const saveTalk = v => { try { localStorage.setItem(KEY, JSON.stringify(v)
 export const hardDay = d => d.mood >= 3 || d.stress >= 8 || d.energy === 1 || d.well === 4 || (d.emo || []).some(e => ['сум', 'самотність'].includes(e));
 
 const cut = (x, n) => String(x).slice(0, n), NUM = ['sleep', 'water', 'stress', 'energy', 'mood', 'well'];
-// день коротко: числа, емоції, назви виконаного, думка
+// день коротко: числа, емоції, назви виконаного. Думку дня ШІ не даємо: він згадував стару сварку в кожній відповіді, навіть на іншу розповідь
 export function dayInfo(s, date) {
   const d = s.days[date]; if (!d) return null;
   const o = Object.fromEntries(NUM.filter(k => d[k] != null).map(k => [k, d[k]]));
   const done = (d.tasks || []).filter(x => x.done).map(x => cut(x.text, 80)).slice(0, 8), habits = s.settings.habits.filter(h => d.habits?.[h.id]).map(h => cut(h.n, 40)).slice(0, 8);
-  if (d.emo?.length) o.emo = d.emo; if (done.length) o.done = done; if (habits.length) o.habits = habits; if (d.thought) o.thought = cut(d.thought, 250);
+  if (d.emo?.length) o.emo = d.emo; if (done.length) o.done = done; if (habits.length) o.habits = habits;
   return Object.keys(o).length ? o : null;
 }
 // сьогодні для ШІ: ще й скільки зроблено, що лишилось і норми — щоб порада й підсумок ішли від справжніх даних, а не від загальних слів

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 vi.mock('./sync.js', () => ({ sb: null }));
 import { noRetell, phoneNight, screenPain, braveAt, noWish, fitReply, wantOf, isLong, dayNow, dayWins, praised, askLess, fitWant, noFluff, noOrphan, ownTip, noCount, kindly, cleanTalk, gentle, noInvent, sameLang, speaks } from './talk.js';
-import { tidy, askedThought, noList, clean, isRow, hardText, noNap } from './assist.js';
+import { tidy, askedThought, noList, clean, isRow, hardText, noNap, noOldRow, freshThought } from './assist.js';
 import { factText } from './i18n.js';
 import { langFor } from './store.js';
 import { noGuess, genderOf } from './gender.js';
@@ -215,6 +215,12 @@ describe('зроблена справа — у минулому часі й ві
   it.each([['так і не подзвонила в банк', 'Подзвонити в банк'], ['I haven’t called the bank', 'Call the bank'], ['non ho chiamato la banca', 'Chiamare la banca'], ['подзвонила мамі, треба подзвонити в банк', 'Подзвонити в банк'], ['завтра забрати посилку', 'Забрати посилку']])('ще не зроблене лишається планом: %s', (x, a) => {
     const o = day(x, { ops: done([a]).map(o => ({ ...o, done: false })) }).ops[0]; expect([o.text, o.done]).toEqual([a, false]);
   });
+});
+
+describe('стара думка дня', () => {
+  it('ШІ її не отримує', () => { const s = { settings: { habits: [], norm: {} }, days: { '2026-12-24': { sleep: 7, thought: 'Посварилась з другом' } } }; expect(JSON.stringify(dayNow(s, '2026-12-24'))).not.toMatch(/Посварилась|thought/); });
+  it.each([['It is hard to carry the weight of a quarrel. The cake sounds lovely.', 'baked a cake with my aunt', '', 'The cake sounds lovely.'], ['Після сварки важко.', 'спекла торт', '', null], ['Після сварки важко.', 'посварилась з другом', '', 'Після сварки важко.'], ['Після сварки важко.', 'він досі не пише', 'посварилась з другом', 'Після сварки важко.'], ['After a quarrel it is hard.', 'baked a lemon cake with my aunt today', 'посварилась з другом', null]])('%s ← %s', (a, x, p, b) => expect(noOldRow(a, x, p)).toBe(b));
+  it.each([['Посварилась з другом', 'Сварка з другом', ''], ['Посварилась з другом\nПосварився з другом', '', 'Посварилась з другом'], ['Сварка з другом\nСпекла торт з тіткою', 'Посварилась з другом через гроші', 'Спекла торт з тіткою'], ['Мама приїхала', 'Мама не приїхала', 'Мама приїхала'], ['Посварилась з сестрою', 'Посварилась з другом', 'Посварилась з сестрою'], ['Quarrel with my friend', 'Had a fight with my friend', '']])('без дублів: %s + %s', (a, k, b) => expect(freshThought(a, k)).toBe(b));
 });
 
 describe('мова за замовчуванням', () => {
