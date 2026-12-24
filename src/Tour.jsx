@@ -8,9 +8,10 @@ import { t } from './i18n.js';
 // [вкладка, що підсвітити (перше знайдене), ключ тексту]; [] — картка посередині, без підсвітки
 // Лише головне: довгий показ зачитують і закривають, не почавши. Решту підкажуть підказки на вкладках (TIPS у App.jsx)
 const STEPS = [['today', ['.card.hero'], 'tour_1'], ['week', ['.card.wrap', 'header.top'], 'tour_w'], ['set', ['.menu', 'header.top'], 'tour_p'], ['today', ['nav.tabs .mic'], 'tour_6']];
+const GUEST = STEPS.with(-1, ['today', ['nav.tabs .mic'], 'tour_6g']);   // без входу мікрофон відкриває вікно входу — так і кажемо
 const PAD = 10, EDGE = 4, GAP = 12, W = 320, WAIT = 900, FADE = 260, OUT = 900, VEIL = 650;
 
-export function Tour({ tab, setTab, onDone, news, steps = news || STEPS }) {
+export function Tour({ tab, setTab, onDone, news, guest, steps = news || (guest ? GUEST : STEPS) }) {
   // i — куди йдемо, cur — що зараз показано. Перехід: картка тихо зникає → підсвітка перепливає → картка зʼявляється
   const [i, setI] = useState(0), [cur, setCur] = useState(0), [shown, setShown] = useState(false);
   const [r, setR] = useState(null), [ready, setReady] = useState(false), [out, setOut] = useState(false), [veil, setVeil] = useState(false), btn = useRef(), card = useRef();

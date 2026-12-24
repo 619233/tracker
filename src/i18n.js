@@ -14,6 +14,13 @@ export const t = (k, ...a) => fill(k, L, a);
 // мовою людини, а не застосунку: репліки асистента
 export const tIn = (lang, k, ...a) => fill(k, Math.max(0, LANGS.indexOf(lang)), a);
 export const tlIn = (lang, k) => A[k][Math.max(0, LANGS.indexOf(lang))];
+// похвала з даних (dayWins у talk.js): «3 звички з 7», «норма води»
+const HAB = [{ one: 'звичка', few: 'звички', many: 'звичок' }, { one: 'привычка', few: 'привычки', many: 'привычек' }], DAY_NORM = { water: ['норма води', 'норма воды', 'water target met', 'l’obiettivo dell’acqua'], sleep: ['норма сну', 'норма сна', 'sleep target met', 'l’obiettivo del sonno'] };
+export function factText(lang, { k, n, of }) {
+  const l = Math.max(0, LANGS.indexOf(lang)); if (k !== 'habits') return DAY_NORM[k][l];
+  return l === 2 ? `${n} of ${of} habits` : l === 3 ? `${n} abitudini su ${of}` : `${n} ${HAB[l][new Intl.PluralRules(LANGS[l]).select(n)]} ${l ? 'из' : 'з'} ${of}`;
+}
+export const listOf = (lang, l) => new Intl.ListFormat(lang, { type: 'conjunction' }).format(l);
 // списки (дні, підписи настрою…) — масив поточною мовою
 export const tl = k => A[k][L];
 
@@ -51,7 +58,31 @@ const D = {
   as_wins: ['Ще зроблено', 'Ещё сделано', 'Also done', 'Fatto anche'],
   as_ydone: ['Учора зроблено', 'Вчера сделано', 'Done yesterday', 'Fatto ieri'],
   as_more: ['Заповнити ще?', 'Заполнить ещё?', 'Fill in more?', 'Aggiungere altro?'],
-  as_tell: ['Дякую, що розповідаєш. А що ще було сьогодні?', 'Спасибо, что рассказываешь. А что ещё было сегодня?', 'Thanks for telling me. What else happened today?', 'Grazie che me lo racconti. Cos’altro è successo oggi?'],
+  as_tell: ['Дякую, що розповідаєш. Я слухаю.', 'Спасибо, что рассказываешь. Я слушаю.', 'Thanks for telling me. I’m listening.', 'Grazie che me lo racconti. Ti ascolto.'],
+  as_praise: ['За сьогодні вже {0}, гарно виходить 👏', 'За сегодня уже {0}, хорошо выходит 👏', 'That makes {0} today, nicely done 👏', 'E oggi siamo già a {0}, niente male 👏'],
+  as_praise_sad: ['І все одно за сьогодні вже {0}.', 'И всё равно за сегодня уже {0}.', 'And still, that makes {0} today.', 'E comunque oggi siamo già a {0}.'],
+  as_tip_row: ['Не розбирай це сьогодні на емоціях. Завтра, на свіжу голову, скажи спокійно, що саме зачепило.', 'Не разбирай это сегодня на эмоциях. Завтра, на свежую голову, скажи спокойно, что именно задело.', 'Don’t sort it out tonight while it still stings. Tomorrow, with a clear head, say calmly what exactly hurt.', 'Non affrontarlo stasera a caldo. Domani, a mente fresca, di’ con calma che cosa ti ha ferito.'],
+  as_sm_got: ['За цей день набралося {0}.', 'За этот день набралось {0}.', 'This day added up to {0}.', 'In questa giornata ci sono stati {0}.'],
+  as_sm_sleep: ['{0} год сну', '{0} ч сна', '{0} h of sleep', '{0} h di sonno'],
+  as_sm_water: ['{0} л води', '{0} л воды', '{0} l of water', '{0} l d’acqua'],
+  as_sm_th: ['А ще він запамʼятається ось чим: «{0}».', 'А ещё он запомнится вот чем: «{0}».', 'And there is something to remember it by: “{0}”.', 'E c’è anche qualcosa che resterà: «{0}».'],
+  as_sm_row: ['Але була й сварка, і вона забрала чимало сил.', 'Но была и ссора, и она забрала немало сил.', 'But there was a quarrel too, and that takes a lot out of you.', 'Ma c’è stato anche un litigio, e quello toglie parecchie energie.'],
+  as_sm_good: ['Загалом хороший вийшов день.', 'В целом хороший вышел день.', 'All in all, a good day.', 'Tutto sommato, una bella giornata.'],
+  as_sm_ok: ['Загалом звичайний, рівний день.', 'В целом обычный, ровный день.', 'All in all, an ordinary, steady day.', 'Tutto sommato, una giornata normale, tranquilla.'],
+  as_sm_bad: ['День видався важкий, тож хай хоч вечір буде спокійним.', 'День выдался тяжёлый, так что пусть хоть вечер будет спокойным.', 'It was a hard day, so may the evening at least be calm.', 'È stata una giornata pesante: che almeno la serata sia tranquilla.'],
+  as_sm_stress: ['Стресу було забагато, тож хай вечір буде спокійним.', 'Стресса было многовато, так что пусть вечер будет спокойным.', 'There was a lot of stress, so may the evening be calm.', 'Lo stress è stato tanto: che la serata sia tranquilla.'],
+  as_tip_phone: ['Може, сьогодні хай телефон ночує на кухні, а не біля подушки?', 'Может, сегодня пусть телефон ночует на кухне, а не у подушки?', 'Maybe let the phone sleep in the kitchen tonight, not by your pillow?', 'Forse stanotte lascia il telefono in cucina, non vicino al cuscino?'],
+  as_tip_screen: ['Може, щогодини відходь від екрана хоч на пʼять хвилин?', 'Может, каждый час отходи от экрана хотя бы на пять минут?', 'Maybe step away from the screen for five minutes every hour?', 'Forse ogni ora stacca dallo schermo per cinque minuti?'],
+  as_brave: ['А зробити те, що так довго лякало, це справді сміливо.', 'А сделать то, что так долго пугало, это правда смело.', 'And doing something that scared you for so long is really brave.', 'E fare una cosa che spaventava da tanto è davvero coraggioso.'],
+  as_tip_water: ['Води поки {0} л із {1}, тож випий склянку просто зараз.', 'Воды пока {0} л из {1}, так что выпей стакан прямо сейчас.', 'Water is at {0} of {1} l so far, so have a glass right now.', 'Finora {0} l d’acqua su {1}: bevi un bicchiere adesso.'],
+  as_tip_sleep: ['Сну було {0} год із {1}, тож сьогодні лягай на пів години раніше.', 'Сна было {0} ч из {1}, так что сегодня ложись на полчаса раньше.', 'You slept {0} of {1} h, so go to bed half an hour earlier tonight.', 'Hai dormito {0} h su {1}: stasera vai a letto mezz’ora prima.'],
+  as_tip_habit: ['Візьми на завтра одну звичку, «{0}»: вистачить і пʼяти хвилин.', 'Возьми на завтра одну привычку, «{0}»: хватит и пяти минут.', 'Pick one habit for tomorrow, “{0}”: five minutes is enough.', 'Per domani scegli una sola abitudine, «{0}»: bastano cinque minuti.'],
+  as_tip_rest: ['На сьогодні все потрібне вже є, тож просто відпочинь.', 'На сегодня всё нужное уже есть, так что просто отдохни.', 'Today already has everything it needs, so just rest.', 'Oggi c’è già tutto il necessario: riposati e basta.'],
+  as_sum_done: ['Ще вдалося зробити ось що: {0}.', 'Ещё получилось сделать вот что: {0}.', 'Also done: {0}.', 'E in più hai fatto: {0}.'],
+  as_sum_no: ['За цей день ще нічого не записано. Розкажи, як він минув.', 'За этот день ещё ничего не записано. Расскажи, как он прошёл.', 'Nothing is written down for this day yet. Tell me how it went.', 'Per questo giorno non c’è ancora nulla. Raccontami com’è andato.'],
+  as_th_q: ['Записати це в думку дня?', 'Записать это в мысль дня?', 'Save this as your thought of the day?', 'Lo salvo come pensiero del giorno?'],
+  as_th_y: ['Записати', 'Записать', 'Save', 'Salva'],
+  as_th_n: ['Добре, не записую.', 'Хорошо, не записываю.', 'OK, not saved.', 'Va bene, non lo salvo.'],
   as_did: ['А проте сьогодні вже є: {0}. Це не «нічого».', 'А ведь сегодня уже есть: {0}. Это не «ничего».', 'Still, today already has: {0}. That’s not “nothing”.', 'Eppure oggi c’è già: {0}. Non è «niente».'],
   as_feel: ['Як ти почуваєшся?', 'Как ты себя чувствуешь?', 'How are you feeling?', 'Come ti senti?'],
   as_open: ['Хочеш розповісти більше?', 'Хочешь рассказать больше?', 'Do you want to tell me more?', 'Vuoi raccontarmi di più?'],
@@ -62,6 +93,7 @@ const D = {
   as_ms_times: ['{0}: уже {1} разів', '{0}: уже {1} раз', '{0}: {1} times already', '{0}: già {1} volte'],
   as_ms_days: ['Уже {1} заповнених днів', 'Уже {1} заполненных дней', '{1} days filled in already', 'Già {1} giorni compilati'],
   as_ok: ['Записано 👍', 'Записано 👍', 'Saved 👍', 'Salvato 👍'],
+  as_nap: ['Трохи подрімати вдень буває дуже до речі 🙂 У нічний сон це не рахую.', 'Немного подремать днём бывает очень кстати 🙂 В ночной сон это не считаю.', 'A little nap can be just the thing 🙂 I don’t count it as night sleep.', 'Un pisolino a volte ci vuole 🙂 Non lo conto come sonno della notte.'],
   as_none: ['Не вдалося зрозуміти 🙂 Спробуй: «спав 7 годин, настрій добрий».', 'Не удалось понять 🙂 Попробуй: «спал 7 часов, настроение хорошее».', 'Didn’t get that 🙂 Try: “slept 7 hours, mood good”.', 'Non ho capito 🙂 Prova: «ho dormito 7 ore, umore buono».'],
   as_off: ['Без входу в акаунт працюють прості правила. Увійди в «Профілі» — і розумітиме ШІ.',
     'Без входа в аккаунт работают простые правила. Войди в «Профиле» — и будет понимать ИИ.',
@@ -149,7 +181,7 @@ const D = {
   news_rest: ['і ще {0}', 'и ещё {0}', 'and {0} more', 'e altre {0}'],
   news_skip: ['Пропустити', 'Пропустить', 'Skip', 'Salta'],
   news_talkt: ['Асистент відповідає, як друг', 'Ассистент отвечает, как друг', 'The assistant replies like a friend', 'L’assistente risponde come un amico'],
-  news_talk: ['Розкажи про день — і отримаєш теплу відповідь, а не лише «записано». Можна поговорити далі: питай, ділись, а на «добраніч» розмова закінчиться. Зроблене поза списком записується одразу.', 'Расскажи о дне — и получишь тёплый ответ, а не только «записано». Можно поговорить дальше: спрашивай, делись, а на «спокойной ночи» разговор закончится. Сделанное вне списка записывается сразу.', 'Tell it about your day and get a warm reply, not just “saved”. You can keep talking, and “good night” ends the chat. Things you did outside the list are saved right away.', 'Racconta la giornata e ricevi una risposta calorosa, non solo «salvato». Puoi continuare a parlare: «buonanotte» chiude la chat. Le cose fatte fuori dalla lista si salvano subito.'],
+  news_talk: ['Розкажи про день — і отримаєш теплу відповідь, а не лише «записано». Можна поговорити далі: питай, ділись, проси пораду чи підсумок дня, а на «добраніч» розмова закінчиться. Думку дня асистент спершу запропонує. Зроблене поза списком записується одразу.', 'Расскажи о дне — и получишь тёплый ответ, а не только «записано». Можно поговорить дальше: спрашивай, делись, проси совет или итог дня, а на «спокойной ночи» разговор закончится. Мысль дня ассистент сначала предложит. Сделанное вне списка записывается сразу.', 'Tell it about your day and get a warm reply, not just “saved”. You can keep talking, ask for a tip or a summary of the day, and “good night” ends the chat. It asks before saving a thought of the day. Things you did outside the list are saved right away.', 'Racconta la giornata e ricevi una risposta calorosa, non solo «salvato». Puoi continuare a parlare, chiedere un consiglio o il riassunto del giorno: «buonanotte» chiude la chat. Il pensiero del giorno prima te lo propone. Le cose fatte fuori dalla lista si salvano subito.'],
   news_ait: ['Асистент розуміє краще', 'Ассистент понимает лучше', 'The assistant understands better', 'L’assistente capisce meglio'],
   news_ai: ['Кажи час так, як звично: «о пів на п’яту», «чверть на шосту», «без 15 сім». Дні тижня й дати він теж плутає рідше. Спробуй: «У понеділок без 15 шість — до лікаря».', 'Говори время так, как привычно: «в полпятого», «четверть шестого», «без 15 семь». Дни недели и даты он тоже путает реже. Попробуй: «В понедельник без 15 шесть — к врачу».', 'Say the time the way you usually do: “half past four”, “quarter past five”, “ten to seven”. It also mixes up weekdays and dates less often. Try: “Doctor on Monday at quarter to six”.', 'Di’ l’ora come fai di solito: «le quattro e mezza», «le cinque e un quarto», «le sette meno dieci». Confonde meno anche giorni e date. Prova: «Lunedì alle sei meno un quarto dal medico».'],
   news_icont: ['Іконки для звичок', 'Иконки для привычек', 'Icons for habits', 'Icone per le abitudini'],
@@ -438,6 +470,12 @@ const D = {
   tour_1: ['Відмічай задачі та звички дотиком — кільце заповнюється.', 'Отмечай задачи и привычки касанием — кольцо заполняется.', 'Tap tasks and habits to tick them off and the ring fills up.', 'Tocca attività e abitudini per segnarle: l’anello si riempie.'],
   tour_6t: ['Найпростіше — голосом 🎙', 'Проще всего — голосом 🎙', 'Easiest — by voice 🎙', 'Più facile — a voce 🎙'],
   tour_6: ['Натисни мікрофон і розкажи, як минув день. Асистент усе запише.', 'Нажми микрофон и расскажи, как прошёл день. Ассистент всё запишет.', 'Tap the mic and say how your day went. The assistant writes it all down.', 'Tocca il microfono e racconta la giornata. L’assistente scrive tutto.'],
+  tour_6gt: ['Асистент — після входу 🎙', 'Ассистент — после входа 🎙', 'The assistant — after you sign in 🎙', 'L’assistente — dopo l’accesso 🎙'],
+  tour_6g: ['Увійди поштою, без пароля, — і день можна буде просто розповісти голосом. А поки все відмічається дотиком.', 'Войди по почте, без пароля, — и день можно будет просто рассказать голосом. А пока всё отмечается касанием.', 'Sign in with your email, no password, and you can simply tell it about your day. Until then, tap to tick things off.', 'Accedi con l’email, senza password, e potrai raccontare la giornata a voce. Intanto si segna tutto con un tocco.'],
+  demo: ['Приклад', 'Пример', 'Example', 'Esempio'],
+  demo_me: ['сон 8, випито 2 літри води, була довга прогулянка, день шалений, але хороший', 'сон 8, выпито 2 литра воды, была долгая прогулка, день безумный, но хороший', 'slept 8 hours, 2 litres of water, a long walk, crazy day but a good one', 'sonno 8, due litri d’acqua, una lunga passeggiata, giornata folle ma bella'],
+  demo_re: ['Шалений, але хороший — такі дні довго памʼятаються. Норма сну і норма води є, ще й на прогулянку час знайшовся 🙂', 'Безумный, но хороший — такие дни долго помнятся. Норма сна и норма воды есть, ещё и на прогулку нашлось время 🙂', 'Crazy but good: those are the days you remember. Sleep and water targets both met, and there was still time for a walk 🙂', 'Folle ma bella: sono le giornate che si ricordano. Obiettivi di sonno e acqua raggiunti, e c’è stato tempo anche per una passeggiata 🙂'],
+  demo_rows: ['Сон: 8 год|Вода: 2 л|Прогулянка', 'Сон: 8 ч|Вода: 2 л|Прогулка', 'Sleep: 8 h|Water: 2 l|Walk', 'Sonno: 8 h|Acqua: 2 l|Passeggiata'],
   tour_wt: ['Тиждень', 'Неделя', 'Week', 'Settimana'],
   tour_w: ['Як пройшли 7 днів, твої цілі та календар.', 'Как прошли 7 дней, твои цели и календарь.', 'How your 7 days went, your goals and calendar.', 'Com’è andata la settimana, obiettivi e calendario.'],
   tour_pt: ['Профіль', 'Профиль', 'Profile', 'Profilo'],

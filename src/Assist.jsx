@@ -2,11 +2,11 @@
 // Рядок «✓ Сон: 7 год» — тап, щоб виправити; або просто сказати «насправді сон 8».
 // Зміни самого трекера (цілі, звички, регулярні задачі, задачі на інші дні) — лише після «Так».
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { t, tl, tIn, tlIn, locale, EMO_KEYS } from './i18n.js';
+import { t, tl, tIn, tlIn, locale, EMO_KEYS, factText, listOf } from './i18n.js';
 import { Icon } from './icons.jsx';
-import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText } from './assist.js';
+import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow } from './assist.js';
 import { noGuess } from './gender.js';
-import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle } from './talk.js';
+import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle, dayNow, dayWins, praised, askLess, wantOf, isLong, FOCUS, fitWant, noFluff, noCount, noOrphan, ownTip, noRetell, noWish, phoneNight, screenPain, hasTip } from './talk.js';
 import { parseIso, isoDate, addDays } from './calc.js';
 import { upcoming, nextYearly, findPlan, fireAt } from './plans.js';
 import { bell } from './Plans.jsx';
@@ -42,6 +42,9 @@ function row(k, r, day, s) {
     default: return `${t('thought')}: ${v}`;
   }
 }
+
+// порада після сварки має бути про розмову чи людину, а не про звички
+const ABOUT_ROW = /скаж|сказ|говор|розмов|напиш|вибач|извин|емоці|эмоци|остин|охол|остын|tell|talk|say|write|calm|parl|dil|di’|scriv|calma/iu;
 
 // опис зміни трекера для картки «Зробити?»
 const SCOPES = ['week', 'month', 'year'];
@@ -141,31 +144,48 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const openPlans = () => { const l = upcoming(s, isoDate(new Date())).map(({ rem, ...x }) => x);
     return [...(day.tasks || []).filter(x => !x.done && !l.some(y => y.id === x.id)).map(x => ({ id: x.id, date, text: x.text })), ...l].slice(0, 50); };
   const yday = addDays(date, -1);
-  // розмова: on — асистент відповів по-людськи, тож наступна репліка — це відповідь йому; ask — яке питання він поставив; hist — репліки
-  const chatting = useRef({ on: false, ask: null, hist: [] });
+  // розмова: on — асистент відповів по-людськи, тож наступна репліка — це відповідь йому; ask — яке питання він поставив; asked — чи було питання в його останній відповіді; hist — репліки
+  const chatting = useRef({ on: false, ask: null, asked: false, hist: [] });
   const heard = x => { chatting.current.hist = [...chatting.current.hist, x].slice(-8); };
   // що дати ШІ для відповіді, крім самої розповіді
-  const about = ask => { const x = { today: dayInfo(s, date), yesterday: openYesterday(s, date), wins: talkState(date).win ? [] : pastWins(s, date), ask, hard: hardDay(day) }; chatting.current.know = JSON.stringify([x, recent(s, date)]); return x; };   // know — що з цього ШІ міг узяти, не вигадавши
+  const about = ask => { const x = { noask: chatting.current.asked && !ask, today: dayNow(s, date), yesterday: openYesterday(s, date), wins: talkState(date).win ? [] : pastWins(s, date), ask, hard: hardDay(day) }; chatting.current.know = JSON.stringify([x, recent(s, date)]); return x; };   // know — що з цього ШІ міг узяти, не вигадавши
   // асистент відповів: запамʼятовуємо поставлене питання (раз на день), щоб зрозуміти «так» і не питати знову
   const replied = (reply, ask, hard) => {
     const st = talkState(date), asked = ask && !hard && reply.includes('?') ? ask : null;
     if (asked) st.asked.push(asked); if (hard) st.win = true;
-    saveTalk(st); heard({ you: reply }); Object.assign(chatting.current, { on: true, ask: asked });
+    saveTalk(st); heard({ you: reply }); Object.assign(chatting.current, { on: true, ask: asked, asked: reply.includes('?') });
   };
   // репліка розмови. true — усе; false — у ній є що записати, тож розбираємо звичайним способом
-  const chat_ = async txt => {
-    const c = chatting.current, st = talkState(date), end = st.n + 1 >= TALK, open = openYesterday(s, date), was = c.ask;
-    const { r, why } = await talk({ text: txt, lang: s.settings.lang, date, history: c.hist, recent: recent(s, date), last: end, ...about(was) }, open);
+  // want — «порада» чи «підсумок»: по суті, без питань; ліміт реплік їх не обриває
+  const chat_ = async (txt, want) => {
+    if (want === 'summary') {   // підсумок складаємо самі з даних дня: ШІ плутав рід, додавав поради й перелічував незроблене
+      const l = lang_(txt), num = v => v.toLocaleString(l, { maximumFractionDigits: 2 }), low1 = x => x[0].toLowerCase() + x.slice(1), th = msgs.findLast(m => m.th && m.st === 'ask')?.th || day.thought;
+      const got = [...['sleep', 'water'].filter(k => day[k]).map(k => her(txt, 'as_sm_' + k, num(day[k]))), ...(s.settings.habits.some(h => day.habits?.[h.id]) ? [didHabits(txt)] : [])], did = (day.tasks || []).filter(x => x.done).map(x => low1(x.text));
+      const end = day.mood >= 3 || hardDay(day) && !(day.stress >= 7) ? 'as_sm_bad' : day.stress >= 7 ? 'as_sm_stress' : day.mood <= 1 ? 'as_sm_good' : day.mood === 2 ? 'as_sm_ok' : null;
+      const parts_ = [got.length && her(txt, 'as_sm_got', listOf(l, got)), did.length && her(txt, 'as_sum_done', listOf(l, did)), th && (isRow(th) ? her(txt, 'as_sm_row') : her(txt, 'as_sm_th', th.replace(/\n/g, '. ').replace(/\.$/, ''))), end && her(txt, end)].filter(Boolean);
+      const reply = parts_.join(' ') || her(txt, 'as_sum_no');
+      say({ bot: reply }); heard({ me: txt }); heard({ you: reply }); Object.assign(chatting.current, { on: true, ask: null, asked: false }); return true;
+    }
+    const c = chatting.current, st = talkState(date), end = !want && st.n + 1 >= TALK, open = openYesterday(s, date), was = c.ask;
+    const { r, why } = await talk({ text: txt, lang: s.settings.lang, date, history: c.hist, recent: recent(s, date), last: end, ...about(want ? null : was), want }, open);
     setLeft(aiLeft(isoDate(new Date())));
     if (why) { say({ bot: t('as_talk_err') }); return true; }
-    saveTalk({ ...talkState(date), n: st.n + 1 });
+    if (!want) saveTalk({ ...talkState(date), n: st.n + 1 });
+    if (want) {
+      const row_ = isRow(mine(txt)), a = noCount(fitWant(noList(noGuess(sameLang(r?.reply, mine(txt), s.settings.lang), mine(txt)))));
+      const reply = a && (!row_ || ABOUT_ROW.test(a)) ? a : her(txt, ...ownTip(s, day, row_));
+      say({ bot: reply });
+      heard({ me: txt }); heard({ you: reply }); Object.assign(c, { on: true, ask: null, asked: false }); return true;
+    }
     if (r.log) return false;
     c.ask = null; heard({ me: txt });
     if (was === 'yesterday' && isYes(txt) && !r.ydone.length && open[0]) r.ydone = [open[0].id];   // «так» — про ту задачу, про яку спитали
     if (was === 'joy' && !r.thought && !r.bye && txt.includes(' ')) r.thought = txt.slice(0, 500);
-    const text = ((kind(r.reply, txt, hardDay(day) || hardText(txt)) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
-    record({ emo: [], tasks: [], habits: [], ops: [], ...(r.thought && { thought: r.thought }), ...(r.ydone.length && { ydone: r.ydone }) }, text);
-    heard({ you: text }); if (end || r.bye) c.on = false;
+    const text = ((kind(r.reply, txt, r.need === 'support' || hardDay(day) || hardText(txt), r.need) || (r.bye ? pickBye(txt) : end ? '' : her(txt, 'as_tell'))) + (end && !r.bye ? ' ' + her(txt, 'as_tmrw') : '')).trim();
+    const keep = was === 'joy' || askedThought(txt);   // «що порадувало?» ми питали самі, тож відповідь — одразу в думку дня
+    record({ emo: [], tasks: [], habits: [], ops: [], ...(keep && r.thought && { thought: r.thought }), ...(r.ydone.length && { ydone: r.ydone }) }, text);
+    if (!keep) offer(r.thought);
+    heard({ you: text }); c.asked = text.includes('?'); if (end || r.bye) c.on = false;
     return true;
   };
   // «нічого не зробила» — нагадати, що сьогодні все ж було
@@ -174,19 +194,28 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   const her = (txt, k, ...a) => tIn(speaks(mine(txt), s.settings.lang), k, ...a);   // запасні тексти — її мовою, навіть якщо застосунок іншою
   const any = (txt, k) => { const l = tlIn(speaks(mine(txt), s.settings.lang), k); return l[Math.floor(Math.random() * l.length)]; };
   // sad — важкий день або названа важка емоція: тоді тепле речення співчутливе
-  const kind = (reply, txt, sad) => warmUp(gentle(fitNothing(noGuess(noInvent(sameLang(reply, mine(txt), s.settings.lang), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), txt, sad, her(txt, 'as_open')), reply, any(txt, sad ? 'as_heavy' : 'as_warm'));
+  const kind = (reply, txt, sad, need) => askLess(warmUp(noOrphan(gentle(noList(noFluff(fitNothing(noWish(noRetell(noGuess(noInvent(sameLang(reply, mine(txt), s.settings.lang), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), need, sad)), txt, sad, her(txt, 'as_open'), need), reply), reply, any(txt, sad ? 'as_heavy' : 'as_warm')), chatting.current.asked);
+  const lang_ = txt => speaks(mine(txt), s.settings.lang), didHabits = txt => factText(lang_(txt), { k: 'habits', n: s.settings.habits.filter(h => day.habits?.[h.id]).length, of: s.settings.habits.length });
+  const praise = (txt, l, sad) => (l.length ? her(txt, sad ? 'as_praise_sad' : 'as_praise', listOf(lang_(txt), l.map(x => factText(lang_(txt), x)))) : '');
   const pickBye = txt => any(txt, 'as_bye');
+  // думка дня — особисте: спершу пропонуємо. Без відповіді на попередню пропозицію — додаємо до неї, щоб картка була одна
+  const offer = th => th && setMsgs(l => { const old = l.find(m => m.th && m.st === 'ask'); return [...l.filter(m => m !== old), { th: old && old.th !== th ? old.th + '\n' + th : th, st: 'ask' }]; });
+  const keepTh = (i, yes) => {
+    const m = msgs[i]; if (m?.st !== 'ask') return;
+    if (!yes) return setMsgs(l => l.map(x => (x === m ? { ...x, st: 'no' } : x)));
+    setMsgs(l => l.filter(x => x !== m)); record({ emo: [], tasks: [], habits: [], ops: [], thought: m.th }, null);
+  };
   // записує розібране в день і показує однією карткою з відповіддю; повертає, що вийшло
   const record = (r, answer) => {
-    let got = [], prev = {}, miss = [], hard = false, ms = []; const st = talkState(date);
+    let got = [], prev = {}, miss = [], hard = false, ms = [], wins = []; const st = talkState(date);
     takeWins(r, date, newId);
     editDay(date, d => {
       for (const k of [...NEED, 'emo', 'tasks', 'habits']) prev[k] = structuredClone(d[k]);
-      got = applyDay(d, r); miss = missing(d); hard = hardDay(d);
+      got = applyDay(d, r); miss = missing(d); hard = hardDay(d); wins = dayWins(s, d, got);
       ms = milestones({ ...s, days: { ...s.days, [date]: d } }, date).filter(x => !st.ms.includes(x.id));
     });
     if (r.ydone) { r.yday = yday; got.push('ydone'); update(n => { n.days[yday]?.tasks?.forEach(x => { if (r.ydone.includes(x.id)) x.done = true; }); }); }
-    const rows = got.map(k => ({ k, t: row(k, r, day, s) })), reply = typeof answer === 'function' ? answer({ got, hard }) : answer;
+    const rows = got.map(k => ({ k, t: row(k, r, day, s) })), reply = typeof answer === 'function' ? answer({ got, hard, wins }) : answer;
     if (!got.length) ms = [];
     if (ms.length) saveTalk({ ...st, ms: [...st.ms, ...ms.map(x => x.id)] });
     if (rows.length) say({ rows, r, prev, keys: got, st: 'on', reply, ms: ms.map(x => t(x.k, x.name ?? t('water'), x.n)) });
@@ -208,6 +237,10 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     // «не треба» у відповідь на «про що нагадати?»
     const ri = msgs.findLastIndex(m => m.remind && m.st === 'ask');
     if (ri >= 0 && isSkip(txt)) return reminded(ri, 'no', [], msgs[ri].remind);
+    // «так» / «ні» на пропозицію думки дня, якщо асистент щойно нічого не питав
+    const ti = msgs.findLastIndex(m => m.th && m.st === 'ask');
+    if (ti >= 0 && !chatting.current.asked && (isYes(txt) || isSkip(txt))) return keepTh(ti, isYes(txt));
+    const want = wantOf(txt), long = isLong(txt);
     setBusy(true);
     const goals = Object.fromEntries(SCOPES.map(sc => { const [k, f] = goalSlot(sc, date); return [sc, (s.weeks[k]?.[f] || []).map(g => ({ id: g.id, text: g.text }))]; }));
     const ctx = { date, tasks: (day.tasks || []).map(x => ({ id: x.id, text: x.text })), habits: s.settings.habits.map(x => ({ id: x.id, n: x.n, at: x.at })), reminders: !s.settings.quiet,
@@ -215,38 +248,43 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
       now: `${isoDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`, plans: openPlans(), yesterday: openYesterday(s, date) };
     // відповідь на репліку асистента — розмова; числа, прохання й відповіді на картки — звичайний розбір
     const c = chatting.current;
-    if (c.on && !asking.current.length && ri < 0 && talkState(date).n < TALK && !isFact(txt, ctx) && await chat_(txt)) return setBusy(false);
-    const ask = isNothing(txt) ? null : askNow(s, date, talkState(date)), said = c.hist.at(-1)?.you;
+    if (want && !long && !isFact(txt, ctx)) { await chat_(txt, want); return setBusy(false); }
+    if (c.on && !long && !want && !asking.current.length && ri < 0 && talkState(date).n < TALK && !isFact(txt, ctx) && await chat_(txt)) return setBusy(false);
+    const ask = isNothing(txt) || long || want || c.asked ? null : askNow(s, date, talkState(date)), said = c.hist.at(-1)?.you;
     // інакше ШІ (для одного поля й короткої відповіді — з назвою поля: «Енергія: так собі»)
     // бракує одного поля і відповідь коротка («сім», «так собі») — розбираємо самі, без ШІ
     const q = asking.current.length === 1 ? asking.current[0] : null;
     const quick = q ? (q === 'thought' ? null : quickAnswer(q, txt, ctx)) : asking.current.length ? rulesCover(asking.current, txt, ctx) : null;
-    let { r, why } = quick ? { r: quick, why: null }
-      : await understand(q && q !== 'thought' && !isCommand(txt) && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, { ...ctx, ...about(ask), said });
+    const ab = about(ask); let { r, why } = quick ? { r: quick, why: null }
+      : await understand(q && q !== 'thought' && !isCommand(txt) && txt.split(/\s+/).length <= 6 ? `${t(q)}: ${txt}` : txt, s.settings.lang, { ...ctx, ...ab, ...(long && { today: { ...ab.today, focus: FOCUS } }), said, want });
     // питали лише про думку, а ШІ нічого не знайшов або не відповів — уся відповідь і є думкою
     if (q === 'thought' && (why || !Object.values(r).some(v => (Array.isArray(v) ? v.length : v != null)))) r = quickAnswer(q, txt, ctx) || r;
     setBusy(false); setLeft(aiLeft(isoDate(new Date())));
-    take(txt, r, why, ask);
+    take(txt, r, why, ask, want);
   };
   const skipAll = () => { skipped.current = true; asking.current = []; bot(t('as_skip'), 'skip'); };
   // розібрану відповідь записуємо в день і питаємо про те, чого ще бракує
-  const take = (txt, r, why, ask) => {
+  const take = (txt, r, why, ask, want) => {
     if (why && !told.current) { told.current = true; say({ bot: t(WHY[why]) }); }   // чому без ШІ — один раз
     if (why && isPlan(txt)) return bot(t('as_byhand'));
-    const had = asking.current.length; asking.current = [];
+    const had = asking.current.length, keep = why || asking.current.includes('thought') || askedThought(txt), th = keep ? null : r.thought; asking.current = [];   // th — думка, яку спершу пропонуємо
+    if (th) delete r.thought;
+    // похвала з даних: важкий день — без неї, просто втома — без оплесків
     heard({ me: txt });
-    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, x, ask); const sad = x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); return f && (kind(f, txt, sad) || (sad ? any(txt, 'as_heavy') : her(txt, 'as_tell'))); }), lines = r.ops.map(o => opText(o, s, date));
+    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, th ? { ...x, got: [...x.got, 'thought'] } : x, ask); if (want) return f && (fitWant(noGuess(sameLang(f, mine(txt), s.settings.lang), mine(txt))) || her(txt, 'as_tell')); const sad = r.need === 'support' || x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); const k = f && kind(f, txt, sad, r.need), tip = r.brave ? (/боя|боїш|страш|смілив|смел|brave|scar|afraid|coragg|paura/i.test(k || '') ? '' : her(txt, 'as_brave')) : r.need !== 'advice' || hasTip(k) ? '' : phoneNight(txt) ? her(txt, 'as_tip_phone') : screenPain(txt) ? her(txt, 'as_tip_screen') : '';   // ШІ не дав поради — м’яко радимо самі
+      return f && praised([k || (sad || (tip && !r.brave) ? any(txt, 'as_heavy') : tip ? '' : her(txt, 'as_tell')), tip].filter(Boolean).join(' '), x.hard || r.need === 'support' ? '' : praise(txt, x.wins, sad)); }), lines = r.ops.map(o => opText(o, s, date));
     if (reply) replied(reply, ask, hard);
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому
-    const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...lines].join('; ') || '—' });
-    if (!got.length && !r.ops.length) { if (!reply) chatting.current.hist.length > 1 && talkState(date).n >= TALK ? say({ bot: her(txt, 'as_tmrw') }) : bot(t('as_none'), 'none'); return report(); }
+    const report = () => canReport && say({ fb: 'idle', said: txt, got: [...rows.map(x => x.t), ...(th ? [th] : []), ...lines].join('; ') || '—' });
+    offer(th);
+    if (!got.length && !r.ops.length) { if (!reply && !th) r.nap ? say({ bot: her(txt, 'as_nap') }) : chatting.current.hist.length > 1 && talkState(date).n >= TALK ? say({ bot: her(txt, 'as_tmrw') }) : bot(t('as_none'), 'none'); return report(); }
     if (r.ops.length) { say({ ops: r.ops, lines, st: 'ask' });   // тексти — одразу: після «Так» прибраної звички в трекері вже нема
       bot(t('as_confirm'), 'confirm'); }
     else if (had && !miss.length) bot(t('as_all'), 'all');
     else if (reply) speak(['ok'], voice);
     else { const k = saved.current++ ? 'ok' : 'saved'; bot(t('as_' + k), k); }   // довга підказка про виправлення — лише вперше
     // про незаповнене не розпитуємо: одна спокійна кнопка, а у важкий день — нічого
-    if (got.length && miss.length && !hard) say({ more: true });
+    if (got.length && miss.length && !hard && !isLong(txt)) say({ more: true });
     report();
   };
   // «Заповнити ще?» — людина сама попросила: показуємо, чого бракує, і приклад
@@ -347,6 +385,8 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
             : <div key={x.k} class="msg saved">✓ {x.t}</div>)}
             {m.st === 'on' && <button class="undo" onClick={() => revert(i)}><Icon n="undo" /> {t('as_undo')}</button>}</div>
             : m.more ? i === lastMore && !hardDay(day) && !asking.current.length && missing(day).length > 0 && <button key={i} class="more" onClick={fillMore}>{t('as_more')}</button>
+            : m.th ? <div key={i} class={`msg ops th ${m.st}`}>{m.st === 'ask' ? <><small>{t('as_th_q')}</small><p>«{m.th}»</p>
+                <div class="acts"><button class="yes" onClick={() => keepTh(i, true)}>{t('as_th_y')}</button><button onClick={() => keepTh(i, false)}>{t('as_no')}</button></div></> : <small>{t('as_th_n')}</small>}</div>
             : m.remind ? <AskRemind key={i} m={m} onDone={(st, ch, l) => reminded(i, st, ch, l)} />
             : m.ops ? <div key={i} class={`msg ops ${m.st} ${m.st === 'ask' ? 'ar' : ''}`}>
                 {m.st === 'ask' ? m.ops.map((o, j) => <OpRow key={j} {...{ o, s, date }} set={p => setOp(i, j, p)} />) : <ul>{m.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>}

@@ -963,18 +963,19 @@ const AUTUMN = (() => {
     ${crown(19, 0, 3.6)}
     ${Array.from({ length: 26 }, () => leaf(60 + (R() - .5) * 76 * Math.sqrt(R()), 68.8 - R() * 2, 3.4 + R() * 1.4, (R() - .5) * .9, pick(R, TONE[Math.floor(R() * 3)]))).join('')}
     <g class="ea-fall">${[[24, 46], [98, 44], [36, 54], [104, 54]].map(([x, y], i) => leaf(x, y, 4.4, i * 1.3 + .5, pick(R, TONE[i % 3]))).join('')}</g>
-    <path d="M4 70.5h112" stroke="var(--acc)" stroke-width="2.5"/>`;
+    <path d="M4 70h112" stroke="var(--acc)" stroke-width="2.5"/>`;
 })();
+// лінія ґрунту — не тонша за 2.5 і цілком у межах картинки (y до 72): тонка чи обрізана краєм блимає під час руху вгору-вниз
 const SCENE = {
   winter: `${FIR}<path d="M45 28c3-2 6-1 8 0M40 44c4-2 7-1 10 0M70 44c3-2 7-2 10 0M67 28c3-2 5-2 7 0" stroke="#fff" stroke-width="3"/>
     ${sunMoon(98, 16, 8, '<circle cx="98" cy="16" r="8" fill="color-mix(in srgb,var(--sun) 35%,transparent)" stroke="var(--sun)" stroke-width="2"/>')}
-    <path d="M0 66c16-8 30-8 46-2 20 7 44 6 74-4v12H0Z" fill="#fff" stroke="var(--snowEdge)"/>
+    <path d="M0 66c16-8 30-8 46-2 20 7 44 6 74-4V70.7H0Z" fill="#fff" stroke="var(--snowEdge)" stroke-width="2.5"/>
     <g class="ea-fall" fill="var(--snow)"><circle cx="20" cy="10" r="1.8"/><circle cx="30" cy="30" r="1.4"/><circle cx="88" cy="36" r="1.6"/><circle cx="104" cy="44" r="1.3"/><circle cx="14" cy="40" r="1.5"/></g>`,
   fir: `${FIR}<path class="ea-tw" d="m60 1 2 4.5 5 .5-4 3 1.3 5L60 11.5 55.7 14 57 9l-4-3 5-.5Z" fill="#f4c542"/>
     <g class="ea-tw2"><circle cx="54" cy="36" r="2.4" fill="#e5737f"/><circle cx="66" cy="40" r="2.4" fill="#7cc4e8"/><circle cx="50" cy="52" r="2.4" fill="#f4c542"/><circle cx="70" cy="54" r="2.4" fill="#9ad18b"/><circle cx="60" cy="24" r="2" fill="#c79be8"/></g>
     <rect x="82" y="52" width="14" height="12" rx="2" fill="#e5737f"/><path d="M89 52v12M82 57h14M86 52c-3-4 3-4 3 0 0-4 6-4 3 0" stroke="#fff" stroke-width="1.5"/>
     <rect x="22" y="56" width="12" height="9" rx="2" fill="#7cc4e8"/><path d="M28 56v9M22 60h12" stroke="#fff" stroke-width="1.5"/>
-    <path d="M0 66c20-5 40-5 60-2s40 3 60-2v10H0Z" fill="#fff" stroke="var(--snowEdge)"/>`,
+    <path d="M0 66c20-5 40-5 60-2s40 3 60-2V70.7H0Z" fill="#fff" stroke="var(--snowEdge)" stroke-width="2.5"/>`,
   spring: SAKURA,
   summer: `${sunMoon(94, 18, 10, '<circle cx="94" cy="18" r="10" fill="color-mix(in srgb,var(--sun) 40%,transparent)" stroke="var(--sun)" stroke-width="2"/>')}
     <path d="M40 66c2-14 0-28-6-40" stroke="#9b6a3c" stroke-width="3"/>
@@ -982,7 +983,7 @@ const SCENE = {
     <path class="ea-wave" d="M50 60c8-4 14-4 22 0s14 4 22 0 14-4 22 0" stroke="#7cc4e8" stroke-width="2.5"/>
     <path d="M0 68h120" stroke="#e9c98a" stroke-width="4"/><path d="M78 30l3 2 3-2M90 36l2 1.5 2-1.5" stroke="var(--sub)" stroke-width="1.5"/>`,
   autumn: AUTUMN,
-  easter: `<path d="M4 66c10-6 14 0 22-4s14 2 22-2 16 2 24-2 18 2 26-2 12 2 18 0v12H4Z" fill="#9ad18b" stroke="#6aa85c"/>
+  easter: `<path d="M4 66c10-6 14 0 22-4s14 2 22-2 16 2 24-2 18 2 26-2 12 2 18 0v12H4Z" fill="#9ad18b" stroke="#6aa85c" stroke-width="2.5"/>
     <ellipse cx="34" cy="56" rx="8" ry="11" fill="#f4c542"/><path d="M26 54l4-3 4 3 4-3 4 3" stroke="#e5737f" stroke-width="2"/>
     <ellipse cx="52" cy="58" rx="7" ry="9.5" fill="#7cc4e8"/><path d="M46 60h12M47 55h10" stroke="#fff" stroke-width="2"/>
     <g class="ea-hop"><ellipse cx="88" cy="56" rx="13" ry="10" fill="#fff" stroke="var(--sub)" stroke-width="1.5"/><circle cx="101" cy="62" r="3.5" fill="#fff" stroke="var(--sub)"/>

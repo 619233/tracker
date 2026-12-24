@@ -17,12 +17,15 @@ export function defHabits(lang) {
   return tl('habits').map((n, i) => ({ id: newId(), e: HABIT_EMOJI[i], n }));
 }
 
+// мова на старті: перша знайома серед мов браузера, інакше українська. Англійський браузер — ще не англомовна людина, а мову видно й на першому екрані
+export const langFor = list => (list || []).map(x => x.slice(0, 2).toLowerCase()).find(x => ['uk', 'ru', 'it'].includes(x)) || 'uk';
+
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.days && s.settings) { migrate(s); save(s); return s; }   // зберігаємо одразу, щоб id звичок були сталими
   } catch {}
-  const nl = navigator.language || '', lang = nl.startsWith('ru') ? 'ru' : nl.startsWith('uk') ? 'uk' : nl.startsWith('it') ? 'it' : nl ? 'en' : 'uk';
+  const lang = langFor(navigator.languages);
   return migrate({ settings: { dark: matchMedia?.('(prefers-color-scheme: dark)').matches || false, acc: 0, lang, welcomed: false }, days: {} });
 }
 

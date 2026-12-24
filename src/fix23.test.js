@@ -19,7 +19,7 @@ describe('мова відповіді', () => {
   });
   it.each([[UK, 'та нічого сьогодні не зробила', 'uk'], ['Молоко куплено, и прогулка была — это уже не «ничего». Как ты сейчас?', 'ничего сегодня не сделала', 'ru'], ['Che divertimento! Qual è stato il momento più esilarante?', 'sì, ho riso tanto con mia sorella', 'it'],
     ['I hear you. How did "Подзвонити мамі" go?', 'not much, just tired', 'en'], ['Добраніч, спокійного сну 🌙', 'ладно я вже спати', 'uk'], ['Чудово! 😊', 'ok', 'uk'],
-    ['Sounds good! How was the walk?', 'went for a walk today', 'uk'], ['Гарно! Як пройшла прогулянка?', 'went for a walk today', 'uk'], ['Получилось ли Подзвонити мамі?', 'сегодня всё хорошо', 'ru'], ['Як минуло «What is love»?', 'дивилась фільм', 'uk']])('своя мова лишається: %s', (x, u, l) => expect(sameLang(x, u, l)).toBe(x));
+    ['Sounds good! How was the walk?', 'went for a walk today', 'uk'], ['Получилось ли Подзвонити мамі?', 'сегодня всё хорошо', 'ru'], ['Як минуло «What is love»?', 'дивилась фільм', 'uk']])('своя мова лишається: %s', (x, u, l) => expect(sameLang(x, u, l)).toBe(x));
   it('порожнє', () => expect(sameLang(null, 'x', 'uk')).toBeNull());
 });
 

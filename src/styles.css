@@ -677,6 +677,15 @@ button.msg.saved:hover{background:var(--soft)}
 .fbk:hover{color:var(--text)}
 .msg.fb p{margin:0 0 8px}
 .msg.fb li{overflow-wrap:anywhere}
+/* думка дня: спершу пропонуємо */
+.msg.th p{margin:0 0 8px;overflow-wrap:anywhere}
+.msg.th small{display:block;margin-bottom:4px}
+/* приклад відповіді у віконці входу */
+dialog.ask .demo{display:flex;flex-direction:column;gap:6px;margin:14px 0 0;padding:10px;border-radius:16px;background:var(--bg)}
+dialog.ask .demo small{color:var(--sub);font-size:12px}
+dialog.ask .demo p{color:var(--text);font-size:13px;margin:0 0 4px}
+dialog.ask .demo .me{font-size:13px}
+@media (max-height:640px){.ask-in:has(.demo){padding:16px 16px 14px}dialog.ask .demo{margin-top:10px;padding:8px}dialog.ask .demo small,dialog.ask .demo .saved{display:none}dialog.ask .demo .msg.me,dialog.ask .demo p{font-size:12px}.ask-in:has(.demo) > p{font-size:13px;line-height:1.4}}
 .rows .undo{border:0;background:none;color:var(--sub);font-size:12px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:8px}
 .rows .undo:hover{background:var(--soft);color:var(--text)}
 .rows .undo .ic{width:13px;height:13px}

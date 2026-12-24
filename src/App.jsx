@@ -406,10 +406,14 @@ export function App() {
         {tabBtn('year', t('tab_year'))}{tabBtn('set', t('tab_set'))}
       </nav>}
       {/* знайомство для новачка — один раз, на «Сьогодні» */}
-      {welcomed && !s.settings.toured && !voice && !settling && <Tour tab={tab} setTab={tourTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.news = newsSeen(n.settings.news); })} />}
+      {welcomed && !s.settings.toured && !voice && !settling && <Tour guest={!member} tab={tab} setTab={tourTab} onDone={() => update(n => { n.settings.toured = true; n.settings.touredAt = isoDate(new Date()); n.settings.news = newsSeen(n.settings.news); })} />}
       {welcomed && s.settings.toured && !voice && !settling && newsSteps(s.settings.news).length > 0 && <Tour news={newsSteps(s.settings.news)} tab={tab} setTab={tourTab} onDone={() => { update(n => { n.settings.news = newsSeen(n.settings.news); }); go(() => setTab('today'), 0); }} />}
       {ask === 'lock' && <Ask title={t('lock_t')} text={t('lock')} yes={t('lock_go')} no={t('later')} onNo={() => setAsk(null)}
-        onYes={() => { setAsk(null); go(() => { setTab('set'); setSec('account'); }, 0); setTimeout(() => document.querySelector('[data-sec=account] input')?.focus(), 450); }} />}
+        onYes={() => { setAsk(null); go(() => { setTab('set'); setSec('account'); }, 0); setTimeout(() => document.querySelector('[data-sec=account] input')?.focus(), 450); }}>
+        {/* приклад: що саме відкриється після входу */}
+        <div class="demo"><small>{t('demo')}</small><div class="msg me">{t('demo_me')}</div>
+          <div class="rows talk"><p>{t('demo_re')}</p>{t('demo_rows').split('|').map(x => <div key={x} class="msg saved">✓ {x}</div>)}</div></div>
+      </Ask>}
       {ask === 'blocked' && <Ask arrow={!installed} title={t('perm_t')} text={t(installed ? 'perm_app' : 'perm_web')} yes={t('perm_ok')} onYes={() => setAsk(null)} onNo={() => setAsk(null)} />}
       {voice && member && <Assist s={v} date={date} day={v.days[date] || { tasks: [] }} editDay={editDay} update={update} canReport={!!sync.email} allow={allow} onClose={() => setVoice(false)} />}
       <div class={`toast ${undo ? 'on' : ''}`} role="status" aria-live="polite">

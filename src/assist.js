@@ -6,7 +6,7 @@ import { EMO_KEYS } from './i18n.js';
 import { iconFor } from './habitIcon.js';
 import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
 import { sb } from './sync.js';
-import { cleanReply, cleanTalk, onlyNothing } from './talk.js';
+import { cleanReply, cleanTalk, onlyNothing, isNothing, isLong, phoneNight, screenPain, braveAt, kindly, norm, parts } from './talk.js';
 
 // Результат: { sleep, water, stress, energy, mood 0–4 (0 — чудово), emo:[ключі EMO_KEYS], well 0–4 (0 — повно сил),
 //              tasks:[id виконаних], habits:[id виконаних], thought } — чого не сказано, того немає (null / []).
@@ -19,6 +19,7 @@ const FN = 'hyper-handler';
 const NUMS = { sleep: [0, 12, 0.5], water: [0, 4, 0.25], stress: [1, 10, 1], energy: [1, 5, 1] };
 
 // Перевірка будь-якої відповіді (ШІ теж може помилитись): лише відомі поля, числа в межах, id — лише з наших списків
+export const NEEDS = ['support', 'advice', 'praise', 'listen'];   // що людині потрібно від відповіді: ШІ розуміє це сам, просити вона не буде
 export function clean(r, ctx) {
   const o = { emo: [], tasks: [], habits: [], ops: [] };
   if (!r || typeof r !== 'object') return o;
@@ -32,7 +33,7 @@ export function clean(r, ctx) {
   o.ops = cleanOps(r.ops, ctx);
   // тепла відповідь і вчорашні задачі, про які сказано, що вони зроблені
   const reply = cleanReply(r.reply), yd = ids(r.yesterday_done, ctx.yesterday || []);
-  if (reply) o.reply = reply; if (yd.length) o.ydone = yd;
+  if (reply) o.reply = reply; if (NEEDS.includes(r.need)) o.need = r.need; if (yd.length) o.ydone = yd;
   return o;
 }
 
@@ -267,7 +268,8 @@ const EMO_MORE = {
   'самотність': ['самоті', 'одиноч', 'alone', 'loneli', 'solitar', 'da sol[oa]'] };
 // людина каже про щось важке — навіть якщо ШІ не назвав емоції; «стрес 3» сюди не входить, високий стрес видно з hardDay
 const ROW = ['посвар', 'сварил', 'сварк', 'поссор', 'ссор', 'quarrel', 'argued', 'had an? (?:fight|row|argument)', 'litig'];
-const HURT = [...ROW, 'болить', 'болит', 'hurt', 'headache', 'fa male', 'важк', 'тяжел', 'тяжёл', 'pesant', 'не виспа', 'не выспа', 'невисп', 'недосп'];
+export const isRow = text => has(low(text), ROW);
+const HURT = [...ROW, 'плака', 'сльоз', 'слез', 'завалила', 'завалив', 'провалил', 'провалив', 'cried', 'crying', 'failed', 'pianto', 'bocciat', 'болить', 'болит', 'hurt', 'headache', 'fa male', 'важк', 'тяжел', 'тяжёл', 'pesant', 'не виспа', 'не выспа', 'невисп', 'недосп'];
 export const hardText = text => has(low(text), [...['тривога', 'сум', 'злість', 'самотність'].flatMap(e => [...EMO_WORDS[e], ...EMO_MORE[e]]), ...EMO_WORDS['втома'], ...HURT]);
 // Подія з людиною чи сварка, яку ШІ розібрав, але нікуди не поклав (раз записав лише «злість»), — іде в думку дня словами людини.
 // who: false — у розмові, де згадка людини частіше відповідь на питання; там рятуємо лише сварку.
@@ -279,27 +281,70 @@ export function lost(text, r, ctx, who = true) {
   if (isCommand(text) || r.ops.some(o => o.op !== 'add_task' || !o.done)) return null;
   const known = [...r.ops, ...(ctx.tasks || []).filter(x => r.tasks.includes(x.id)), ...(ctx.yesterday || []).filter(x => r.ydone?.includes(x.id))].map(x => low(x.text));
   const nums = c => { const p = parseRules(c, { tasks: [], habits: [] }); return [...Object.keys(NUMS), 'mood', 'well'].some(k => p[k] != null); };
-  const event = c => {
-    const s = low(c); if (c.includes('?') || has(s, LATER)) return null;
+  const event = c0 => {
+    const c = c0.replace(/^(?:потім|потом|then|poi)\s+/iu, ''), s = low(c); if (c.includes('?') || has(s, LATER)) return null;
+    const b = braveAt(s); if (b >= 0 && who) return c.slice(b);
     const row = s.match(rx(ROW)), m = row || (who && s.match(rx(WHO)));
-    if (!m || known.some(x => has(x, [m[1]])) || (row ? NOT.test(s.slice(0, m.index)) : stems(c).length < 2 || NOT.test(s))) return null;
+    if (!m || (known.some(x => has(x, [m[1]])) && c.split(/\s+/).length < 9) || (row ? NOT.test(s.slice(0, m.index)) : stems(c).length < 2 || NOT.test(s))) return null;
     return row && (nums(c) || c.split(/\s+/).length > 8) ? c.slice(m.index) : nums(c) ? null : c;
   };
   const out = []; let on = false;   // on — попередній шматок узято: «досі злюсь», «але помирились» ідуть разом із ним
-  for (const c of text.split(/(?<=[.!?…;:,\n])\s+|\s+(?=(?:а|але|но|but|ma|però)\s)/u)) {
+  // довгу надиктовану розповідь без розділових знаків ділять слова «потім», «ще»
+  for (const c of text.split(isLong(text) ? /(?<=[.!?…;:,\n])\s+|\s+(?=(?:а|але|но|but|ma|però|потім|потом|ще|ещё|еще|then|poi)\s)/u : /(?<=[.!?…;:,\n])\s+|\s+(?=(?:а|але|но|but|ma|però)\s)/u)) {
     const e = event(c) ?? (on && !nums(c) && !c.includes('?') && (hardText(c) || has(low(c), PEACE)) ? c : null);
     on = !!e; if (e) out.push(e);
   }
   const s = out.join(' ').replace(/^(?:а|але|і|й|та|но|и|but|and|ma|e)\s+(?=\p{L})/iu, '').replace(/[\s,;:]+$/u, '');
   return s ? up(s.slice(0, 500)) : null;
 }
+// людина сама просить записати думку («думка дня: …») — тоді без запитання; решту думок асистент лише пропонує
+export const askedThought = text => /(?<!\p{L})(думк|мысль|запиши|занотуй|pensiero|(the |my )?thought( of the day| is|$))/u.test(norm(text)) || /(thought|pensiero)\s*[:—–-]/iu.test(text);
+// «Сон 7 годин і трохи втоми» — перелік полів, а не думка й не жива відповідь
+const listy = s => onlyFields(s) && has(low(s), KNOWN) && !has(low(s), ['норм(?:а|у|и|ою|ой)(?!\\p{L})']);
+export const noList = reply => { if (!reply) return null; const l = parts(reply), out = l.filter(x => x.includes('?') || !/\p{L}/u.test(x) || !listy(x)); return out.some(x => /\p{L}/u.test(x) && !x.includes('?')) ? out.join('').trim() : reply; };
+const IDLE = /^(лягла |ліг |легла |л[её]г |вста(ла|в|л) |прокинул|проснул|woke|went to bed|got up|svegliat|andat\p{L} a letto|pisol|вздр[её]мн|поспа|спала |спав |спал |подрім|дріма|подрем|вздремн|slept|nap|took a nap|dormi|(fatto )?un pisolino)|(сид|стоя|sat|stood|wait).*(черз|очеред|queue|in line)|in (fila|coda)|preso il treno|(випи|выпи|drank|bevut).*(вод[иуы]|water|acqua)|(?<!\p{L})((по)?горта|листа(ти|ть|ла|л)(?!\p{L})|залип|scroll|scorr)|(сид|леж|sat|sit|lying).*(телефон|phone|telefon)|(відкр|откр|open).* (і|и|and) (закр|clos)|(дивит|дивил|смотр|star(e|ing)|look).*(екран|экран|screen)|напис\p{L}* (собі |себе )?(про день|про дні|о дн[ея]) |(?<!\p{L})(біг|беж|ran |run ).*(автобус|маршрутк|потяг|поїзд|поезд|bus|train)/u;
+// «Call the bank» → «Called the bank», «Зварити борщ» → «Зварила борщ»: зроблена справа — тим минулим дієсловом, яке людина сказала сама.
+// Не сказала або сказала «не подзвонила» — null
+const PAST = f => /^[а-яіїєґё]/u.test(f) ? new RegExp(`^${f.replace(/т[иь](ся|сь)?$/u, '')}(в|л|ла|ли|ло)(ся|сь)?$`, 'u') : new RegExp(`^(${f}e?d|${f}${f.at(-1)}ed|${f.replace(/y$/, 'i')}ed|${f.replace(/are$/, 'at')}[oaie]|${f.replace(/ere$/, 'ut')}[oaie]|${f.replace(/ire$/, 'it')}[oaie])$`);
+export function past(task, text) {
+  const all = low(text).match(/[\p{L}ʼ]+/gu) || [], f = low(task).match(/^[\p{L}ʼ]+/u)?.[0]; if (!f || f.length < 3 || all.includes(f) || (/^[а-яіїєґё]/u.test(f) && !/т[иь](ся|сь)?$/u.test(f))) return null;
+  const re = PAST(f), i = all.findIndex((w, i) => re.test(w) && !all.slice(Math.max(0, i - 2), i).some(x => /^(не|ні|ни|not|never|non)$|nʼt$/u.test(x)));
+  return i < 0 ? null : all[i][0].toUpperCase() + all[i].slice(1) + task.trim().slice(f.length);
+}
+const SOSO = /(?<!\p{L})(день|day|giornata)( \p{L}+){0,2} (такий собі|так собі|такой себе|так себе|so-so|così così)/u, ONCE = /сьогодні|сегодня|today|tonight|завтра|tomorrow|oggi|stasera|domani/u;
 export function tidy(r, text, ctx) {
   // коротке «так, дуже» — відповідь на питання асистента, тож зважаємо й на нього
   const said = text.trim().split(/\s+/).length <= 4 ? low(ctx.said || '') : '', felt = `${low(text)} ${said}`;
   r.emo = r.emo.filter(e => has(felt, [...EMO_WORDS[e], ...EMO_MORE[e]]));
   if (r.well >= 2 && !has(said, [...WELL_KEY, 'ti senti']) && ![WELL_KEY, SICK, BODY, WELL_WORDS[3].filter(w => w !== 'пога')].some(l => has(low(text), l))) delete r.well;
+  // стрес — лише названий: «трохи понервувала» — не «стрес 2»
+  if (r.stress != null && !/стрес|stress/u.test(`${felt} ${low(ctx.said || '')}`) && !(/\d|один|два|дв[іе]|три|чотир|четыр|пʼят|пят|ш[іе]ст|с[іе]м|в[іо]с[іе]?м|девʼят|девят|десят|one|two|three|four|five|six|seven|eight|nine|ten|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci/u.test(felt) && /агрес|зл[іо]ст|роздрат|раздраж|напру|напря|anger|angry|irritat|aggress|tension|rabbia|irritaz|tensione/u.test(felt))) delete r.stress;
+  if (r.mood == null && SOSO.test(low(text))) r.mood = 2;
+  noNap(r, text);
+  if (r.need === 'advice' && isNothing(text)) r.need = 'support';   // «нічого не зробила, сил нема» — не час для порад
+  if ((r.need !== 'support' && phoneNight(text)) || screenPain(text)) r.need = 'advice';
+  if (braveAt(text) >= 0 && ['listen', 'praise'].includes(r.need)) { r.brave = r.need === 'listen'; r.need = 'praise'; }   // brave — ШІ цього не помітив, похвалимо самі
+  // нагадати про звичку — щоденне нагадування, а не справа на сьогодні («читання о 21»)
+  if (!ONCE.test(low(text))) r.ops = r.ops.map(o => { const h = o.op === 'add_task' && !o.done && o.at && ctx.habits.find(h => low(h.n) === low(o.text)); return h ? { op: 'habit_time', id: h.id, at: o.at } : o; });
+  // уже зроблене — відмічене й у минулому часі; така справа вже є в списку — відмічаємо її, а не додаємо другу
+  r.ops = r.ops.filter(o => {
+    if (o.op !== 'add_task' || o.date !== ctx.date || o.at) return true;
+    const p = past(o.text, text); if (p) { o.done = true; delete o.rem; }
+    const x = o.done && ctx.tasks.find(x => [low(o.text), low(p || o.text)].some(y => y === low(x.text) || y === low(past(x.text, text) || '')));
+    if (x) { if (!r.tasks.includes(x.id)) r.tasks.push(x.id); return false; }
+    if (p) o.text = p; return true;
+  });
   // сварка — не виконана справа: прибираємо з «Ще зроблено», а подія йде в думку дня
   const rows = r.ops.filter(o => o.op === 'add_task' && o.done && has(low(o.text), ROW)); r.ops = r.ops.filter(o => !rows.includes(o));
+  // гортання телефону чи «відкрити файл і закрити» — не зроблена справа
+  r.ops = r.ops.filter(o => !(o.op === 'add_task' && o.done && IDLE.test(low(o.text))));
+  // «Здала курсова» → «Здала курсову»: якщо дієслово — її слово, то й решту беремо в тій формі, як сказала вона
+  const told = low(text).match(/[\p{L}ʼ]+/gu) || [];
+  for (const o of r.ops) if (o.op === 'add_task' && o.done && told.includes(low(o.text).match(/[\p{L}ʼ]+/u)?.[0])) o.text = o.text.replace(/[а-яіїєґё’'ʼ]{4,}/gu, w => {
+    const x = low(w); if (told.includes(x)) return w;
+    const l = [...new Set(told.filter(y => Math.abs(y.length - x.length) < 3 && y.slice(0, Math.max(3, x.length - 2)) === x.slice(0, Math.max(3, x.length - 2))))]; return l.length === 1 ? l[0] : w; });
+  // «Здала лабу яку два тижні боялась…» — у назві справи лише сама справа
+  for (const o of r.ops) if (o.op === 'add_task' && o.done && o.text.split(/\s+/).length > 5) o.text = o.text.replace(/,?\s+(яку|який|яке|які|котор\p{L}+|which)\s.*$/iu, '');
   for (const o of r.ops.filter(o => o.op === 'add_task' && o.done && o.date === ctx.date)) {
     // звичка з числом («10 000 кроків») потребує саме цієї кількості — її не чіпаємо
     const i = KIN_DID.findIndex(k => has(low(o.text), k)), h = i >= 0 && ctx.habits.find(h => has(low(h.n), KIN[i]) && !/\d/.test(h.n)); if (!h) continue;
@@ -310,8 +355,16 @@ export function tidy(r, text, ctx) {
     const done = [...r.ops.filter(o => o.op === 'add_task' && o.done).map(o => o.text), ...ctx.tasks.filter(x => r.tasks.includes(x.id)).map(x => x.text)].map(stems);
     const kin = KIN.filter(k => ctx.habits.some(h => r.habits.includes(h.id) && has(low(h.n), k)));
     const twice = s => { const w = stems(s); return w.length && (done.some(d => w.every(x => d.some(y => akin(x, y)))) || (w.length <= 3 && kin.some(k => has(low(s), k)))); };
-    const left = (r.thought.match(/[^.!?…\n]+[.!?…\n]*/gu) || []).filter(s => !twice(s)).join('').trim();
+    const asked = askedThought(text), left = (r.thought.match(/[^.!?…\n]+[.!?…\n]*/gu) || []).filter(s => !twice(s) && !/не знаю,? (з чого|с чего) (по|на)ча|не знаю,? (за що|за что) (в|у)?зя|where to (start|begin)|da dove (cominci|inizi)/iu.test(s) && (asked || !listy(s))).join('').trim();
     if (left) r.thought = left; else delete r.thought;
+    // «пів року від цього тікала» без самої події незрозуміло; «бо …» на початку — уривок
+    if (r.thought && r.need === 'praise' && !isLong(text) && low(text).indexOf(low(r.thought)) > braveAt(text) && braveAt(text) >= 0) r.thought = up(text.trim());
+    if (r.thought) r.thought = kindly(r.thought.replace(/^(?:бо|зате|потому что|зато|because|perché)\s+(\p{L})/iu, (m, c) => c.toUpperCase()));
+    if (r.thought && isLong(text)) {
+      // ШІ часом бере думку з середини речення («однокласницю сто років не бачились») або лише одну подію з кількох
+      const i = low(text).indexOf(low(r.thought)), verb = i > 0 && text.slice(0, i).match(/(\p{L}+(?:ла|лась|лася|ли|лись|лися|[иаіую]в|вся|л|лся))\s+$/u)?.[1]; if (verb) r.thought = `${verb} ${r.thought}`; r.thought = up(r.thought);
+      const more = lost(text, r, ctx), own = stems(r.thought); if (more && !stems(more).some(x => x.length > 4 && own.includes(x))) r.thought = `${r.thought.replace(/[.\s]+$/u, '')}. ${more}`.slice(0, 500);
+    }
   } else { const e = lost(text, r, ctx) || rows[0]?.text; if (e) r.thought = e; }
   return r;
 }
@@ -321,10 +374,28 @@ export async function understand(text, lang, ctx) {
   const { res, why } = await callAI({ text, lang, ...ctx });
   // з «нічого не зробила» ШІ повторно записує справи, які бачить у дні, — лишаємо саму відповідь
   const r = clean(why ? parseRules(text, ctx) : onlyNothing(text) ? { reply: res?.reply } : res, ctx);
-  if (!why) tidy(r, text, ctx);
+  if (!why) tidy(r, text, ctx); else noNap(r, text);
   if (!r.ops.some(o => o.op === 'habit_done')) r.ops.push(...yesterday(text, ctx));
   r.habits = r.habits.filter(id => !r.ops.some(o => o.op === 'habit_done' && o.id === id));   // «вчора читав» — не сьогоднішня відмітка
   return { r, why };
+}
+
+// Денна дрімота («вдень поспала годину», «took a nap») — не сон за ніч: у полі «Сон» лишається лише нічний.
+const NAP = '(?:по|за)?дрім\\p{L}*|вздр[её]мн\\p{L}*|(?:по)?дрем\\p{L}*|naps?(?!\\p{L})|napped|pisolin\\p{L}*|siesta|riposino', SLEPT = 'поспа\\p{L}*|спала|спав|спал(?!\\p{L})|slept|sleep|dormito|dormivo';
+const DAY = '(?:вдень|удень|днем|днём|(?:після|после|по) (?:обід\\p{L}*|обед\\p{L}*|робот\\p{L}*|работ\\p{L}*|пар)|(?:in|during) the (?:day|afternoon)|this afternoon|after (?:lunch|work|school)|(?:nel|di|questo) pomeriggio|dopo (?:pranzo|il lavoro))(?!\\p{L})';
+const DARK = /(?<!\p{L})(ніч|ноч|вночі|уночі|night|nott|stanott|всього|лише|тільки|мало|всего|только|лишь|only|just|barely|solo|appena|лягла|(?<!\p{L})ліг(?!\p{L})|легла|лёг(?!\p{L})|went to bed|a letto)/u, HOURS = '(?:годин|час(?!т)|хв|мин|hour|half|min|or[ae](?!\\p{L})|mezz)';
+const THEN = /(?<!\p{L})(потім|потом|після|после|then|after|poi|dopo|додому|домой|home|casa|прийшла|прийшов|пришла|пришел|пришёл)(?!\p{L})/u, BED = /(?<!\p{L})(ліг|лягла|лягав|заснул|заснув|лег(?!\p{L})|лёг|легла|went to bed|fell asleep|andat\p{L} a letto|встала|встав|встал)/u;
+export function noNap(r, text) {
+  if (r.sleep == null) return r;
+  const s = low(text).replace(/ʼ(?=or[ae])/g, ' '), bits = s.split(/(?:(?<!\d)[,.]|[,.](?!\d)|[;!?\n])+|\s(?:і|й|та|а|але|и|но|and(?! (?:a )?half)|but|e(?! mezz)|ma|потім|потом|then|poi)\s/u).map(x => x.trim()).filter(Boolean), re = x => new RegExp(`(?<!\\p{L})(?:${x})`, 'u');
+  const free = !DARK.test(s) && !/^(сон|sleep|sonno)\s*:/u.test(s), hrs = x => num(x) ?? 1, slept = bits.some(x => re(SLEPT).test(x) && !re(DAY).test(x));
+  const nap = bits.filter((x, i) => re(NAP).test(x) || (re(DAY).test(x) && !DARK.test(x) && (re(SLEPT).test(x) || (slept && new RegExp(`^${DAY}\\s+(?:\\p{L}+\\s+){0,2}?(?:\\d|\\p{L}+\\s+)?\\s*${HOURS}`, 'u').test(x))))
+    || (free && re(SLEPT).test(x) && re(HOURS).test(x) && hrs(x) <= 2.5 && (/поспа/.test(x) || THEN.test(s.slice(0, s.indexOf(x))) || THEN.test(x))));
+  if (!nap.length) return r;
+  const rest = bits.filter(x => !nap.includes(x)).join(', '), night = parseRules(rest, { tasks: [], habits: [] }).sleep, left = r.sleep - nap.reduce((a, x) => a + hrs(x), 0);
+  // shortcut: «лягла о 23, встала о 7» — віднімаємо дрімоту, бо інструкція велить ШІ її додавати; якщо інструкцію зміниться, прибрати віднімання
+  if (night != null) r.sleep = night; else if (left > 0 && (BED.test(rest) || re(SLEPT).test(rest))) r.sleep = left; else { delete r.sleep; r.nap = true; }
+  return r;
 }
 
 // Репліка розмови: окремий короткий режим функції. body — про день і попередні репліки, open — вчорашні незроблені задачі

@@ -15,13 +15,13 @@ export const dm = s => parseIso(s).toLocaleDateString(locale(), { day: 'numeric'
 // «14–20 грудня» або «28 грудня – 3 січня», якщо тиждень на межі місяців
 export const weekLabel = w => parseIso(w[0]).getMonth() === parseIso(w[6]).getMonth() ? `${parseIso(w[0]).getDate()}–${dm(w[6])}` : `${dm(w[0])} – ${dm(w[6])}`;
 
-// Кільце дня: відсоток плавно «доганяє» нове значення (~0,5 с)
+// Кільце дня: відсоток плавно «доганяє» нове значення (~0,5 с). Час кадру буває раніший за t0 — без межі 0 на мить виходив мінус
 function HeroRing({ pct }) {
   const [p, setP] = useState(pct), shown = useRef(pct);
   useEffect(() => {
     const from = shown.current, t0 = performance.now(); let raf;
     const step = now => {
-      const k = Math.min(1, (now - t0) / 500), v = from + (pct - from) * (1 - (1 - k) ** 3);
+      const k = Math.max(0, Math.min(1, (now - t0) / 500)), v = from + (pct - from) * (1 - (1 - k) ** 3);
       shown.current = v; setP(v); if (k < 1) raf = requestAnimationFrame(step);
     };
     if (from !== pct) raf = requestAnimationFrame(step);
