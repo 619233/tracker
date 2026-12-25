@@ -245,7 +245,8 @@ describe('відповідь мовою розповіді', () => {
   const src = readFileSync('supabase/functions/assistant/index.ts', 'utf8');
   const server = new Function(src.slice(src.indexOf('const WORDS'), src.indexOf('const grammar')).replaceAll(': string', '') + 'return langOf;')();
   it.each([[RU, 'uk', 'ru'], ['сдала отчёт в последний день', 'uk', 'ru'], ['сдала экзамен', 'uk', 'ru'], ['посварилась з мамою', 'ru', 'uk'], ['забрала велосипед, заїхала по каву', 'ru', 'uk'], ['took a nap after the work', 'uk', 'en'], ['oggi ho pulito il bagno', 'uk', 'it'],
-    ['bagno pulito', 'it', 'it'], ['7', 'ru', 'ru'], ['сон 7', 'ru', 'ru'], ['сон 7', 'uk', 'uk'], ['сон 7', 'en', 'uk']])('%s (%s) → %s', (x, l, y) => { expect(server(x, l)).toBe(y); expect(speaks(x, l)).toBe(y); });
+    ['bagno pulito', 'it', 'it'], ['7', 'ru', 'ru'], ['сон 7', 'ru', 'ru'], ['сон 7', 'uk', 'uk'], ['сон 7', 'en', 'uk'],
+    ['а вечером помирились, даже посмеялись вместе', 'en', 'ru'], ['сходил к врачу, купил хлеба', 'uk', 'ru'], ['погулял, поработал, почитал книгу', 'uk', 'ru'], ['когда вернулась, поела', 'uk', 'ru'], ['потом она позвонила', 'en', 'ru'], ['купив хлеб', 'ru', 'uk'], ['погуляв, попрацював', 'ru', 'uk'], ['вона подзвонила', 'ru', 'uk'], ['треба поспати', 'ru', 'uk'], ['журнал, футбол', 'uk', 'uk'], ['журнал, футбол', 'ru', 'ru'], ['актив', 'ru', 'ru']])('%s (%s) → %s', (x, l, y) => { expect(server(x, l)).toBe(y); expect(speaks(x, l)).toBe(y); });
 });
 
 describe('денний сон із розповіді — окремо від нічного', () => {
