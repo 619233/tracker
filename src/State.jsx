@@ -5,6 +5,7 @@ import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { buzz, bump, tapStart, tapOk } from './fx.js';
 import { Range } from './Range.jsx';
 import { Icon } from './icons.jsx';
+import { Cat } from './Cat.jsx';
 import { Sheet, TimeField, useOutside } from './Picker.jsx';
 
 export const ENERGY = ['🚀', '⚡⚡⚡⚡', '⚡⚡⚡', '⚡⚡', '🪫'];   // індекс 0 = найбільше; максимум — ракета
@@ -37,7 +38,7 @@ export const LIVE = N => ({
 // рух емодзі (клас an-… у styles.css); вода, що досягла норми, ще й погойдується (data-x=wave)
 const ANIM = {
   '😫': 'breathe', '🥱': 'breathe', '😴': 'breathe', '🦥': 'hang', '🐌': 'crawl', '🥴': 'tipsy', '😶‍🌫️': 'fog', '🫠': 'melt',   // нічний сон
-  '🌱': 'grow', '🐈': 'stretch', '🐑': 'graze', '🐨': 'cuddle', '🐼': 'roll', '🐢': 'peek', '🦔': 'curl', '🦉': 'owl',   // денний сон
+  '🌱': 'grow', '🐑': 'graze', '🐨': 'cuddle', '🐼': 'roll', '🐢': 'peek', '🦔': 'curl', '🦉': 'owl',   // денний сон; 🐈 рухається сам (Cat.jsx)
   '🌵': 'prick', '🥤': 'tilt', '💧': 'shine', '🌊': 'bob',   // вода
   '😌': 'calm', '🙂': 'nod', '😬': 'oops', '🤯': 'heavy',   // стрес
   '⚡': 'spark', '🔋': 'charge', '😮‍💨': 'sigh', '🪫': 'lean',   // енергія
@@ -68,7 +69,7 @@ function Slider({ k, v, set, N, extra, sum }) {
   return (
     <div class="sl" ref={box} data-x={x}>
       <div class="h">
-        <span><span key={ico} class={`sic swap an-${ANIM[ico]}`} id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
+        <span><span key={ico} class={`sic swap an-${ANIM[ico] || 'self'}`} id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico === '🐈' ? <Cat /> : ico}</span> {c.lb}</span>
         <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>}{extra}</span>
       </div>
       <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(sum ?? val)} set={x => set(k, x)} />
