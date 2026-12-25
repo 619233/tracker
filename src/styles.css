@@ -236,11 +236,14 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .an-tipsy{animation:e-tipsy 3.4s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-tipsy{30%{transform:rotate(-5deg)}70%{transform:rotate(4deg) translateX(1px)}}
 .an-fog{animation:e-fog 4s ease-in-out infinite}   @keyframes e-fog{25%{transform:translateX(1.5px)}75%{transform:translateX(-1.5px)}}
 .an-melt{animation:e-melt 3.8s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-melt{50%{transform:scale(1.1,.88)}}
-.an-float{animation:e-float 2.6s ease-in-out infinite}   @keyframes e-float{50%{transform:translate(1px,-2.5px)}}
 .an-grow{animation:e-grow 3s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-grow{0%,100%{transform:scale(.95)}35%{transform:scale(1.03) rotate(4deg)}70%{transform:scale(1.03) rotate(-3deg)}}
-.an-stretch{animation:e-stretch 3.8s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-stretch{50%{transform:scale(1.05,.97)}}
+.an-stretch{animation:e-stretch 3.8s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-stretch{0%,20%,90%,100%{transform:none}45%{transform:scale(1.14,.88)}68%{transform:scale(.95,1.1) rotate(-4deg)}}   /* котик потягується */
 .an-graze{animation:e-graze 3.4s ease-in-out infinite;transform-origin:80% 100%}   @keyframes e-graze{50%{transform:rotate(-4deg)}}
 .an-cuddle{animation:e-cuddle 3.8s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-cuddle{30%{transform:rotate(3deg) scale(1.03)}70%{transform:rotate(-3deg)}}
+.an-roll{animation:e-roll 3.6s ease-in-out infinite;transform-origin:50% 90%}   @keyframes e-roll{25%{transform:rotate(9deg)}75%{transform:rotate(-9deg)}}
+.an-peek{animation:e-peek 4s ease-in-out infinite}   @keyframes e-peek{0%,15%,100%{transform:none}45%,65%{transform:translateX(-2.5px)}}
+.an-curl{animation:e-curl 3.4s ease-in-out infinite;transform-origin:50% 90%}   @keyframes e-curl{50%{transform:scale(.9)}}
+.an-owl{animation:e-owl 4.4s ease-in-out infinite}   @keyframes e-owl{0%,12%,50%,62%,100%{transform:none}25%,38%{transform:rotate(-10deg)}75%,88%{transform:rotate(10deg)}}   /* сова схиляє голову то в один бік, то в другий */
 .an-prick{animation:e-prick 3s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-prick{0%,70%,100%{transform:none}76%{transform:rotate(-9deg)}84%{transform:rotate(7deg)}92%{transform:rotate(-3deg)}}
 .an-tilt{animation:e-tilt 2.8s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-tilt{50%{transform:rotate(6deg)}}
 .an-shine{animation:e-shine 5s ease-in-out infinite}   @keyframes e-shine{50%{filter:brightness(1.18) hue-rotate(-14deg)}}

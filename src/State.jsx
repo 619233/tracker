@@ -25,9 +25,10 @@ export const SL = N => ({
 const num = (k, v) => (k === 'energy' ? ENERGY[5 - v] : fmt(v));
 
 // «Живі» іконки: емодзі за значенням; x — стан для особливої анімації (ракета злітає, батарейка блимає, стрес тремтить)
+const NAP = ['🌱', '🐈', '🐑', '🐨', '🐼', '🐢', '🦔', '🦉'];   // денний сон: стільки ж, як у нічного, по 3 години на кожну
 export const LIVE = N => ({
   sleep: { ico: v => (v < 5 ? '😫' : v < 7 ? '🥱' : v <= sleepMax(N) ? '😴' : v <= 12 ? '🦥' : v <= 14 ? '🐌' : v <= 16 ? '🥴' : v <= 20 ? '😶‍🌫️' : '🫠'), x: v => (v >= 7 && v <= sleepMax(N) ? 'calm' : '') },
-  nap: { ico: v => (v <= 0 ? '🌱' : v <= 1 ? '🐈' : v <= 2.5 ? '🐑' : '🐨'), x: () => '' },   // емодзі — за самим денним сном, колір — за сумою
+  nap: { ico: v => NAP[Math.min(7, Math.floor(v / 3))], x: () => '' },
   water: { ico: v => (v < 0.75 ? '🌵' : v < 1.5 ? '🥤' : v <= 3 ? '💧' : '🌊'), x: v => (v >= N.water ? 'wave' : '') },
   stress: { ico: v => (v <= 3 ? '😌' : v <= N.stress ? '🙂' : v <= 7 ? '😬' : '🤯'), x: v => (v > 7 ? 'shaky' : '') },
   energy: { ico: v => (v >= 4 ? '⚡' : v === 3 ? '🔋' : v === 2 ? '😮‍💨' : '🪫'), x: v => (v >= 5 ? 'max' : v <= 1 ? 'min' : '') },
@@ -36,16 +37,16 @@ export const LIVE = N => ({
 // рух емодзі (клас an-… у styles.css); вода, що досягла норми, ще й погойдується (data-x=wave)
 const ANIM = {
   '😫': 'breathe', '🥱': 'breathe', '😴': 'breathe', '🦥': 'hang', '🐌': 'crawl', '🥴': 'tipsy', '😶‍🌫️': 'fog', '🫠': 'melt',   // нічний сон
-  '💤': 'float', '🌱': 'grow', '🐈': 'stretch', '🐑': 'graze', '🐨': 'cuddle',   // денний сон
+  '🌱': 'grow', '🐈': 'stretch', '🐑': 'graze', '🐨': 'cuddle', '🐼': 'roll', '🐢': 'peek', '🦔': 'curl', '🦉': 'owl',   // денний сон
   '🌵': 'prick', '🥤': 'tilt', '💧': 'shine', '🌊': 'bob',   // вода
   '😌': 'calm', '🙂': 'nod', '😬': 'oops', '🤯': 'heavy',   // стрес
   '⚡': 'spark', '🔋': 'charge', '😮‍💨': 'sigh', '🪫': 'lean',   // енергія
 };
 
 // Повзунок: показане число «доганяє» справжнє з уповільненням (~0,6 с), кожен крок мʼяко спалахує
-// sum — сон за добу: колір обох повзунків сну й емодзі нічного рахуються від нього, а не від одного повзунка
+// sum — сон за добу: від нього лише колір обох повзунків сну; емодзі — кожен від свого значення
 function Slider({ k, v, set, N, extra, sum }) {
-  const c = SL(N)[k], val = v ?? c.def, mood = sum ?? val, live = LIVE(N)[k], x = live.x(mood), ico = k === 'nap' ? (v == null ? '💤' : live.ico(v)) : live.ico(mood);
+  const c = SL(N)[k], val = v ?? c.def, live = LIVE(N)[k], x = live.x(val), ico = live.ico(val);
   const [shown, setShown] = useState(val);
   const t = useRef({ cur: val, to: val, raf: 0 }), box = useRef(), lastX = useRef(x);
   useEffect(() => {
@@ -70,7 +71,7 @@ function Slider({ k, v, set, N, extra, sum }) {
         <span><span key={ico} class={`sic swap an-${ANIM[ico]}`} id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
         <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>}{extra}</span>
       </div>
-      <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(mood)} set={x => set(k, x)} />
+      <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(sum ?? val)} set={x => set(k, x)} />
     </div>
   );
 }
