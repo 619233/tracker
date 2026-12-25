@@ -201,7 +201,7 @@ describe('живі розповіді 24.12, функція v50', () => {
     expect(day('спала дві години, бо дописувала курсову, зате здала', { thought: 'бо дописувала курсову, зате здала' }).thought).toBe('Дописувала курсову, зате здала');
   });
   it.each([['спала дві години, зате здала курсову', 'Здала курсова', 'Здала курсову'], ['помила посуд і купила хліба', 'Купила хліб', 'Купила хліба'], ['подзвонила бабусі, бабуся рада', 'Подзвонила бабуся', 'Подзвонила бабуся'], ['cleaned the bathrooms', 'Cleaned bathroom', 'Cleaned bathroom']])('справа її словами: %s', (x, a, b) => expect(day(x, { ops: done([a]) }).ops[0].text).toBe(b));
-  it('дрімота без ШІ й не як справа', () => { expect(noNap({ sleep: 1 }, 'вдень поспала годину')).toEqual({ nap: true }); expect(day('x', { ops: done(['Поспала годину', 'Slept for an hour', 'Took a nap', 'Постелити ліжко']) }).ops.map(o => o.text)).toEqual(['Постелити ліжко']); });
+  it('дрімота без ШІ й не як справа', () => { expect(noNap({ sleep: 1 }, 'вдень поспала годину')).toEqual({ nap: 1 }); expect(day('x', { ops: done(['Поспала годину', 'Slept for an hour', 'Took a nap', 'Постелити ліжко']) }).ops.map(o => o.text)).toEqual(['Постелити ліжко']); });
   it('без «якщо хочеш поділитися»', () => { expect(kindly('Я з тобою, якщо хочеш поділитися.')).toBe('Я з тобою.'); expect(kindly('Обидно. Я рядом, если захочешь поговорить.')).toBe('Обидно. Я рядом.'); });
 });
 
@@ -246,4 +246,11 @@ describe('відповідь мовою розповіді', () => {
   const server = new Function(src.slice(src.indexOf('const WORDS'), src.indexOf('const grammar')).replaceAll(': string', '') + 'return langOf;')();
   it.each([[RU, 'uk', 'ru'], ['сдала отчёт в последний день', 'uk', 'ru'], ['сдала экзамен', 'uk', 'ru'], ['посварилась з мамою', 'ru', 'uk'], ['забрала велосипед, заїхала по каву', 'ru', 'uk'], ['took a nap after the work', 'uk', 'en'], ['oggi ho pulito il bagno', 'uk', 'it'],
     ['bagno pulito', 'it', 'it'], ['7', 'ru', 'ru'], ['сон 7', 'ru', 'ru'], ['сон 7', 'uk', 'uk'], ['сон 7', 'en', 'uk']])('%s (%s) → %s', (x, l, y) => { expect(server(x, l)).toBe(y); expect(speaks(x, l)).toBe(y); });
+});
+
+describe('денний сон із розповіді — окремо від нічного', () => {
+  it.each([['вдень поспала годину', 1, 1, undefined], ['спала 6 годин і вдень ще годину', 7, 1, 6], ['slept 6 hours, then took a nap for half an hour', 6.5, 0.5, 6], ['после обеда поспал 2 часа', 2, 2, undefined], ['ho dormito 7 ore e un pisolino di 30 minuti', 7.5, 0.5, 7]])('%s', (x, ai, nap, night) => {
+    const r = noNap({ sleep: ai }, x); expect(r.nap).toBe(nap); expect(r.sleep).toBe(night);
+  });
+  it('без тривалості нічого не вигадуємо', () => expect(noNap({ sleep: 1 }, 'вдень трохи подрімала')).toEqual({ nap: true }));
 });

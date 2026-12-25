@@ -1,6 +1,6 @@
 // Картка «Стан»: повзунки сну, води, стресу, енергії + настрій, емоції, самопочуття (перенесено з макета)
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { level, sleepLevel, stressLevel, sleepMax, clash, addEmo } from './calc.js';
+import { level, sleepLevel, stressLevel, sleepMax, sleepSum, sleepCap, clash, addEmo } from './calc.js';
 import { t, tl, locale, EMO_KEYS } from './i18n.js';
 import { buzz, bump, tapStart, tapOk } from './fx.js';
 import { Range } from './Range.jsx';
@@ -16,7 +16,8 @@ export const fmt = n => String(+n.toFixed(2)).replace('.', locale().startsWith('
 // Повзунки стану за нормами N (settings.norm).
 // def — де стоїть повзунок, поки значення не вказано (у дані не пишеться, щоб не псувати середні)
 export const SL = N => ({
-  sleep: { lb: t('sleep'), min: 0, max: 12, step: 0.5, def: N.sleep, unit: t('u_h'), col: v => sleepLevel(v, N) },
+  sleep: { lb: t('sleep'), min: 0, max: 24, step: 0.5, def: N.sleep, unit: t('u_h'), col: v => sleepLevel(v, N) },
+  nap: { lb: t('nap'), min: 0, max: 24, step: 0.5, def: 0, unit: t('u_h'), col: v => sleepLevel(v, N) },
   water: { lb: t('water'), min: 0, max: 4, step: 0.25, def: 1, unit: t('u_l'), col: v => level(v / N.water) },
   stress: { lb: t('stress'), min: 1, max: 10, step: 1, def: 3, unit: ' / 10', col: v => stressLevel(v, N) },
   energy: { lb: t('energy'), min: 1, max: 5, step: 1, def: 3, unit: '', col: v => (v >= 4 ? 'var(--high)' : v === 3 ? 'var(--mid)' : 'var(--low)') },
@@ -25,15 +26,26 @@ const num = (k, v) => (k === 'energy' ? ENERGY[5 - v] : fmt(v));
 
 // «Живі» іконки: емодзі за значенням; x — стан для особливої анімації (ракета злітає, батарейка блимає, стрес тремтить)
 export const LIVE = N => ({
-  sleep: { ico: v => (v < 5 ? '😫' : v < 7 ? '🥱' : v <= sleepMax(N) ? '😴' : '🦥'), x: v => (v >= 7 && v <= sleepMax(N) ? 'calm' : '') },
+  sleep: { ico: v => (v < 5 ? '😫' : v < 7 ? '🥱' : v <= sleepMax(N) ? '😴' : v <= 12 ? '🦥' : v <= 14 ? '🐌' : v <= 16 ? '🥴' : v <= 20 ? '😶‍🌫️' : '🫠'), x: v => (v >= 7 && v <= sleepMax(N) ? 'calm' : '') },
+  nap: { ico: v => (v <= 0 ? '🌱' : v <= 1 ? '🐈' : v <= 2.5 ? '🐑' : '🐨'), x: () => '' },   // емодзі — за самим денним сном, колір — за сумою
   water: { ico: v => (v < 0.75 ? '🌵' : v < 1.5 ? '🥤' : v <= 3 ? '💧' : '🌊'), x: v => (v >= N.water ? 'wave' : '') },
   stress: { ico: v => (v <= 3 ? '😌' : v <= N.stress ? '🙂' : v <= 7 ? '😬' : '🤯'), x: v => (v > 7 ? 'shaky' : '') },
   energy: { ico: v => (v >= 4 ? '⚡' : v === 3 ? '🔋' : v === 2 ? '😮‍💨' : '🪫'), x: v => (v >= 5 ? 'max' : v <= 1 ? 'min' : '') },
 });
 
+// рух емодзі (клас an-… у styles.css); вода, що досягла норми, ще й погойдується (data-x=wave)
+const ANIM = {
+  '😫': 'breathe', '🥱': 'breathe', '😴': 'breathe', '🦥': 'hang', '🐌': 'crawl', '🥴': 'tipsy', '😶‍🌫️': 'fog', '🫠': 'melt',   // нічний сон
+  '💤': 'float', '🌱': 'grow', '🐈': 'stretch', '🐑': 'graze', '🐨': 'cuddle',   // денний сон
+  '🌵': 'prick', '🥤': 'tilt', '💧': 'shine', '🌊': 'bob',   // вода
+  '😌': 'calm', '🙂': 'nod', '😬': 'oops', '🤯': 'heavy',   // стрес
+  '⚡': 'spark', '🔋': 'charge', '😮‍💨': 'sigh', '🪫': 'lean',   // енергія
+};
+
 // Повзунок: показане число «доганяє» справжнє з уповільненням (~0,6 с), кожен крок мʼяко спалахує
-function Slider({ k, v, set, N, extra }) {
-  const c = SL(N)[k], val = v ?? c.def, live = LIVE(N)[k], x = live.x(val), ico = live.ico(val);
+// sum — сон за добу: колір обох повзунків сну й емодзі нічного рахуються від нього, а не від одного повзунка
+function Slider({ k, v, set, N, extra, sum }) {
+  const c = SL(N)[k], val = v ?? c.def, mood = sum ?? val, live = LIVE(N)[k], x = live.x(mood), ico = k === 'nap' ? (v == null ? '💤' : live.ico(v)) : live.ico(mood);
   const [shown, setShown] = useState(val);
   const t = useRef({ cur: val, to: val, raf: 0 }), box = useRef(), lastX = useRef(x);
   useEffect(() => {
@@ -55,10 +67,10 @@ function Slider({ k, v, set, N, extra }) {
   return (
     <div class="sl" ref={box} data-x={x}>
       <div class="h">
-        <span><span key={ico} class="sic swap" id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
+        <span><span key={ico} class={`sic swap an-${ANIM[ico]}`} id={'i-' + k} aria-hidden="true" onAnimationEnd={e => e.currentTarget.classList.remove('swap')}>{ico}</span> {c.lb}</span>
         <span>{v == null ? <b class="val none">—</b> : <b class="val"><b key={shown} class="tk" id={'v-' + k}>{num(k, shown)}</b>{c.unit}</b>}{extra}</span>
       </div>
-      <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(val)} set={x => set(k, x)} />
+      <Range min={c.min} max={c.max} step={c.step} value={val} label={c.lb} color={v == null ? 'var(--sub)' : c.col(mood)} set={x => set(k, x)} />
     </div>
   );
 }
@@ -94,9 +106,10 @@ export function WaterBell({ w, toggle }) {
   </>;
 }
 
-export function StateCard({ day, edit, N, water }) {
+export function StateCard({ day, edit, N, water, nap }) {
   const MOOD_LB = tl('mood'), WELL_LB = tl('well'), EMO = tl('emo');
-  const set = (k, v) => edit(d => { d[k] = v; });
+  const set = (k, v) => edit(d => { d[k] = k === 'sleep' ? sleepCap(v, d.nap) : k === 'nap' ? sleepCap(v, d.sleep) : v; });
+  const sum = sleepSum(day), naps = nap || day.nap != null;   // записаний денний сон видно, навіть коли галочку вже знято
   const pick = (k, i) => { edit(d => { d[k] = d[k] === i ? null : i; }); buzz(); bump(`[data-k=${k}][data-v="${i}"]`); };   // повторний тап — зняти
   const emo = day.emo || [];
   const tapEmo = w => {
@@ -112,7 +125,9 @@ export function StateCard({ day, edit, N, water }) {
   );
   return (
     <section class="card o4"><h2>{t('state')}</h2>
-      {['sleep', 'water', 'stress', 'energy'].map(k => <Slider key={k} k={k} v={day[k]} set={set} N={N} extra={k === 'water' && water && <WaterBell w={water} />} />)}
+      <Slider k="sleep" v={day.sleep} set={set} N={N} sum={sum} />
+      {naps && <Slider k="nap" v={day.nap} set={set} N={N} sum={sum} extra={sum != null && <small> · {t('sleep_total', fmt(sum))}</small>} />}
+      {['water', 'stress', 'energy'].map(k => <Slider key={k} k={k} v={day[k]} set={set} N={N} extra={k === 'water' && water && <WaterBell w={water} />} />)}
       <div class="sub-h">{t('mood')} · <b>{day.mood != null ? MOOD_LB[day.mood] : t('not_chosen')}</b></div>
       {chips('mood', MOOD, MOOD_LB)}
       <div class="tags" aria-label={t('emotions')}>

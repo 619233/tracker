@@ -1,7 +1,7 @@
 // Асистент дня (етап 6): вільна розповідь → поля дня.
 // Головний спосіб — ШІ через Edge Function «assistant» (ключ ШІ лише на сервері, у Supabase Secrets).
 // Запасний — прості правила нижче (українська й англійська), коли ШІ недоступний: немає входу, інтернету, ліміт.
-import { clamp, addEmo, addDays, isoDate, mondayOf, monthKey, yearKey, regId } from './calc.js';
+import { clamp, addEmo, addDays, isoDate, mondayOf, monthKey, yearKey, regId, sleepCap } from './calc.js';
 import { EMO_KEYS } from './i18n.js';
 import { iconFor } from './habitIcon.js';
 import { DAWN, fixRem, findPlan, savePlan, removePlan, goalPlan, dropGoalPlan, setHabitAt, setRegAt, nextYearly, YEARLY_MAX } from './plans.js';
@@ -16,7 +16,7 @@ import { cleanReply, cleanTalk, onlyNothing, isNothing, isLong, phoneNight, scre
 
 // назва функції в Supabase (редактор дав її сам, змінити не можна; код — supabase/functions/assistant)
 const FN = 'hyper-handler';
-const NUMS = { sleep: [0, 12, 0.5], water: [0, 4, 0.25], stress: [1, 10, 1], energy: [1, 5, 1] };
+const NUMS = { sleep: [0, 24, 0.5], water: [0, 4, 0.25], stress: [1, 10, 1], energy: [1, 5, 1] };
 
 // Перевірка будь-якої відповіді (ШІ теж може помилитись): лише відомі поля, числа в межах, id — лише з наших списків
 export const NEEDS = ['support', 'advice', 'praise', 'listen'];   // що людині потрібно від відповіді: ШІ розуміє це сам, просити вона не буде
@@ -207,6 +207,7 @@ export function takeWins(r, date, mkId) {
 export function applyDay(d, r) {
   const got = [];
   for (const k of [...Object.keys(NUMS), 'mood', 'well']) if (r[k] != null) { d[k] = r[k]; got.push(k); }
+  if (typeof r.nap === 'number') { d.nap = sleepCap(r.nap, d.sleep); got.push('nap'); }
   if (r.emo.length) { d.emo = r.emo.reduce(addEmo, d.emo || []); got.push('emo'); }
   if (r.tasks.length) { (d.tasks || []).forEach(t => { if (r.tasks.includes(t.id)) t.done = true; }); got.push('tasks'); }
   if (r.habits.length) { d.habits ??= {}; r.habits.forEach(id => { d.habits[id] = true; }); got.push('habits'); }
@@ -415,7 +416,10 @@ export function noNap(r, text) {
   if (!nap.length) return r;
   const rest = bits.filter(x => !nap.includes(x)).join(', '), night = parseRules(rest, { tasks: [], habits: [] }).sleep, left = r.sleep - nap.reduce((a, x) => a + hrs(x), 0);
   // shortcut: «лягла о 23, встала о 7» — віднімаємо дрімоту, бо інструкція велить ШІ її додавати; якщо інструкцію зміниться, прибрати віднімання
-  if (night != null) r.sleep = night; else if (left > 0 && (BED.test(rest) || re(SLEPT).test(rest))) r.sleep = left; else { delete r.sleep; r.nap = true; }
+  // тривалість дрімоти — лише названа: піде в «Денний сон» (r.nap — години; true — була, та скільки невідомо)
+  const h = Math.round(nap.reduce((a, x) => a + (re(HOURS).test(x) ? hrs(x) : 0), 0) * 2) / 2, napH = h > 0 && h <= 8 ? h : 0;
+  if (napH) r.nap = napH;
+  if (night != null) r.sleep = night; else if (left > 0 && (BED.test(rest) || re(SLEPT).test(rest))) r.sleep = left; else { delete r.sleep; r.nap = napH || true; }
   return r;
 }
 

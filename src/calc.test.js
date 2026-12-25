@@ -102,6 +102,7 @@ describe('звички й підсумок', () => {
 
 // ── Етап 3: налаштування, міграція, регулярні задачі, переклади ──
 import { addRegular, dayEmpty } from './calc.js';
+import { sleepSum, sleepCap } from './calc.js';
 import { migrate } from './store.js';
 import { _dict, LANGS } from './i18n.js';
 
@@ -394,4 +395,12 @@ it('народжені 29 лютого святкують щороку', () => {
 it('зіпсовані чи неповні збережені дані доповнюються, а не валять застосунок', async () => {
   const { migrate } = await import('./store.js'), s = migrate({ settings: {}, days: {} }).settings;
   expect([s.acc, s.dark, s.lang, s.habits.length]).toEqual([0, false, 'uk', 4]);
+});
+
+describe('сон за добу: нічний і денний разом', () => {
+  it('сума; без жодного — нічого', () => { expect(sleepSum({ sleep: 7, nap: 1.5 })).toBe(8.5); expect(sleepSum({ sleep: 7 })).toBe(7); expect(sleepSum({ nap: 2 })).toBe(2); expect(sleepSum({})).toBeUndefined(); expect(sleepSum(undefined)).toBeUndefined(); });
+  it('понад 12 годин — червоне за будь-якої норми', () => { for (const sleep of [5, 8, 10]) expect(sleepLevel(12.5, { sleep })).toBe('var(--low)'); expect(sleepLevel(8, { sleep: 8 })).toBe('var(--high)'); });
+  it('повзунок не виходить за залишок доби', () => { expect(sleepCap(20, 6)).toBe(18); expect(sleepCap(4, 6)).toBe(4); expect(sleepCap(30, undefined)).toBe(24); });
+  it('лише денний сон — день не порожній', () => expect(dayEmpty({ nap: 1 })).toBe(false));
+  it('тиждень рахує суму', () => expect(weekSummary([{ tasks: [], habits: [], sleep: 6, nap: 2 }, { tasks: [], habits: [], sleep: 8 }]).sleep).toBe(8));
 });

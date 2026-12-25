@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, tl, tIn, tlIn, locale, EMO_KEYS, factText, listOf } from './i18n.js';
 import { Icon } from './icons.jsx';
 import { understand, applyDay, undoDay, joinSpeech, applyOps, opWhen, setWhen, remindable, setRemind, goalSlot, quickAnswer, rulesCover, isSkip, isCommand, isPlan, aiLeft, takeWins, talk, isFact, hardText, askedThought, noList, isRow, noOldRow, freshThought, keepWater } from './assist.js';
-import { noGuess } from './gender.js';
+import { noGuess, ownWords } from './gender.js';
 import { TALK, talkState, saveTalk, hardDay, dayInfo, recent, openYesterday, pastWins, askNow, milestones, isBye, isYes, fitReply, fitNothing, isNothing, didToday, sameLang, noInvent, speaks, warmUp, gentle, dayNow, dayWins, praised, askLess, wantOf, isLong, FOCUS, fitWant, noFluff, noCount, noOrphan, ownTip, noRetell, noWish, phoneNight, screenPain, hasTip } from './talk.js';
 import { parseIso, isoDate, addDays } from './calc.js';
 import { upcoming, nextYearly, findPlan, fireAt } from './plans.js';
@@ -29,6 +29,7 @@ function row(k, r, day, s) {
   const v = r[k];
   switch (k) {
     case 'sleep': return `${t('sleep')}: ${fmt(v)}${t('u_h')}`;
+    case 'nap': return `${t('nap')}: ${fmt(v)}${t('u_h')}`;
     case 'water': return `${t('water')}: ${fmt(v)}${t('u_l')}`;
     case 'stress': return `${t('stress')}: ${v} / 10`;
     case 'energy': return `${t('energy')}: ${ENERGY[5 - v]}`;
@@ -172,7 +173,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     if (why) { say({ bot: t('as_talk_err') }); return true; }
     if (!want) saveTalk({ ...talkState(date), n: st.n + 1 });
     if (want) {
-      const row_ = isRow(mine(txt)), a = noCount(fitWant(noList(noGuess(sameLang(r?.reply, mine(txt), s.settings.lang), mine(txt)))));
+      const row_ = isRow(mine(txt)), a = noCount(fitWant(noList(noGuess(sameLang(r?.reply, txt, spoke(txt)), mine(txt)))));
       const reply = a && (!row_ || ABOUT_ROW.test(a)) ? a : her(txt, ...ownTip(s, day, row_));
       say({ bot: reply });
       heard({ me: txt }); heard({ you: reply }); Object.assign(c, { on: true, ask: null, asked: false }); return true;
@@ -191,11 +192,13 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
   // «нічого не зробила» — нагадати, що сьогодні все ж було
   // рід — лише той, який видно з її слів у цій розмові
   const mine = txt => [...chatting.current.hist.map(x => x.me).filter(Boolean), txt].join('. ');
-  const her = (txt, k, ...a) => tIn(speaks(mine(txt), s.settings.lang), k, ...a);   // запасні тексти — її мовою, навіть якщо застосунок іншою
-  const any = (txt, k) => { const l = tlIn(speaks(mine(txt), s.settings.lang), k); return l[Math.floor(Math.random() * l.length)]; };
+  // мова — нинішньої репліки; уся розмова вирішує лише тоді, коли з репліки її не видно («так»): інакше після англійської репліки на російську відповідали англійською
+  const spoke = txt => speaks(txt, speaks(mine(txt), s.settings.lang));
+  const her = (txt, k, ...a) => tIn(spoke(txt), k, ...a);   // запасні тексти — її мовою, навіть якщо застосунок іншою
+  const any = (txt, k) => { const l = tlIn(spoke(txt), k); return l[Math.floor(Math.random() * l.length)]; };
   // sad — важкий день або названа важка емоція: тоді тепле речення співчутливе
-  const kind = (reply, txt, sad, need, prev) => askLess(warmUp(noOrphan(gentle(noList(noFluff(fitNothing(noWish(noRetell(noGuess(noInvent(noOldRow(sameLang(reply, mine(txt), s.settings.lang), txt, prev), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), need, sad)), txt, sad, her(txt, 'as_open'), need), reply), reply, any(txt, sad ? 'as_heavy' : 'as_warm')), chatting.current.asked);
-  const lang_ = txt => speaks(mine(txt), s.settings.lang), didHabits = txt => factText(lang_(txt), { k: 'habits', n: s.settings.habits.filter(h => day.habits?.[h.id]).length, of: s.settings.habits.length });
+  const kind = (reply, txt, sad, need, prev) => askLess(warmUp(noOrphan(gentle(noList(noFluff(fitNothing(noWish(noRetell(noGuess(noInvent(noOldRow(sameLang(reply, txt, spoke(txt)), txt, prev), mine(txt) + JSON.stringify(chatting.current.hist) + chatting.current.know), mine(txt)), txt)), txt, didToday(dayInfo(s, date)), (l, alone) => (alone ? (l ? `${her(txt, 'as_did', l)} ${her(txt, 'as_feel')}` : her(txt, 'as_quiet')) : her(txt, 'as_did', l))), need, sad)), txt, sad, her(txt, 'as_open'), need), reply), reply, any(txt, sad ? 'as_heavy' : 'as_warm')), chatting.current.asked);
+  const lang_ = spoke, didHabits = txt => factText(lang_(txt), { k: 'habits', n: s.settings.habits.filter(h => day.habits?.[h.id]).length, of: s.settings.habits.length });
   const praise = (txt, l, sad) => (l.length ? her(txt, sad ? 'as_praise_sad' : 'as_praise', listOf(lang_(txt), l.map(x => factText(lang_(txt), x)))) : '');
   const pickBye = txt => any(txt, 'as_bye');
   // думка дня — особисте: спершу пропонуємо. Без відповіді на попередню пропозицію — додаємо до неї, щоб картка була одна
@@ -211,7 +214,7 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     let got = [], prev = {}, miss = [], hard = false, ms = [], wins = []; const st = talkState(date);
     takeWins(r, date, newId);
     editDay(date, d => {
-      for (const k of [...NEED, 'emo', 'tasks', 'habits']) prev[k] = structuredClone(d[k]);
+      for (const k of [...NEED, 'nap', 'emo', 'tasks', 'habits']) prev[k] = structuredClone(d[k]);
       got = applyDay(d, r); miss = missing(d); hard = hardDay(d); wins = dayWins(s, d, got);
       ms = milestones({ ...s, days: { ...s.days, [date]: d } }, date).filter(x => !st.ms.includes(x.id));
     });
@@ -272,8 +275,10 @@ export function Assist({ s, date, day, editDay, update, canReport, allow, onClos
     if (th) delete r.thought;
     // похвала з даних: важкий день — без неї, просто втома — без оплесків
     heard({ me: txt });
+    if (typeof r.nap === 'number' && !s.settings.nap) r.nap = true;   // «Денний сон» вимкнений — не записуємо
+    if (speaks(txt, s.settings.lang) === s.settings.lang) r.ops.forEach(o => { if (o.op === 'add_task' && o.done) o.text = ownWords(o.text, txt) || o.text; });
     const kept = keepWater(r, txt, day.water);   // мала порція з розповіді не стирає записане
-    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, th ? { ...x, got: [...x.got, 'thought'] } : x, ask); if (want) return f && (fitWant(noGuess(sameLang(f, mine(txt), s.settings.lang), mine(txt))) || her(txt, 'as_tell')); const sad = r.need === 'support' || x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); const k = f && kind(f, txt, sad, r.need), tip = r.brave ? (/боя|боїш|страш|смілив|смел|brave|scar|afraid|coragg|paura/i.test(k || '') ? '' : her(txt, 'as_brave')) : r.need !== 'advice' || hasTip(k) ? '' : phoneNight(txt) ? her(txt, 'as_tip_phone') : screenPain(txt) ? her(txt, 'as_tip_screen') : '';   // ШІ не дав поради — м’яко радимо самі
+    const { got, rows, miss, hard, reply } = record(r, x => { const f = fitReply(r, th ? { ...x, got: [...x.got, 'thought'] } : x, ask); if (want) return f && (fitWant(noGuess(sameLang(f, txt, spoke(txt)), mine(txt))) || her(txt, 'as_tell')); const sad = r.need === 'support' || x.hard || hardText(txt) || r.emo.some(e => ['втома', 'тривога', 'стрес', 'сум', 'злість', 'самотність'].includes(e)); const k = f && kind(f, txt, sad, r.need), tip = r.brave ? (/боя|боїш|страш|смілив|смел|brave|scar|afraid|coragg|paura/i.test(k || '') ? '' : her(txt, 'as_brave')) : r.need !== 'advice' || hasTip(k) ? '' : phoneNight(txt) ? her(txt, 'as_tip_phone') : screenPain(txt) ? her(txt, 'as_tip_screen') : '';   // ШІ не дав поради — м’яко радимо самі
       return f && praised([k || (sad || (tip && !r.brave) ? any(txt, 'as_heavy') : tip ? '' : her(txt, 'as_tell')), tip].filter(Boolean).join(' '), x.hard || r.need === 'support' ? '' : praise(txt, x.wins, sad)); }), lines = r.ops.map(o => opText(o, s, date));
     if (reply) replied(reply, ask, hard);
     // «Не так зрозуміла» під відповіддю; без входу в акаунт надіслати нікому

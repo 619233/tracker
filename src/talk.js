@@ -1,6 +1,6 @@
 // Розмова з асистентом: що зі збережених днів дати ШІ для теплої відповіді, віхи, важкий день, прощання.
 // Усе рахується на пристрої. Нового в базі немає: думка й задачі лежать у днях, а лічильник реплік — лише тут, на сьогодні.
-import { addDays, dayEmpty, weekDates, sleepMax } from './calc.js';
+import { addDays, dayEmpty, weekDates, sleepMax, sleepSum } from './calc.js';
 
 export const TALK = 6;   // реплік розмови на день: решта з 30 запитів до ШІ лишається для записів
 const KEY = 'tracker-talk';
@@ -16,6 +16,7 @@ const cut = (x, n) => String(x).slice(0, n), NUM = ['sleep', 'water', 'stress', 
 export function dayInfo(s, date) {
   const d = s.days[date]; if (!d) return null;
   const o = Object.fromEntries(NUM.filter(k => d[k] != null).map(k => [k, d[k]]));
+  if (sleepSum(d) != null) o.sleep = sleepSum(d);
   const done = (d.tasks || []).filter(x => x.done).map(x => cut(x.text, 80)).slice(0, 8), habits = s.settings.habits.filter(h => d.habits?.[h.id]).map(h => cut(h.n, 40)).slice(0, 8);
   if (d.emo?.length) o.emo = d.emo; if (done.length) o.done = done; if (habits.length) o.habits = habits;
   return Object.keys(o).length ? o : null;
@@ -30,7 +31,8 @@ export function dayWins(s, d, keys) {
   const H = s.settings.habits, N = s.settings.norm, n = H.filter(h => d.habits?.[h.id]).length, out = [];
   if (keys.includes('habits') && n > 1) out.push({ k: 'habits', n, of: H.length });
   if (keys.includes('water') && d.water >= N.water) out.push({ k: 'water' });
-  if (keys.includes('sleep') && d.sleep >= N.sleep && d.sleep <= sleepMax(N)) out.push({ k: 'sleep' });
+  const sl = sleepSum(d);
+  if (keys.includes('sleep') && sl >= N.sleep && sl <= sleepMax(N)) out.push({ k: 'sleep' });
   return out;
 }
 // останні 4 дні до date — памʼять розмови
@@ -258,5 +260,5 @@ export function noOrphan(out, before) {
 export function ownTip(s, d, row) {
   if (row) return ['as_tip_row'];   // після сварки — про сварку, а не про звички
   const N = s.settings.norm, h = s.settings.habits.find(x => !d.habits?.[x.id]);
-  return d.water < N.water ? ['as_tip_water', d.water, N.water] : d.sleep < N.sleep ? ['as_tip_sleep', d.sleep, N.sleep] : h ? ['as_tip_habit', h.n] : ['as_tip_rest'];
+  return d.water < N.water ? ['as_tip_water', d.water, N.water] : sleepSum(d) < N.sleep ? ['as_tip_sleep', sleepSum(d), N.sleep] : h ? ['as_tip_habit', h.n] : ['as_tip_rest'];
 }

@@ -4,6 +4,7 @@
 // Доробки до того самого — не нове оновлення: правимо текст наявного кроку, а v не чіпаємо, щоб вікно не зʼявлялося знову.
 // Рядки, старші за 2 місяці, видаляємо разом із текстами. Побачене — settings.news, спільне для всіх пристроїв.
 export const NEWS = [
+  { v: '2026-12-25', tabs: { today: ['.card.o4 .sl', 'news_sleep'], set: ['.mi[data-k=norms]', 'news_nap'] } },
   { v: '2026-12-22', tabs: { today: ['nav.tabs .mic', 'news_talk'] } },
   { v: '2026-12-18e', tabs: { today: ['.card.o2', 'news_edit'] } },
   { v: '2026-12-18d', tabs: { set: ['.mi[data-k=habits]', 'news_icon'] } },

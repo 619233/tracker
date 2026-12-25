@@ -128,7 +128,7 @@ export function Today({ s, date, today, enter, update, editDay, setDay, onDelete
             })}
           </div>
         </section>
-        <StateCard day={day} edit={edit} N={s.settings.norm} water={water} />
+        <StateCard day={day} edit={edit} N={s.settings.norm} water={water} nap={s.settings.nap} />
       </div></div>
     </div>
   );

@@ -1,6 +1,6 @@
 // Екран «Тиждень» і картка «Підсумок тижня»
 import { useRef, useState } from 'preact/hooks';
-import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, parseIso, addDays, dayEmpty, findGoals, isoDate } from './calc.js';
+import { dayPct, weekDates, fullDay, mondayOf, weekSummary, avg, level, monthKey, sleepLevel, stressLevel, sleepSum, parseIso, addDays, dayEmpty, findGoals, isoDate } from './calc.js';
 import { aiAdvice } from './assist.js';
 import { DAY_COLORS } from './theme.js';
 import { t, tl, locale } from './i18n.js';
@@ -134,9 +134,9 @@ export function AiCard({ s, slot, f = 'ai', update, mode, data, sub, openKey }) 
 function AiWeek({ s, mon, update }) {
   const H = s.settings.habits;
   const data = () => ({ habits: H.map(h => h.n), norm: s.settings.norm, days: [...weekDates(addDays(mon, -7)), ...weekDates(mon)]
-    .filter(d => !dayEmpty(s.days[d]) || s.days[d]?.sleep != null).map(d => {
+    .filter(d => !dayEmpty(s.days[d]) || sleepSum(s.days[d]) != null).map(d => {
       const x = s.days[d], tk = x.tasks || [];
-      return { date: d, week: d < mon ? 'last' : 'this', sleep: x.sleep, water: x.water, stress: x.stress, energy: x.energy, mood: x.mood, well: x.well,
+      return { date: d, week: d < mon ? 'last' : 'this', sleep: sleepSum(x), water: x.water, stress: x.stress, energy: x.energy, mood: x.mood, well: x.well,
         emo: x.emo, habits: H.filter(h => x.habits?.[h.id]).map(h => h.n), tasks: `${tk.filter(t => t.done).length}/${tk.length}` };
     }) });
   return <AiCard s={s} slot={mon} update={update} mode="week" data={data} sub={t('aw_sub')} openKey="tracker-aw-open" />;
@@ -150,7 +150,7 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
 
   // середні значення стану за тиждень (лише заповнені дні)
   const a = k => avg(days.map(d => d[k]));
-  const sl = a('sleep'), wa = a('water'), st = a('stress'), en = a('energy'), mo = a('mood'), we = a('well');
+  const sl = avg(days.map(sleepSum)), wa = a('water'), st = a('stress'), en = a('energy'), mo = a('mood'), we = a('well');
   // плитки стану: [емодзі, значення, підпис, колір]
   const stats = [
     ['😴', sl, () => r1(sl) + t('u_h'), t('sleep'), sleepLevel(sl, N)],
@@ -180,7 +180,7 @@ export function Week({ s, date, today, update, step, openDay, goToday, onDeleted
 
       {/* підсумок і для поточного тижня — головна картка вкладки */}
       <WeekWrap s={s} monday={mon} title={t(when === 'last_week' ? 'wrap' : when)} />
-      {days.some(d => d.sleep != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
+      {days.some(d => sleepSum(d) != null || dayPct(d) > 0) && <AiWeek s={s} mon={mon} update={update} />}
       <div class="grid"><div class="col">
         <h3 class="grp o2">{t('wk_ahead')}</h3>
         <section class="card o2 goals-c"><GoalsCard {...{ s, update, mon, onDeleted, rem }} /></section>

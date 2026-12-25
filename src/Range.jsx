@@ -16,7 +16,7 @@ export function Range({ min, max, step, value, label, color, set }) {
       g.current = { tap: true, x: e.clientX, y: e.clientY }; return;
     }
     e.stopPropagation();   // інакше рух кружечка ще й гортав би день (App.jsx)
-    g.current = { mouse, on: mouse, x: e.clientX, y: e.clientY, from: value, w, last: mouse ? value : null };
+    g.current = { mouse, on: mouse, x: e.clientX, y: e.clientY, from: value, w, x0, last: mouse ? value : null };
     if (mouse) { box.current.setPointerCapture(e.pointerId); input.current.focus({ preventScroll: true }); e.preventDefault(); g.current.from = min + (e.clientX - x0) / w * (max - min); put(g.current.from); }
   };
   const move = e => {
@@ -25,9 +25,12 @@ export function Range({ min, max, step, value, label, color, set }) {
     if (!d.on) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       if (Math.abs(dx) <= Math.abs(dy)) { g.current = null; return; }   // рух угору чи вниз — це гортання
-      d.on = true; d.x += Math.sign(dx) * SLOP; box.current.setPointerCapture(e.pointerId);
+      d.on = true; box.current.setPointerCapture(e.pointerId);
     }
-    put(d.from + (e.clientX - d.x) / d.w * (max - min));
+    if (d.mouse) return put(d.from + dx / d.w * (max - min));
+    // палець на краю доріжки — і кружечок на краю: надолужуємо SLOP і те, що взялися не за центр
+    const end = dx > 0 ? max : min, way = Math.abs(end - d.from) / (max - min) * d.w, room = Math.abs((dx > 0 ? d.x0 + d.w : d.x0) - d.x) - SLOP;
+    put(d.from + Math.max(0, Math.abs(dx) - SLOP) * way / Math.max(room, way / 2, 1) * Math.sign(dx) / d.w * (max - min));
   };
   const up = e => {
     const d = g.current; g.current = null;
@@ -37,6 +40,8 @@ export function Range({ min, max, step, value, label, color, set }) {
     <div class="rng" ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { g.current = null; }}>
       <input ref={input} type="range" min={min} max={max} step={step} value={value} aria-label={label} style={{ '--p': (value - min) / (max - min) * 100 + '%', '--c': color }}
         onInput={e => set(+e.currentTarget.value)} />
+      {/* видимий кружечок — свій: браузерний під час перетягування часом ставав прозорим */}
+      <i aria-hidden="true" style={{ '--f': (value - min) / (max - min), '--c': color }} />
     </div>
   );
 }

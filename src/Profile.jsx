@@ -322,7 +322,9 @@ export function Profile({ s, sync, update, onDeleted, install, notifyPerm, pushe
           </form></Lock>
         </>,
     norms: () => <><Lock on={locked} ask={onLock}>
-          <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm} />
+          <Norm k="sleep" lb={t('n_sleep')} v={st.norm.sleep} min={5} max={10} step={0.5} unit={t('u_h')} set={setNorm}>
+            <label class="switch"><span>{t('nap')}</span>
+              <input type="checkbox" role="switch" checked={!!st.nap} onChange={e => { const v = e.currentTarget.checked; update(n => { n.settings.nap = v; }); }} /></label></Norm>
           <Norm k="water" lb={t('n_water')} v={st.norm.water} min={0.5} max={4} step={0.25} unit={t('u_l')} set={setNorm} extra={<WaterBell w={water} toggle={() => setWOpen(o => !o)} />}>
             {wOpen && <WaterPanel inline w={water} close={() => setWOpen(false)} />}</Norm>
           <Norm k="stress" lb={t('n_stress')} v={st.norm.stress} min={1} max={10} step={1} unit=" / 10" set={setNorm} /></Lock>

@@ -69,3 +69,18 @@ export function noGuess(reply, said) {
     .filter(s => !wrong(s)).join('').trim();
   return /\p{L}/u.test(out) ? out : null;
 }
+
+// ШІ називає зроблене іменником («Прибирання в кімнаті»), хоч людина сама сказала «прибрав у кімнаті» — тоді беремо її слова.
+// Те саме дієслово впізнаємо за першими двома приголосними й спільним словом; shortcut: у сумніві лишаємо назву від ШІ
+const bones = w => w.replace(/^по/, '').replace(/[аеєиіїоуюяьыэё'ʼ]/g, '').slice(0, 2);
+export function ownWords(task, text) {
+  const [noun, ...obj] = words(task), stems = obj.filter(x => x.length > 3).map(x => x.slice(0, 4));
+  if (!noun || !/^[а-яіїєґё]/.test(noun) || !/(ння|ття|ок|ка|та)$/.test(noun) || !stems.length) return null;
+  for (const bit of (text || '').split(/[.,!?;:…\n]+|(?<!\p{L})(?:і|й|та|а|але|и|но|потім|потом)(?!\p{L})/u)) {
+    const l = words(bit), i = l.findIndex(x => isF(x) || isM(x)), rest = l.slice(i);
+    if (i < 0 || rest.length > 6 || l.slice(0, i).some(x => x === 'не' || x === 'ні') || !genderOf(bit)) continue;
+    if (bones(l[i]) !== bones(noun) || !rest.slice(1).some(x => stems.includes(x.slice(0, 4)))) continue;
+    const said = bit.slice(bit.toLowerCase().indexOf(l[i])).trim(); return said[0].toUpperCase() + said.slice(1);
+  }
+  return null;
+}

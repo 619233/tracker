@@ -1,6 +1,6 @@
 // Екран «Рік»: підсумок року (як «Підсумок тижня»), карта року (тап по дню — відкрити день), цілі року
 import { useState } from 'preact/hooks';
-import { yearStats, yearKey, avg, dayPct, fullDay, isoDate, weekday, dayEmpty } from './calc.js';
+import { yearStats, yearKey, avg, dayPct, fullDay, isoDate, weekday, dayEmpty, sleepSum } from './calc.js';
 import { t, tl } from './i18n.js';
 import { Icon, EmptyArt } from './icons.jsx';
 import { dm } from './Today.jsx';
@@ -25,7 +25,7 @@ export function Year({ s, y, today, update, openDay, step, goYear, onDeleted, re
           bars={M.map((x, i) => [x.pct ?? 0, mName(y, i, 'short').slice(0, 3)])} tiles={[
             [t('best_month'), M[bm].pct == null ? '—' : mName(y, bm), M[bm].pct == null ? '' : pc(M[bm].pct)],
             [t('top_habit'), top ? H[top.i].e + ' ' + H[top.i].n : '—', top ? t('days_n', top.n) : t('ahead')],
-            [t('sleep_avg'), r1(avg(yd.map(d => d.sleep))) + t('u_h'), t('water_x', r1(avg(yd.map(d => d.water))))],
+            [t('sleep_avg'), r1(avg(yd.map(sleepSum))) + t('u_h'), t('water_x', r1(avg(yd.map(d => d.water))))],
             [t('tasks_done'), t('n_of', r.tDone, r.tAll), pc(r.tDone / Math.max(r.tAll, 1))],
           ]} />
       ) : <section class="card"><EmptyArt title={t('year_empty')} sub={t('year_empty_sub')} /></section>}
@@ -50,10 +50,10 @@ function AiYear({ s, y, update }) {
   const data = () => {
     const months = [];
     for (let m = 0; m < 12; m++) {
-      const p = `${y}-${String(m + 1).padStart(2, '0')}-`, ds = Object.keys(s.days).filter(k => k.startsWith(p)).map(k => s.days[k]).filter(d => !dayEmpty(d) || d.sleep != null);
+      const p = `${y}-${String(m + 1).padStart(2, '0')}-`, ds = Object.keys(s.days).filter(k => k.startsWith(p)).map(k => s.days[k]).filter(d => !dayEmpty(d) || sleepSum(d) != null);
       if (!ds.length) continue;
       const a = k => { const v = avg(ds.map(d => d[k])); return v == null ? null : Math.round(v * 10) / 10; }, tk = ds.flatMap(d => d.tasks || []);
-      months.push({ month: p.slice(0, 7), days: ds.length, sleep: a('sleep'), water: a('water'), stress: a('stress'), energy: a('energy'), mood: a('mood'), well: a('well'),
+      months.push({ month: p.slice(0, 7), days: ds.length, sleep: avg(ds.map(sleepSum)), water: a('water'), stress: a('stress'), energy: a('energy'), mood: a('mood'), well: a('well'),
         habits: Object.fromEntries(H.map(h => [h.n, ds.filter(d => d.habits?.[h.id]).length])), tasks: `${tk.filter(x => x.done).length}/${tk.length}` });
     }
     return { habits: H.map(h => h.n), norm: s.settings.norm, goals: (s.weeks[yearKey(y)]?.ygoals || []).map(g => ({ text: g.text, done: g.done })), months };

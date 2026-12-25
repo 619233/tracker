@@ -40,13 +40,18 @@ export const NORM = { sleep: 8, water: 2, stress: 5 };
 // межа пересипу: норма + 1,5 год (як у правилах «Налаштування» таблиці: вище N+1,5 — жовтий)
 export const sleepMax = n => n.sleep + 1.5;
 
+// сон за добу: нічний + денний; жодного — undefined
+export const sleepSum = d => (d?.sleep == null && d?.nap == null ? undefined : (d.sleep || 0) + (d.nap || 0));
+// повзунок не дає вийти за 24 год разом з другим (other)
+export const sleepCap = (v, other) => Math.max(0, Math.min(v, 24 - (other || 0)));
+
 // День з усіма полями для розрахунків: habits — масив true/false у порядку списку звичок H ([{id,e,n}]).
 // У сховищі day.habits = {id: true}; звички, яких уже немає в списку, не враховуються.
 export const fullDay = (day, H) => ({ tasks: [], ...day, habits: H.map(h => !!day?.habits?.[h.id]) });
 
 // день «не заповнено» — нічого не відмічено й стан не вказано (для вечірнього нагадування)
 export const dayEmpty = day => !day || (!(day.tasks || []).some(t => t.done) && !Object.values(day.habits || {}).some(Boolean)
-  && ['sleep', 'water', 'stress', 'energy', 'mood', 'well'].every(k => day[k] == null));
+  && ['sleep', 'nap', 'water', 'stress', 'energy', 'mood', 'well'].every(k => day[k] == null));
 
 // Тиждень як у таблиці (лист calc): усього виконано / усього заплановано, а не середнє днів
 export function weekPct(days) {
@@ -64,7 +69,7 @@ export function avg(list) {
 export const normPct = (v, norm) => (v == null ? null : Math.min(v / norm, 1));
 
 // кольори стану: сон — і мало, і пересип погано; стрес — чим менше, тим краще
-export const sleepLevel = (v, n = NORM) => (v > sleepMax(n) + 1 ? 'var(--low)' : v > sleepMax(n) ? 'var(--mid)' : level(v / n.sleep));
+export const sleepLevel = (v, n = NORM) => (v > Math.min(12, sleepMax(n) + 1) ? 'var(--low)' : v > sleepMax(n) ? 'var(--mid)' : level(v / n.sleep));
 export const stressLevel = (v, n = NORM) => (v <= n.stress ? 'var(--high)' : v <= n.stress + 2 ? 'var(--mid)' : 'var(--low)');
 
 // емоції, що суперечать одна одній: обрати можна лише одну з пари; нова витісняє протилежні
@@ -89,7 +94,7 @@ export function weekSummary(days) {
   const tasks = days.flatMap(d => d.tasks);
   return {
     pct: weekPct(days), P, best, top, topCnt: cnt[top] ?? 0,
-    sleep: avg(days.map(d => d.sleep)), water: avg(days.map(d => d.water)),
+    sleep: avg(days.map(sleepSum)), water: avg(days.map(d => d.water)),
     tDone: tasks.filter(t => t.done).length, tAll: tasks.length,
     empty: !tasks.length && !cnt.some(Boolean),   // порожній тиждень — підсумок не показуємо
   };

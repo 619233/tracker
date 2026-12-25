@@ -63,7 +63,7 @@ language sql security definer set search_path = '' as $$
   where p.endpoint = o.endpoint and p.reminded is distinct from o.d
     and o.ts < o.d + o.hm + interval '15 minutes'
     and not exists (select 1 from public.days x where x.user_id = o.user_id and x.day = o.d and (
-      coalesce(x.data->>'sleep', x.data->>'water', x.data->>'stress', x.data->>'energy', x.data->>'mood', x.data->>'well') is not null
+      coalesce(x.data->>'sleep', x.data->>'nap', x.data->>'water', x.data->>'stress', x.data->>'energy', x.data->>'mood', x.data->>'well') is not null
       or jsonb_path_exists(x.data, '$.tasks[*] ? (@.done == true)', '{}', true)
       or jsonb_path_exists(x.data, '$.habits.* ? (@ == true)', '{}', true)))
   returning p.endpoint
