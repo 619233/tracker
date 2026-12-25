@@ -239,7 +239,7 @@ textarea{display:block;width:100%;border:0;background:var(--soft);border-radius:
 .an-grow{animation:e-grow 3s ease-in-out infinite;transform-origin:50% 100%}   @keyframes e-grow{0%,100%{transform:scale(.95)}35%{transform:scale(1.03) rotate(4deg)}70%{transform:scale(1.03) rotate(-3deg)}}
 /* котик денного сну (Cat.jsx) потягується: 14–60% — вниз і вперед, далі встає й підводить голову */
 .cat{width:1.25em;height:1.25em;vertical-align:-.25em;overflow:visible}
-.cat *{animation:0s ease-in-out infinite}
+.cat *{animation-timing-function:ease-in-out;animation-iteration-count:infinite}   /* не скорочувати до animation: без назви збірка робить із нього none, і котик рухається лише раз */
 .cat .c-body{animation-name:c-body;animation-duration:6s;transform-origin:25px 19px}   @keyframes c-body{0%,14%,64%,100%{transform:none}34%{transform:rotate(-27deg)}48%{transform:rotate(-30deg)}}
 .cat .c-leg{animation-name:c-leg;animation-duration:6s;transform-origin:10.5px 21px}   @keyframes c-leg{0%,14%,64%,100%{transform:none}34%{transform:rotate(86deg)}48%{transform:rotate(97deg)}}
 .cat .c-leg.far{transform-origin:14px 21px}
